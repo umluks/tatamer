@@ -1,0 +1,63 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ slug: string }> }
+) {
+  try {
+    const { slug } = await params;
+    const body = await req.json();
+    const {
+      studentId,
+      externalAcademyName,
+      externalInstructor,
+      externalLocation,
+      sessionDate,
+      notes,
+    } = body;
+
+    if (!studentId || !externalAcademyName) {
+      return NextResponse.json(
+        { error: "Aluno e Nome da academia visitada são obrigatórios." },
+        { status: 400 }
+      );
+    }
+
+    const supabase = createAdminClient();
+    const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
+    if (!tenant) return NextResponse.json({ error: "Academia não encontrada." }, { status: 404 });
+
+    const attendanceDate = sessionDate || new Date().toISOString().split("T")[0];
+
+    // Registra o treino externo
+    const { data: attendance, error } = await supabase
+      .from("attendances")
+      .insert({
+        tenant_id: tenant.id,
+        student_id: studentId,
+        session_date: attendanceDate,
+        checked_in_at: new Date().toISOString(),
+        checkin_method: "external_guest_class",
+        is_external: true,
+        external_academy_name: externalAcademyName,
+        external_instructor: externalInstructor || null,
+        external_location: externalLocation || null,
+        teacher_notes: notes || "Treino externo / Aula avulsa em outra academia",
+      })
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json({ error: `Erro ao registrar aula avulsa: ${error.message}` }, { status: 400 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: "Treino externo em outra academia registrado com sucesso na sua jornada!",
+      attendance,
+    });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}

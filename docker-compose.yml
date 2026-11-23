@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  # ==============================================================================
+  # APLICAÇÃO FIGHTCORE (NEXT.JS 16+ APP ROUTER CONECTADA AO SUPABASE)
+  # ==============================================================================
+  fightcore-app:
+    container_name: fightcore_app
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL:-https://yawtwtiltxzixkytanic.supabase.co}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlhd3R3dGlsdHh6aXhreXRhbmljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNDcxODcsImV4cCI6MjExMDgyMzE4N30.puLJAJDilXJEsKnXWKmDrp92PBWEhuLhUYWhcrQCd6s}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlhd3R3dGlsdHh6aXhreXRhbmljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNDcxODcsImV4cCI6MjExMDgyMzE4N30.puLJAJDilXJEsKnXWKmDrp92PBWEhuLhUYWhcrQCd6s}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://postgres:bBj6c?ZvYh6m+_F@db.yawtwtiltxzixkytanic.supabase.co:5432/postgres}
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      - NEXT_PUBLIC_ROOT_DOMAIN=${NEXT_PUBLIC_ROOT_DOMAIN:-localhost:3000}
+      - JWT_SECRET=${JWT_SECRET:-fightcore-secret-key-development-2026-super-secure}

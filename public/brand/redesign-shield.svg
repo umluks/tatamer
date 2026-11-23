@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Gradiente do Octógono / Escudo -->
+    <radialGradient id="shieldBg" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#1E1924" />
+      <stop offset="100%" stop-color="#09080B" />
+    </radialGradient>
+
+    <!-- Gradiente Vermelho Intenso -->
+    <linearGradient id="shieldRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF334B" />
+      <stop offset="100%" stop-color="#C90022" />
+    </linearGradient>
+
+    <!-- Gradiente Branco Puro -->
+    <linearGradient id="shieldWhite" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+
+    <filter id="shieldGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#FF334B" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- OCTÓGONO EXTERNO (TATAME / OCTAGON RING) -->
+  <!-- Coordenadas de octógono regular chanfrado -->
+  <polygon points="150,20 362,20 492,150 492,362 362,492 150,492 20,362 20,150" 
+           fill="url(#shieldBg)" 
+           stroke="#2A2433" 
+           stroke-width="6"/>
+
+  <!-- BORDA INTERNA DE COMBATE (FILETE VERMELHO / PRETO) -->
+  <polygon points="156,32 356,32 480,156 480,356 356,480 156,480 32,356 32,156" 
+           fill="none" 
+           stroke="url(#shieldRed)" 
+           stroke-width="3" 
+           opacity="0.8"/>
+
+  <!-- EMBLEMA CENTRALIZADO MONOGRAMA FC -->
+  <g transform="translate(256, 250) scale(1.35)">
+    <!-- HASTE DO 'F' -->
+    <path d="M -70, 65 
+             L -70, -60 
+             L -40, -85 
+             L -40, 65 
+             Z" 
+          fill="url(#shieldWhite)" />
+
+    <!-- BRAÇO SUPERIOR DO 'F' -->
+    <path d="M -30, -85 
+             L 70, -85 
+             L 95, -60 
+             L -30, -60 
+             Z" 
+          fill="url(#shieldWhite)" />
+
+    <!-- BRAÇO MÉDIO DO 'F' -->
+    <path d="M -30, -30 
+             L 40, -30 
+             L 55, -10 
+             L -30, -10 
+             Z" 
+          fill="url(#shieldWhite)" />
+
+    <!-- LETRA 'C' EM VERMELHO DE IMPACTO -->
+    <path d="M 70, -45 
+             L 100, -45 
+             L 80, -20 
+             L 70, -20 
+             C 85, 0 85, 38 65, 52 
+             L -10, 52 
+             L -25, 75 
+             L 75, 75 
+             C 115, 75 125, 20 108, -18 
+             Z" 
+          fill="url(#shieldRed)" 
+          filter="url(#shieldGlow)"/>
+
+    <!-- NÓ CENTRAL / FAIXA MARCIAL -->
+    <polygon points="-22,22 20,22 36,42 -8,42" fill="url(#shieldRed)"/>
+  </g>
+
+  <!-- ASSINATURA 'FIGHTCORE' NA BASE DO OCTÓGONO -->
+  <text x="256" y="440" 
+        font-family="'Montserrat', sans-serif" 
+        font-size="20" 
+        font-weight="900" 
+        font-style="italic" 
+        letter-spacing="5" 
+        text-anchor="middle" 
+        fill="#FFFFFF">
+    FIGHT<tspan fill="#FF334B">CORE</tspan>
+  </text>
+</svg>

@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="100%" height="100%">
+  <defs>
+    <!-- Gradiente Vermelho Marcial Intenso -->
+    <linearGradient id="redCoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF334B" />
+      <stop offset="100%" stop-color="#D90429" />
+    </linearGradient>
+
+    <!-- Gradiente Branco Puro com reflexo de titânio -->
+    <linearGradient id="whiteBladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+
+    <!-- Brilho sutil para profundidade -->
+    <filter id="coreGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#FF334B" flood-opacity="0.25"/>
+    </filter>
+
+    <radialGradient id="bgGlow" cx="50%" cy="30%" r="60%">
+      <stop offset="0%" stop-color="#1A1218" />
+      <stop offset="100%" stop-color="#08080A" />
+    </radialGradient>
+  </defs>
+
+  <!-- Fundo Escuro Nobre com Cantos Suaves -->
+  <rect width="1000" height="600" fill="url(#bgGlow)" rx="24"/>
+  <rect width="1000" height="600" fill="none" stroke="#221D24" stroke-width="2" rx="24"/>
+
+  <g transform="translate(0, -10)">
+    <!-- SÍMBOLO REDESENHADO: MONOGRAMA FC MARCIAL -->
+    <!-- Combina a postura do golpe (F), o abraço da guarda / tatame (C) e o nó da faixa -->
+    <g id="redesign-fc-symbol" transform="translate(500, 180) scale(1.15)">
+      
+      <!-- HASTE VERTICAL DO 'F' (Corte Marcial em 45º) -->
+      <path d="M -85, 80 
+               L -85, -75 
+               L -50, -105 
+               L -50, 80 
+               Z" 
+            fill="url(#whiteBladeGrad)" />
+
+      <!-- BRAÇO SUPERIOR DO 'F' (Golpe / Katana Strike) -->
+      <path d="M -40, -105 
+               L 85, -105 
+               L 115, -75 
+               L -40, -75 
+               Z" 
+            fill="url(#whiteBladeGrad)" />
+
+      <!-- BRAÇO MÉDIO DO 'F' (Lâmina de Contraponto) -->
+      <path d="M -40, -35 
+               L 45, -35 
+               L 65, -10 
+               L -40, -10 
+               Z" 
+            fill="url(#whiteBladeGrad)" />
+
+      <!-- LETRA 'C' (O NÚCLEO / GUARDA / CORE) -->
+      <!-- Abraça a estrutura pela direita e base, formando o 'C' em vermelho vivo -->
+      <path d="M 85, -55 
+               L 125, -55 
+               L 100, -25 
+               L 85, -25 
+               C 105, 0 105, 45 80, 65 
+               L -15, 65 
+               L -35, 95 
+               L 95, 95 
+               C 145, 95 155, 30 135, -20 
+               Z" 
+            fill="url(#redCoreGrad)" 
+            filter="url(#coreGlow)"/>
+
+      <!-- DETALHE DO NÓ / FAIXA (Corte de Conexão Angular) -->
+      <polygon points="-30,30 25,30 45,55 -10,55" fill="url(#redCoreGrad)" opacity="0.95"/>
+    </g>
+
+    <!-- TIPOGRAFIA REDESENHADA: FIGHTCORE -->
+    <g transform="translate(500, 385)">
+      <!-- FIGHT em Branco Puro, Tracking elegante, visual esportivo moderno -->
+      <text x="-95" y="0" 
+            font-family="'Montserrat', 'Inter', -apple-system, sans-serif" 
+            font-size="74" 
+            font-weight="900" 
+            font-style="italic" 
+            letter-spacing="5" 
+            text-anchor="end" 
+            fill="#FFFFFF">
+        FIGHT
+      </text>
+
+      <!-- PONTO DIVISOR MARCIAL / GOLPE -->
+      <polygon points="-80,-45 -65,-45 -75,-15 -90,-15" fill="#FF334B"/>
+
+      <!-- CORE em Vermelho Rubro de Alta Energia -->
+      <text x="-50" y="0" 
+            font-family="'Montserrat', 'Inter', -apple-system, sans-serif" 
+            font-size="74" 
+            font-weight="900" 
+            font-style="italic" 
+            letter-spacing="5" 
+            text-anchor="start" 
+            fill="url(#redCoreGrad)">
+        CORE
+      </text>
+    </g>
+
+    <!-- SLOGAN & SUBTÍTULO INSTITUCIONAL -->
+    <g transform="translate(500, 445)">
+      <!-- Filete Esquerdo com degradê -->
+      <line x1="-360" y1="-5" x2="-260" y2="-5" stroke="#FF334B" stroke-width="2.5" stroke-linecap="round" />
+      <circle cx="-250" cy="-5" r="2.5" fill="#FF334B"/>
+
+      <!-- Slogan Refinado -->
+      <text x="0" y="0" 
+            font-family="'Montserrat', sans-serif" 
+            font-size="16" 
+            font-weight="800" 
+            letter-spacing="8" 
+            text-anchor="middle" 
+            fill="#E2E8F0">
+        THE CORE OF EVERY FIGHT ACADEMY
+      </text>
+
+      <!-- Filete Direito com degradê -->
+      <circle cx="250" cy="-5" r="2.5" fill="#FF334B"/>
+      <line x1="260" y1="-5" x2="360" y2="-5" stroke="#FF334B" stroke-width="2.5" stroke-linecap="round" />
+    </g>
+
+    <!-- BADGE DE SEGMENTO: B2B SAAS MARTIAL ARTS -->
+    <g transform="translate(500, 490)">
+      <text x="0" y="0" 
+            font-family="'Inter', sans-serif" 
+            font-size="11" 
+            font-weight="600" 
+            letter-spacing="3" 
+            text-anchor="middle" 
+            fill="#71717A">
+        BJJ  •  MUAY THAI  •  BOXING  •  JUDO  •  MMA
+      </text>
+    </g>
+  </g>
+</svg>
