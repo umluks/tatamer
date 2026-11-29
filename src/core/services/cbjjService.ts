@@ -104,7 +104,7 @@ export class CBJJService {
     const age = this.calculateCBJJAge(birthDateString);
     let divisionName = "Adulto";
     let isKids = false;
-    let isMinor = age < 18;
+    const isMinor = age < 18;
     let allowedBelts: string[] = [];
     let beltRulesSummary = "";
 

@@ -14,7 +14,7 @@ export async function GET(
     const access = checkFinancialAccess(request, slug);
     if (!access.allowed) {
       return NextResponse.json(
-        { success: false, error: access.error || "Acesso negado às configurações financeiras do dojo." },
+        { success: false, error: access.error || "Acesso negado às configurações financeiras do tatame." },
         { status: 403 }
       );
     }

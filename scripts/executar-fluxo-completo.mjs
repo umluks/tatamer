@@ -21,8 +21,8 @@ import path from "path";
 
 // 1. Carrega variáveis de ambiente
 const envPath = path.resolve(process.cwd(), ".env.local");
-let supabaseUrl = "https://yawtwtiltxzixkytanic.supabase.co";
-let supabaseServiceKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlhd3R3dGlsdHh6aXhreXRhbmljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyNDcxODcsImV4cCI6MjExMDgyMzE4N30.puLJAJDilXJEsKnXWKmDrp92PBWEhuLhUYWhcrQCd6s";
+let supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://yawtwtiltxzixkytanic.supabase.co";
+let supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
 if (fs.existsSync(envPath)) {
   const content = fs.readFileSync(envPath, "utf-8");

@@ -18,7 +18,7 @@ export interface AccessCheckResult {
  * 1. Super Admin: Acesso total à FightCore (/super-admin) e acesso total a QUALQUER academia (/academia/[slug]/admin).
  * 2. Administrador: Acesso restrito e exclusivo à sua própria academia.
  * 3. Professor: Acesso pedagógico restrito e exclusivo à sua própria academia (sem acesso a financeiro/configurações globais).
- * 4. Aluno: Acesso restrito e exclusivo aos seus próprios dados cadastrais e jornada no Portal do Aluno.
+ * 4. Aluno: Acesso restrito e exclusivo aos seus próprios dados cadastrais e jornada no Minha Jornada.
  */
 export function checkTenantAccess(req: NextRequest, slug: string): AccessCheckResult {
   // 1. Super Admin FightCore (Passe livre universal)
@@ -69,7 +69,7 @@ export function checkFinancialAccess(req: NextRequest, slug: string): AccessChec
     return {
       allowed: false,
       isSuperAdmin: false,
-      error: "Acesso restrito. Professores e alunos não possuem permissão para visualizar relatórios financeiros ou configurações do dojo.",
+      error: "Acesso restrito. Professores e alunos não possuem permissão para visualizar relatórios financeiros ou configurações do tatame.",
     };
   }
 

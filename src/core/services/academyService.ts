@@ -413,107 +413,66 @@ export class AcademyService {
    * Busca dados públicos de um tenant pelo slug (para a Landing Page pública da academia).
    */
   static async getPublicTenantBySlug(slug: string) {
-    const lucasDosAnjosFallback = {
-      id: "lucas-dos-anjos-bjj",
-      slug: "lucas-dos-anjos-bjj",
-      trade_name: "Lucas dos Anjos BJJ",
-      legal_name: "Lucas dos Anjos BJJ Ltda",
-      description: "Fundada com o propósito inegociável de transformar vidas através da nobre arte marcial, a Lucas dos Anjos BJJ é um centro de excelência técnica, desenvolvimento físico e formação de caráter em São Paulo.\n\nNossa metodologia combina o refinamento milenar do Jiu-Jitsu Brasileiro tradicional com quimono, o dinamismo do No-Gi (Submission Grappling) e os fundamentos indispensáveis da Defesa Pessoal real. Acreditamos que o tatame é uma escola para a vida: ensinamos respeito, disciplina, resiliência e cooperação mútua para alunos a partir de 4 anos no programa Kids até veteranos e competidores de elite.\n\nTodo o nosso sistema de graduações, tempos mínimos de carência e critérios pedagógicos segue rigorosamente as diretrizes da CBJJ e IBJJF, garantindo uma evolução técnica sólida, transparente e respeitosa aos preceitos da Arte Suave.",
+    const distrito61Fallback = {
+      id: "distrito-61",
+      slug: "distrito-61",
+      trade_name: "DISTRITO 61",
+      legal_name: "DISTRITO 61 — Academia de Lutas",
+      description: "A DISTRITO 61 — Academia de Lutas é um centro de excelência em artes marciais no Distrito Federal, dedicado à formação técnica de alto nível, disciplina e evolução pessoal através do Jiu-Jitsu Brasileiro.\n\nNossa metodologia combina o rigor técnico da Arte Suave com preparação física moderna e acompanhamento próximo dos atletas, desde o primeiro dia de treino na faixa branca até a faixa preta. O tatame é nosso espaço de superação diária, onde cultivamos respeito mútuo, consistência e mentalidade vencedora.",
       visual_identity: {
-        logoUrl: "/tenants/lucas-dos-anjos-bjj/logo.png",
-        primaryColor: "#FF2E4D",
-        secondaryColor: "#FFFFFF",
-        backgroundColor: "#09090B",
+        logoUrl: "/tenants/distrito-61/logo.svg",
+        primaryColor: "#C62828",
+        secondaryColor: "#111111",
+        backgroundColor: "#111111",
+        textColor: "#F5F5F5",
+        mutedColor: "#777777",
       },
       contact_info: {
-        phone: "(11) 98765-4321",
-        email: "contato@lucasdosanjosbjj.com.br",
+        phone: "(61) 98158-0353",
+        whatsapp: "61981580353",
+        email: "contato@distrito61.com.br",
         address: {
-          street: "Avenida Paulista",
-          number: "1578",
-          neighborhood: "Bela Vista",
-          city: "São Paulo",
-          state: "SP",
-          zip: "01310-200",
+          street: "SCLS 410 Bloco C",
+          number: "32",
+          neighborhood: "Asa Sul",
+          city: "Brasília",
+          state: "DF",
+          zip: "70276-530",
         },
       },
       social_links: {
-        instagram: "@lucasdosanjosbjj",
+        instagram: "@distrito61lutas",
+        whatsapp: "https://wa.me/5561981580353",
       },
       modalities: [
         {
-          id: "mod-bjj-1",
-          name: "Jiu-Jitsu Gi (Tradicional)",
-          description: "Treinamento técnico tradicional com quimono, defesa pessoal, quedas e fundamentos da Arte Suave conforme regras oficiais da CBJJ/IBJJF.",
-          summary: "Arte marcial milenar aperfeiçoada no Brasil, fundamentada no uso de alavancas e técnica para superar força bruta. Desenvolve raciocínio tático sob pressão, controle corporal e disciplina com quimono oficial.",
+          id: "mod-d61-bjj",
+          name: "Jiu-Jitsu",
+          description: "Arte suave com quimono, defesa pessoal, quedas, alavancas e finalizações com o Professor Rafael Martins (Faixa Preta 2º Grau).",
+          summary: "Metodologia estruturada para todos os níveis, da faixa branca à faixa preta. Foco em técnica refinada, controle corporal e disciplina no tatame.",
           focus: [
-            "Alavancas articulares e estrangulamentos eficientes",
-            "Passagem e controle de guarda no solo",
             "Defesa pessoal e quedas técnicas",
+            "Controle de solo e transições",
+            "Finalizações e alavancas articulares eficientes",
+            "Condicionamento físico e disciplina marcial",
           ],
           governingBody: "CBJJ / IBJJF",
-        },
-        {
-          id: "mod-nogi-2",
-          name: "No-Gi (Submission Grappling)",
-          description: "Luta agarrada sem quimono focada em wrestling, transições rápidas, controle posicional e finalizações dinâmicas.",
-          summary: "Combate veloz sem tecido de quimono praticado com rashguard. Prioriza wrestling, entradas explosivas de queda, controle corporal com pegadas anatômicas e sistema moderno de ataques a pernas e pés.",
-          focus: [
-            "Wrestling e scrambles de alta intensidade",
-            "Ataques rápidos a pernas (Leg Locks)",
-            "Transições fluidas de solo",
-          ],
-          governingBody: "ADCC & Divisão No-Gi IBJJF",
-        },
-        {
-          id: "mod-kids-3",
-          name: "Kids (4 a 15 anos)",
-          description: "Metodologia lúdica e disciplinar para desenvolvimento psicomotor, respeito mútuo, autoconfiança e sistema oficial de faixas infantis.",
-          summary: "Programa pedagógico exclusivo para crianças e adolescentes. Ensina defesa pessoal não violenta anti-bullying, coordenação motora, foco nos estudos e respeito com o sistema oficial de faixas infantis da CBJJ.",
-          focus: [
-            "Coordenação motora e amortecimento de quedas",
-            "Defesa pessoal inteligente e postura anti-bullying",
-            "Disciplina, respeito e espírito de equipe",
-          ],
-          governingBody: "Normas Infantojuvenis CBJJ / IBJJF",
         },
       ],
       classes: [
         {
-          id: "cls-1",
-          name: "Jiu-Jitsu Matinal (Adulto)",
+          id: "cls-d61-principal",
+          name: "Jiu-Jitsu — Turma Principal",
           age_group: "Adulto",
           skill_level: "Todos os Níveis",
-          teachers: { id: "tch-1", app_users: { full_name: "Professor Lucas dos Anjos" } },
-          class_schedules: [
-            { day_of_week: 1, start_time: "07:00", end_time: "08:15" },
-            { day_of_week: 3, start_time: "07:00", end_time: "08:15" },
-            { day_of_week: 5, start_time: "07:00", end_time: "08:15" },
-          ],
-        },
-        {
-          id: "cls-2",
-          name: "Jiu-Jitsu Kids & Juvenil",
-          age_group: "Kids",
-          skill_level: "Iniciante / Intermediário",
-          teachers: { id: "tch-1", app_users: { full_name: "Professor Lucas dos Anjos" } },
-          class_schedules: [
-            { day_of_week: 2, start_time: "17:30", end_time: "18:30" },
-            { day_of_week: 4, start_time: "17:30", end_time: "18:30" },
-          ],
-        },
-        {
-          id: "cls-3",
-          name: "Jiu-Jitsu Noturno & Sparring Avançado",
-          age_group: "Adulto",
-          skill_level: "Graduados & Competição",
-          teachers: { id: "tch-1", app_users: { full_name: "Professor Lucas dos Anjos" } },
+          teachers: { id: "tch-rafael-martins", app_users: { full_name: "Professor Rafael Martins (Faixa Preta 2º Grau)" } },
           class_schedules: [
             { day_of_week: 1, start_time: "19:30", end_time: "21:00" },
             { day_of_week: 2, start_time: "19:30", end_time: "21:00" },
             { day_of_week: 3, start_time: "19:30", end_time: "21:00" },
             { day_of_week: 4, start_time: "19:30", end_time: "21:00" },
             { day_of_week: 5, start_time: "19:30", end_time: "21:00" },
+            { day_of_week: 6, start_time: "10:00", end_time: "11:30" },
           ],
         },
       ],
@@ -548,21 +507,23 @@ export class AcademyService {
         .single();
 
       if (error || !tenant) {
-        if (slug === "lucas-dos-anjos-bjj") {
-          return lucasDosAnjosFallback;
+        if (slug === "distrito-61") {
+          return distrito61Fallback;
         }
         return null;
       }
 
-      // Se for Lucas dos Anjos BJJ, garante a identidade visual oficial do projeto gráfico
-      if (slug === "lucas-dos-anjos-bjj") {
+      // Se for Distrito 61, assegura a identidade visual Black + Red + White e logo oficial
+      if (slug === "distrito-61") {
         const vi = (tenant.visual_identity as any) || {};
         tenant.visual_identity = {
           ...vi,
-          logoUrl: vi.logoUrl || vi.logo_url || "/tenants/lucas-dos-anjos-bjj/logo.png",
-          primaryColor: vi.primaryColor || "#FF2E4D",
-          secondaryColor: vi.secondaryColor || "#FFFFFF",
-          backgroundColor: vi.backgroundColor || "#09090B",
+          logoUrl: vi.logoUrl || vi.logo_url || "/tenants/distrito-61/logo.svg",
+          primaryColor: vi.primaryColor || "#C62828",
+          secondaryColor: vi.secondaryColor || "#111111",
+          backgroundColor: vi.backgroundColor || "#111111",
+          textColor: vi.textColor || "#F5F5F5",
+          mutedColor: vi.mutedColor || "#777777",
         };
       }
 
@@ -589,9 +550,6 @@ export class AcademyService {
 
       return tenant;
     } catch {
-      if (slug === "lucas-dos-anjos-bjj") {
-        return lucasDosAnjosFallback;
-      }
       return null;
     }
   }
@@ -635,10 +593,7 @@ export class AcademyService {
           ? t.modalities.map((m: any) => m.name).filter(Boolean)
           : [];
 
-        let logoUrl = visualIdentity.logoUrl || visualIdentity.logo_url || "";
-        if (!logoUrl && t.slug === "lucas-dos-anjos-bjj") {
-          logoUrl = "/tenants/lucas-dos-anjos-bjj/logo.png";
-        }
+        const logoUrl = visualIdentity.logoUrl || visualIdentity.logo_url || "";
 
         return {
           id: t.id,
@@ -650,8 +605,8 @@ export class AcademyService {
           city: address.city || contactInfo.city || "Brasil",
           state: address.state || contactInfo.state || "BR",
           logoUrl,
-          primaryColor: visualIdentity.primaryColor || "#FF334B",
-          isOfficial: t.slug === "lucas-dos-anjos-bjj",
+          primaryColor: visualIdentity.primaryColor || "#FFC107",
+          isOfficial: false,
         };
       });
     } catch (e) {

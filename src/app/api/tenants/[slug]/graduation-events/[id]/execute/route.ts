@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+import { GraduationEventService } from "@/core/services/graduationEventService";
+import { createAdminClient } from "@/lib/supabase/server";
+
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ slug: string; id: string }> }
+) {
+  try {
+    const { slug, id } = await params;
+    const body = await request.json().catch(() => ({}));
+    const { teacherId } = body;
+
+    const supabase = createAdminClient();
+    const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
+    if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
+
+    const result = await GraduationEventService.executeBatchGraduation(tenant.id, id, teacherId);
+    return NextResponse.json(result);
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}

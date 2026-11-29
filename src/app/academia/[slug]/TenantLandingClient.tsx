@@ -6,6 +6,7 @@ import { maskPhone, maskEmail, getContrastTextColor } from "@/lib/utils";
 import { IBJJFRulesSection } from "@/components/landing/IBJJFRulesSection";
 import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { TermsAndPrivacyModal } from "@/components/legal/TermsAndPrivacyModal";
+import { MonthlyBirthdaysSlider } from "@/components/landing/MonthlyBirthdaysSlider";
 import { 
   Calendar, 
   Clock, 
@@ -237,12 +238,6 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
             >
               Sobre o Dojô
             </a>
-            <Link
-              href={`/academia/${slug}/aluno`}
-              className="py-1.5 px-2.5 rounded-lg hover:text-white hover:bg-[#16161D] transition-colors"
-            >
-              Portal do Aluno
-            </Link>
             <a
               href="#grade-horarios"
               className="py-1.5 px-2.5 rounded-lg hover:text-white hover:bg-[#16161D] transition-colors"
@@ -271,35 +266,14 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
               Área da Academia
             </Link>
 
-            {ownerPhone && (
-              <WhatsAppButton
-                phoneNumber={ownerPhone}
-                academyName={tenant.trade_name}
-                label="Chame no Tatame"
-                variant="button"
-                className="py-1.5 px-3 text-xs"
-              />
-            )}
-
-            {instagramUrl && (
-              <a
-                href={instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center space-x-1.5 py-1.5 px-2 rounded-lg hover:text-white hover:bg-[#16161D] transition-colors"
-              >
-                <InstagramIcon className="w-4 h-4 text-pink-400" />
-                <span className="hidden xl:inline">Instagram</span>
-              </a>
-            )}
-
-            <a
-              href="#aula-experimental"
+            <Link
+              href={`/academia/${slug}/aluno`}
               style={{ backgroundColor: primaryColor, color: textColorOnPrimary }}
-              className="px-4 xl:px-5 py-2 xl:py-2.5 rounded-xl font-bold shadow-lg hover:brightness-110 active:scale-95 transition-all text-xs cursor-pointer"
+              className="px-5 py-2.5 rounded-xl font-black shadow-lg hover:brightness-110 active:scale-95 transition-all text-xs cursor-pointer flex items-center space-x-2"
             >
-              Aula Experimental
-            </a>
+              <Award className="w-4 h-4" />
+              <span>Minha Jornada</span>
+            </Link>
           </div>
 
           {/* Botões Mobile (Menu Hambúrguer + Acesso Rápido ao Check-in) */}
@@ -373,21 +347,9 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
               {/* Seção 1: Portais do Aluno e Gestão */}
               <div className="py-5 border-b border-[#24242F]">
                 <p className="text-[10px] uppercase font-black tracking-widest text-zinc-500 mb-3">
-                  Portais & Tatame
+                  Acesso & Gestão
                 </p>
                 <div className="grid grid-cols-1 gap-2">
-                  <Link
-                    href={`/academia/${slug}/aluno`}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center space-x-3 p-3 rounded-xl bg-[#14141A] border border-[#24242F] text-left hover:border-emerald-500/50 transition-colors"
-                  >
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
-                    <div>
-                      <span className="text-xs font-bold text-white block">Portal do Aluno</span>
-                      <span className="text-[10px] text-zinc-400">Atletas Kids & Adultos &bull; Check-in e Anamnese</span>
-                    </div>
-                  </Link>
-
                   <Link
                     href={`/academia/${slug}/admin`}
                     onClick={() => setIsMobileMenuOpen(false)}
@@ -449,18 +411,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                   <span>📍 Localização & Mapa do Dojô</span>
                   <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
                 </a>
-                {instagramUrl && (
-                  <a
-                    href={instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center space-x-2 p-2.5 rounded-xl text-xs font-bold text-pink-400 hover:bg-[#16161D] transition-colors"
-                  >
-                    <InstagramIcon className="w-4 h-4" />
-                    <span>Instagram Oficial</span>
-                  </a>
-                )}
+
                 <div className="pt-2 border-t border-[#24242F]/60 mt-2 space-y-1">
                   <button
                     type="button"
@@ -502,14 +453,15 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                 />
               )}
 
-              <a
-                href="#aula-experimental"
+              <Link
+                href={`/academia/${slug}/aluno`}
                 onClick={() => setIsMobileMenuOpen(false)}
                 style={{ backgroundColor: primaryColor, color: textColorOnPrimary }}
-                className="block w-full py-3.5 rounded-xl text-center font-bold text-xs shadow-xl hover:brightness-110 active:scale-95 transition-all cursor-pointer"
+                className="block w-full py-3.5 rounded-xl text-center font-black text-xs shadow-xl hover:brightness-110 active:scale-95 transition-all cursor-pointer flex items-center justify-center space-x-2"
               >
-                Agendar Minha Primeira Aula Grátis
-              </a>
+                <Award className="w-4 h-4" />
+                <span>🥋 Acessar Minha Jornada</span>
+              </Link>
               <p className="text-[10px] text-zinc-500 text-center">
                 FightCore &bull; Multi-Tenant Tatame
               </p>
@@ -724,6 +676,9 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
         </div>
       </section>
 
+      {/* Slider de Aniversariantes do Mês */}
+      <MonthlyBirthdaysSlider slug={slug} primaryColor={primaryColor} />
+
       {/* Modalidades Oferecidas */}
       <section id="modalidades" className="py-20 bg-[#0E0E12] border-b border-[#24242F]">
         <div className="max-w-5xl mx-auto px-4">
@@ -742,7 +697,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="flex flex-wrap justify-center gap-6">
             {(tenant.modalities || []).map((mod: any) => {
               const summaryText = mod.summary || mod.description || "Instrução técnica com foco em fundamentos, alavancas, defesa pessoal e evolução graduada de acordo com as normas da federação.";
               const focusItems = Array.isArray(mod.focus) ? mod.focus : [
@@ -755,7 +710,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
               return (
                 <div
                   key={mod.id}
-                  className="group relative p-7 rounded-3xl bg-[#14141A] border border-[#24242F] hover:border-[#2E2E3C] transition-all flex flex-col justify-between shadow-xl"
+                  className="w-full md:w-[calc(50%-16px)] lg:w-[calc(33.333%-16px)] max-w-sm group relative p-7 rounded-3xl bg-[#14141A] border border-[#24242F] hover:border-[#2E2E3C] transition-all flex flex-col justify-between shadow-xl"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-4">

@@ -114,7 +114,7 @@ export function TermsAndPrivacyModal({
               <div className="p-4 rounded-2xl bg-[#181820] border border-[#24242F] text-xs space-y-1">
                 <p className="font-semibold text-white flex items-center space-x-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>Resumo Operacional para Gestores & Dojôs:</span>
+                  <span>Resumo Operacional para Gestores & Tatames:</span>
                 </p>
                 <p className="text-zinc-300">
                   A FightCore é uma plataforma de software como serviço (SaaS) multi-tenant que organiza alunos, turmas, presenças, regras esportivas e mensalidades com PIX direto para a conta da sua academia. Não cobramos taxas por transação e seus dados são isolados por criptografia e RLS.
@@ -124,7 +124,7 @@ export function TermsAndPrivacyModal({
               <div>
                 <h4 className="text-sm sm:text-base font-bold text-white mb-2">1. Objeto e Natureza dos Serviços</h4>
                 <p>
-                  A plataforma FightCore concede à CONTRATANTE (academia, dojo ou centro de treinamento) uma licença temporária, não exclusiva e intransferível de uso do software para gestão operacional, controle de matrículas de atletas, chamada em tatame, graduação técnica de artes marciais e emissão de cobranças.
+                  A plataforma FightCore concede à CONTRATANTE (academia, tatame ou centro de treinamento) uma licença temporária, não exclusiva e intransferível de uso do software para gestão operacional, controle de matrículas de atletas, chamada em tatame, graduação técnica de artes marciais e emissão de cobranças.
                 </p>
               </div>
 
@@ -138,14 +138,14 @@ export function TermsAndPrivacyModal({
               <div>
                 <h4 className="text-sm sm:text-base font-bold text-white mb-2">3. Responsabilidade Técnica, Médica e Física no Tatame</h4>
                 <p>
-                  A prática de artes marciais (Jiu-Jitsu, Muay Thai, Judô, Boxe, Karatê, MMA, entre outras) envolve esforço físico intenso e riscos inerentes de combate corporal. A CONTRATANTE e seus respectivos professores e instrutores são os únicos e exclusivos responsáveis pela avaliação de aptidão física, exigência e guarda de atestados médicos, ficha de anamnese, supervisão durante os treinos e cumprimento das normas de primeiros socorros. A FightCore não se responsabiliza por lesões, acidentes ou eventos ocorridos durante a prática das atividades nas dependências do dojo.
+                  A prática de artes marciais (Jiu-Jitsu, Muay Thai, Judô, Boxe, Karatê, MMA, entre outras) envolve esforço físico intenso e riscos inerentes de combate corporal. A CONTRATANTE e seus respectivos professores e instrutores são os únicos e exclusivos responsáveis pela avaliação de aptidão física, exigência e guarda de atestados médicos, ficha de anamnese, supervisão durante os treinos e cumprimento das normas de primeiros socorros. A FightCore não se responsabiliza por lesões, acidentes ou eventos ocorridos durante a prática das atividades nas dependências do tatame.
                 </p>
               </div>
 
               <div>
                 <h4 className="text-sm sm:text-base font-bold text-white mb-2">4. Pagamentos via PIX Direto (Sem Intermediação)</h4>
                 <p>
-                  A FightCore disponibiliza funcionalidade de geração de cobranças e QR Code PIX no padrão EMV BR Code BACEN diretamente vinculado à chave PIX cadastrada pela própria academia. A plataforma não atua como instituição de pagamento, não retém valores, não custodia saldos e não cobra percentual sobre as mensalidades pagas pelos alunos. A conciliação e baixa manual ou automática são de responsabilidade do administrador do dojo.
+                  A FightCore disponibiliza funcionalidade de geração de cobranças e QR Code PIX no padrão EMV BR Code BACEN diretamente vinculado à chave PIX cadastrada pela própria academia. A plataforma não atua como instituição de pagamento, não retém valores, não custodia saldos e não cobra percentual sobre as mensalidades pagas pelos alunos. A conciliação e baixa manual ou automática são de responsabilidade do administrador do tatame.
                 </p>
               </div>
 
@@ -221,7 +221,7 @@ export function TermsAndPrivacyModal({
           <div className="flex items-center space-x-2">
             <button
               onClick={onClose}
-              className="px-6 py-2.5 rounded-xl text-xs font-bold bg-[#FF2E4D] hover:bg-[#FF4D66] text-white shadow-lg transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-xl text-xs font-black bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md transition-all cursor-pointer"
             >
               Entendi e Concordo
             </button>

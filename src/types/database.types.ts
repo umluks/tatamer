@@ -63,6 +63,7 @@ export interface TenantRow {
   contact_info: ContactInfo;
   social_links: SocialLinks;
   description: string;
+  master_lineage?: string[];
   created_at: string;
   updated_at: string;
 }
@@ -110,7 +111,11 @@ export interface StudentRow {
   emergency_contact: string | null;
   emergency_phone: string | null;
   medical_notes: string | null;
-  status: "active" | "inactive" | "suspended";
+  photo_url?: string | null;
+  waiver_signed_at?: string | null;
+  waiver_signature?: string | null;
+  last_retention_contact_at?: string | null;
+  status: "active" | "inactive" | "suspended" | "pending";
   created_at: string;
 }
 
@@ -204,3 +209,58 @@ export interface LeadRow {
   notes: string | null;
   created_at: string;
 }
+
+export interface TechniqueRow {
+  id: string;
+  tenant_id: string;
+  modality_id: string;
+  title: string;
+  category: string;
+  curriculum_family?: string;
+  difficulty_level?: "Iniciante" | "Intermediário" | "Avançado" | "Competição";
+  description: string | null;
+  video_url: string | null;
+  recommended_rank_id: string | null;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface GraduationEventRow {
+  id: string;
+  tenant_id: string;
+  title: string;
+  event_date: string;
+  modality_id: string | null;
+  master_name: string | null;
+  status: "draft" | "scheduled" | "completed" | "cancelled";
+  notes: string | null;
+  created_at: string;
+}
+
+export interface GraduationEventStudentRow {
+  id: string;
+  tenant_id: string;
+  event_id: string;
+  student_id: string;
+  modality_id: string;
+  target_rank_id: string;
+  target_stripes: number;
+  is_approved: boolean;
+  created_at: string;
+}
+
+export interface KidsEvaluationRow {
+  id: string;
+  tenant_id: string;
+  student_id: string;
+  teacher_id: string | null;
+  evaluation_date: string;
+  period_label: string;
+  discipline_score: number;
+  respect_score: number;
+  focus_score: number;
+  teamwork_score: number;
+  teacher_feedback: string | null;
+  created_at: string;
+}
+

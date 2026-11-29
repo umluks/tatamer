@@ -49,19 +49,20 @@ interface IBJJFRulesSectionProps {
 }
 
 export function IBJJFRulesSection({ 
-  primaryColor = "#FF2E4D", 
+  primaryColor = "#FFC107", 
   academyName,
   allowedModalities,
   defaultModality = "jiu-jitsu"
 }: IBJJFRulesSectionProps) {
   // Lista de chaves disponíveis
   const availableKeys = useMemo(() => {
+    const allSupportedKeys = Object.keys(MARTIAL_ARTS_RULES_PROFILES);
     if (!allowedModalities || allowedModalities.length === 0) {
-      return Object.keys(MARTIAL_ARTS_RULES_PROFILES);
+      return allSupportedKeys;
     }
     const normalizedKeys = allowedModalities.map(normalizeModalityKey);
-    const uniqueKeys = Array.from(new Set(normalizedKeys)).filter(k => !!MARTIAL_ARTS_RULES_PROFILES[k]);
-    return uniqueKeys.length > 0 ? uniqueKeys : ["jiu-jitsu"];
+    const uniqueKeys = Array.from(new Set(normalizedKeys)).filter(k => k in MARTIAL_ARTS_RULES_PROFILES);
+    return uniqueKeys.length > 0 ? uniqueKeys : allSupportedKeys;
   }, [allowedModalities]);
 
   const initialKey = useMemo(() => {
@@ -72,14 +73,9 @@ export function IBJJFRulesSection({
   const [selectedModality, setSelectedModality] = useState<string>(initialKey);
   const [activeTab, setActiveTab] = useState<"calculadora" | "graduacao" | "pontuacao" | "uniforme" | "peso" | "faltas">("calculadora");
   const [genderWeight, setGenderWeight] = useState<"masculino" | "feminino">("masculino");
-
-  // Toggle especial para faixas Kids em Jiu-Jitsu
-  const [bjjRankDivision, setBjjRankDivision] = useState<"adulto" | "kids">("adulto");
-
-  // Estados da Calculadora de Categoria
-  const [calcBirthDate, setCalcBirthDate] = useState("1998-05-15");
-  const [calcWeight, setCalcWeight] = useState("78.5");
   const [calcGender, setCalcGender] = useState<"Masculino" | "Feminino">("Masculino");
+  const [calcBirthDate, setCalcBirthDate] = useState<string>("2000-01-01");
+  const [calcWeight, setCalcWeight] = useState<string>("78.5");
 
   // Perfil da modalidade ativa
   const currentProfile: ModalityRuleProfile = 
@@ -97,29 +93,10 @@ export function IBJJFRulesSection({
     });
   }, [currentProfile, calcBirthDate, calcWeightNumber, calcGender]);
 
-  // Faixas kids específicas do Jiu-Jitsu
-  const bjjKidsRanks = [
-    { rankName: "Faixa Branca Kids", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 30, minMonthsRequired: 3, maxStripes: 4, description: "Introdução lúdica e coordenação motora para crianças de 4 a 15 anos." },
-    { rankName: "Faixa Cinza e Branca", beltColor: "#D1D5DB", orderIndex: 2, minClassesRequired: 40, minMonthsRequired: 4, maxStripes: 4, description: "Idade de 4 a 15 anos. Disciplina pedagógica e defesa pessoal." },
-    { rankName: "Faixa Cinza", beltColor: "#9CA3AF", orderIndex: 3, minClassesRequired: 50, minMonthsRequired: 4, maxStripes: 4, description: "Idade de 4 a 15 anos. Amortecimento de quedas e mobilidade no solo." },
-    { rankName: "Faixa Cinza e Preta", beltColor: "#6B7280", orderIndex: 4, minClassesRequired: 50, minMonthsRequired: 4, maxStripes: 4, description: "Idade de 4 a 15 anos. Fundamentos de guarda e controle posicional." },
-    { rankName: "Faixa Amarela (e variações)", beltColor: "#EAB308", orderIndex: 5, minClassesRequired: 60, minMonthsRequired: 6, maxStripes: 4, description: "Idade mínima oficial CBJJ de 7 anos. Passagens de guarda e raspagens." },
-    { rankName: "Faixa Laranja (e variações)", beltColor: "#F97316", orderIndex: 6, minClassesRequired: 70, minMonthsRequired: 8, maxStripes: 4, description: "Idade mínima oficial CBJJ de 10 anos. Ataques articulados e finalizações." },
-    { rankName: "Faixa Verde (e variações)", beltColor: "#22C55E", orderIndex: 7, minClassesRequired: 80, minMonthsRequired: 10, maxStripes: 4, description: "Idade mínima oficial CBJJ de 13 anos. Transição para juvenil aos 16 anos." },
-  ];
-
-  const ranksToDisplay = (selectedModality === "jiu-jitsu" && bjjRankDivision === "kids")
-    ? bjjKidsRanks
-    : currentProfile.ranks;
+  const ranksToDisplay = currentProfile.ranks;
 
   return (
-    <section id="regras-ibjjf" className="py-24 bg-[#0E0E12] border-y border-[#24242F] relative overflow-hidden">
-      {/* Background glow decorativo */}
-      <div 
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] opacity-10 blur-[130px] rounded-full pointer-events-none"
-        style={{ backgroundColor: primaryColor }}
-      />
-
+    <section id="regras-ibjjf" className="py-20 bg-[#1C1C1C] border-y border-[#414141] relative">
       <div className="max-w-6xl mx-auto px-4 relative z-10">
         {/* Seletor de Modalidades (se houver mais de uma modalidade disponível) */}
         {availableKeys.length > 1 && (
@@ -146,8 +123,8 @@ export function IBJJFRulesSection({
                       else setCalcWeight("78.5");
                     }}
                     style={{
-                      backgroundColor: isSelected ? primaryColor : "#14141A",
-                      borderColor: isSelected ? primaryColor : "#24242F",
+                      backgroundColor: isSelected ? primaryColor : "#292929",
+                      borderColor: isSelected ? primaryColor : "#414141",
                     }}
                     className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center space-x-2 shadow-md cursor-pointer ${
                       isSelected ? "text-white scale-105" : "text-zinc-300 hover:text-white hover:border-zinc-700"
@@ -186,10 +163,10 @@ export function IBJJFRulesSection({
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 rounded-xl bg-[#14141A] border border-[#24242F] text-zinc-300 hover:text-white hover:border-zinc-600 transition-all flex items-center space-x-1.5"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#292929] border border-[#414141] text-zinc-300 hover:text-white hover:border-zinc-600 transition-all flex items-center space-x-1.5"
                 >
                   <span>{link.label}</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-[#FF2E4D]" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[#FFC107]" />
                 </a>
               ))}
             </div>
@@ -201,8 +178,8 @@ export function IBJJFRulesSection({
           <button
             onClick={() => setActiveTab("calculadora")}
             style={{
-              backgroundColor: activeTab === "calculadora" ? primaryColor : "#14141A",
-              borderColor: activeTab === "calculadora" ? primaryColor : "#24242F",
+              backgroundColor: activeTab === "calculadora" ? primaryColor : "#292929",
+              borderColor: activeTab === "calculadora" ? primaryColor : "#414141",
             }}
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center space-x-2 text-white shadow-md cursor-pointer"
           >
@@ -213,8 +190,8 @@ export function IBJJFRulesSection({
           <button
             onClick={() => setActiveTab("graduacao")}
             style={{
-              backgroundColor: activeTab === "graduacao" ? primaryColor : "#14141A",
-              borderColor: activeTab === "graduacao" ? primaryColor : "#24242F",
+              backgroundColor: activeTab === "graduacao" ? primaryColor : "#292929",
+              borderColor: activeTab === "graduacao" ? primaryColor : "#414141",
             }}
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center space-x-2 text-white shadow-md cursor-pointer"
           >
@@ -225,8 +202,8 @@ export function IBJJFRulesSection({
           <button
             onClick={() => setActiveTab("pontuacao")}
             style={{
-              backgroundColor: activeTab === "pontuacao" ? primaryColor : "#14141A",
-              borderColor: activeTab === "pontuacao" ? primaryColor : "#24242F",
+              backgroundColor: activeTab === "pontuacao" ? primaryColor : "#292929",
+              borderColor: activeTab === "pontuacao" ? primaryColor : "#414141",
             }}
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center space-x-2 text-white shadow-md cursor-pointer"
           >
@@ -237,8 +214,8 @@ export function IBJJFRulesSection({
           <button
             onClick={() => setActiveTab("uniforme")}
             style={{
-              backgroundColor: activeTab === "uniforme" ? primaryColor : "#14141A",
-              borderColor: activeTab === "uniforme" ? primaryColor : "#24242F",
+              backgroundColor: activeTab === "uniforme" ? primaryColor : "#292929",
+              borderColor: activeTab === "uniforme" ? primaryColor : "#414141",
             }}
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center space-x-2 text-white shadow-md cursor-pointer"
           >
@@ -249,8 +226,8 @@ export function IBJJFRulesSection({
           <button
             onClick={() => setActiveTab("peso")}
             style={{
-              backgroundColor: activeTab === "peso" ? primaryColor : "#14141A",
-              borderColor: activeTab === "peso" ? primaryColor : "#24242F",
+              backgroundColor: activeTab === "peso" ? primaryColor : "#292929",
+              borderColor: activeTab === "peso" ? primaryColor : "#414141",
             }}
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center space-x-2 text-white shadow-md cursor-pointer"
           >
@@ -261,8 +238,8 @@ export function IBJJFRulesSection({
           <button
             onClick={() => setActiveTab("faltas")}
             style={{
-              backgroundColor: activeTab === "faltas" ? primaryColor : "#14141A",
-              borderColor: activeTab === "faltas" ? primaryColor : "#24242F",
+              backgroundColor: activeTab === "faltas" ? primaryColor : "#292929",
+              borderColor: activeTab === "faltas" ? primaryColor : "#414141",
             }}
             className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold border transition-all flex items-center space-x-2 text-white shadow-md cursor-pointer"
           >
@@ -292,8 +269,8 @@ export function IBJJFRulesSection({
             {/* Grid: Formulário à Esquerda, Resultado à Direita */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Formulário de Entrada */}
-              <div className="lg:col-span-5 p-6 sm:p-7 rounded-3xl bg-[#14141A] border border-[#24242F] shadow-xl space-y-5">
-                <div className="border-b border-[#24242F] pb-3">
+              <div className="lg:col-span-5 p-6 sm:p-7 rounded-3xl bg-[#292929] border border-[#414141] shadow-xl space-y-5">
+                <div className="border-b border-[#414141] pb-3">
                   <h3 className="text-base font-black text-white flex items-center space-x-2">
                     <Scale className="w-4 h-4 text-emerald-400" />
                     <span>Seus Dados de Atleta</span>
@@ -315,8 +292,8 @@ export function IBJJFRulesSection({
                         onClick={() => setCalcGender("Masculino")}
                         className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                           calcGender === "Masculino"
-                            ? "bg-[#FF2E4D] text-white shadow-md border border-[#FF2E4D]"
-                            : "bg-[#0D0D11] text-zinc-400 border border-[#24242F] hover:text-white"
+                            ? "bg-[#FFC107] text-white shadow-md border border-[#FFC107]"
+                            : "bg-[#191919] text-zinc-400 border border-[#414141] hover:text-white"
                         }`}
                       >
                         Masculino
@@ -326,8 +303,8 @@ export function IBJJFRulesSection({
                         onClick={() => setCalcGender("Feminino")}
                         className={`py-2.5 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                           calcGender === "Feminino"
-                            ? "bg-[#FF2E4D] text-white shadow-md border border-[#FF2E4D]"
-                            : "bg-[#0D0D11] text-zinc-400 border border-[#24242F] hover:text-white"
+                            ? "bg-[#FFC107] text-white shadow-md border border-[#FFC107]"
+                            : "bg-[#191919] text-zinc-400 border border-[#414141] hover:text-white"
                         }`}
                       >
                         Feminino
@@ -344,7 +321,7 @@ export function IBJJFRulesSection({
                       type="date"
                       value={calcBirthDate}
                       onChange={(e) => setCalcBirthDate(e.target.value)}
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FF2E4D]"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                     />
                     <span className="text-[11px] text-zinc-500 mt-1 block">
                       A idade oficial é calculada com base no ano civil corrente (2026).
@@ -365,7 +342,7 @@ export function IBJJFRulesSection({
                         value={calcWeight}
                         onChange={(e) => setCalcWeight(e.target.value)}
                         placeholder="Ex: 78.5"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-lg font-black text-white focus:outline-none focus:border-[#FF2E4D]"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-lg font-black text-white focus:outline-none focus:border-[#FFC107]"
                       />
                       <span className="absolute right-4 top-3.5 text-xs font-bold text-zinc-500">
                         KG
@@ -382,7 +359,7 @@ export function IBJJFRulesSection({
                           key={w}
                           type="button"
                           onClick={() => setCalcWeight(w)}
-                          className="px-2.5 py-1 rounded-lg bg-[#0D0D11] hover:bg-[#1E1E26] text-[11px] text-zinc-300 border border-[#24242F]"
+                          className="px-2.5 py-1 rounded-lg bg-[#191919] hover:bg-[#292929] text-[11px] text-zinc-300 border border-[#414141]"
                         >
                           {w} kg
                         </button>
@@ -395,9 +372,9 @@ export function IBJJFRulesSection({
               {/* Card de Resultado Oficial */}
               <div className="lg:col-span-7 space-y-4">
                 {calculatedResult ? (
-                  <div className="p-6 sm:p-8 rounded-3xl bg-[#14141A] border border-[#24242F] shadow-2xl relative overflow-hidden space-y-6">
+                  <div className="p-6 sm:p-8 rounded-3xl bg-[#292929] border border-[#414141] shadow-2xl relative overflow-hidden space-y-6">
                     {/* Header do Resultado */}
-                    <div className="flex items-center justify-between pb-4 border-b border-[#24242F]">
+                    <div className="flex items-center justify-between pb-4 border-b border-[#414141]">
                       <div className="flex items-center space-x-2.5">
                         <div className="w-10 h-10 rounded-2xl bg-emerald-950/60 border border-emerald-500/50 flex items-center justify-center text-emerald-400 font-bold">
                           <CheckCircle2 className="w-5 h-5" />
@@ -412,13 +389,13 @@ export function IBJJFRulesSection({
                         </div>
                       </div>
 
-                      <span className="text-[11px] font-bold px-3 py-1 rounded-lg bg-[#181820] border border-[#24242F] text-zinc-400">
+                      <span className="text-[11px] font-bold px-3 py-1 rounded-lg bg-[#292929] border border-[#414141] text-zinc-400">
                         {currentProfile.governingBody}
                       </span>
                     </div>
 
                     {/* Destaque Principal: Categoria de Peso */}
-                    <div className="p-5 rounded-2xl bg-gradient-to-br from-[#121217] to-[#181824] border border-[#2A2A38] space-y-2">
+                    <div className="p-5 rounded-xl bg-[#292929] border border-[#414141] space-y-2">
                       <span className="text-xs font-semibold text-zinc-400">
                         Sua Categoria de Peso Regulamentar:
                       </span>
@@ -448,7 +425,7 @@ export function IBJJFRulesSection({
 
                     {/* Grid com Divisão de Idade e Tempo de Combate */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] space-y-1">
+                      <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-1">
                         <span className="text-[11px] font-semibold text-zinc-400 block flex items-center space-x-1.5">
                           <Award className="w-3.5 h-3.5 text-amber-400" />
                           <span>Divisão Etária Oficial:</span>
@@ -458,7 +435,7 @@ export function IBJJFRulesSection({
                         </strong>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] space-y-1">
+                      <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-1">
                         <span className="text-[11px] font-semibold text-zinc-400 block flex items-center space-x-1.5">
                           <Clock className="w-3.5 h-3.5 text-blue-400" />
                           <span>Duração Regulamentar:</span>
@@ -470,7 +447,7 @@ export function IBJJFRulesSection({
                     </div>
 
                     {/* Observação de Pesagem */}
-                    <div className="p-4 rounded-2xl bg-[#101015] border border-[#24242F] flex items-start space-x-3 text-xs text-zinc-400">
+                    <div className="p-4 rounded-2xl bg-[#292929] border border-[#414141] flex items-start space-x-3 text-xs text-zinc-400">
                       <Info className="w-4 h-4 text-zinc-300 shrink-0 mt-0.5" />
                       <p className="leading-relaxed">
                         {calculatedResult.notes}
@@ -478,7 +455,7 @@ export function IBJJFRulesSection({
                     </div>
                   </div>
                 ) : (
-                  <div className="p-12 rounded-3xl bg-[#14141A] border border-[#24242F] text-center text-zinc-400 space-y-3">
+                  <div className="p-12 rounded-3xl bg-[#292929] border border-[#414141] text-center text-zinc-400 space-y-3">
                     <Scale className="w-10 h-10 text-zinc-600 mx-auto" />
                     <h4 className="text-base font-bold text-white">Insira seus dados</h4>
                     <p className="text-xs">
@@ -495,42 +472,12 @@ export function IBJJFRulesSection({
         {/* ABA 2: GRADUAÇÃO & NÍVEIS DA MODALIDADE ESCOLHIDA              */}
         {/* ============================================================== */}
         {activeTab === "graduacao" && (
-          <div className="space-y-8 animate-in fade-in duration-300">
-            {/* Toggle Adulto / Kids específico de Jiu-Jitsu */}
-            {selectedModality === "jiu-jitsu" && (
-              <div className="flex justify-center">
-                <div className="inline-flex p-1 rounded-2xl bg-[#14141A] border border-[#24242F]">
-                  <button
-                    type="button"
-                    onClick={() => setBjjRankDivision("adulto")}
-                    className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      bjjRankDivision === "adulto"
-                        ? "bg-[#FF2E4D] text-white shadow-md"
-                        : "text-zinc-400 hover:text-white"
-                    }`}
-                  >
-                    Faixas Adulto (a partir de 16 anos)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBjjRankDivision("kids")}
-                    className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                      bjjRankDivision === "kids"
-                        ? "bg-[#FF2E4D] text-white shadow-md"
-                        : "text-zinc-400 hover:text-white"
-                    }`}
-                  >
-                    Faixas Kids (4 a 15 anos)
-                  </button>
-                </div>
-              </div>
-            )}
-
+          <div className="space-y-6 animate-in fade-in duration-300">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {ranksToDisplay.map((rank, idx) => (
                 <div
                   key={idx}
-                  className="p-5 rounded-2xl bg-[#14141A] border border-[#24242F] hover:border-zinc-700 transition-all space-y-3 relative overflow-hidden"
+                  className="p-5 rounded-2xl bg-[#292929] border border-[#414141] hover:border-zinc-700 transition-all space-y-3 relative overflow-hidden"
                 >
                   <div className="flex items-center space-x-3">
                     <div 
@@ -556,7 +503,7 @@ export function IBJJFRulesSection({
                     </p>
                   )}
 
-                  <div className="pt-2 border-t border-[#24242F] flex items-center justify-between text-[11px] text-zinc-400">
+                  <div className="pt-2 border-t border-[#414141] flex items-center justify-between text-[11px] text-zinc-400">
                     <span>Carência: <strong className="text-white">{rank.minMonthsRequired} meses</strong></span>
                     <span>Presença: <strong className="text-white">~{rank.minClassesRequired} aulas</strong></span>
                   </div>
@@ -571,14 +518,14 @@ export function IBJJFRulesSection({
         {/* ============================================================== */}
         {activeTab === "pontuacao" && (
           <div className="space-y-6 animate-in fade-in duration-300">
-            <div className="p-4 rounded-2xl bg-[#14141A] border border-[#24242F] flex items-center justify-between flex-wrap gap-3">
+            <div className="p-4 rounded-2xl bg-[#292929] border border-[#414141] flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center space-x-2.5">
                 <Clock className="w-4 h-4 text-blue-400" />
                 <span className="text-xs text-zinc-300 font-semibold">
                   {currentProfile.combateTimeDescription}
                 </span>
               </div>
-              <span className="text-[11px] font-bold px-3 py-1 rounded-lg bg-[#181820] border border-[#24242F] text-zinc-400">
+              <span className="text-[11px] font-bold px-3 py-1 rounded-lg bg-[#292929] border border-[#414141] text-zinc-400">
                 Regras de Arbitragem Oficial
               </span>
             </div>
@@ -587,7 +534,7 @@ export function IBJJFRulesSection({
               {currentProfile.scoring.map((sc, idx) => (
                 <div
                   key={idx}
-                  className="p-6 rounded-2xl bg-[#14141A] border border-[#24242F] space-y-2 hover:border-zinc-700 transition-all"
+                  className="p-6 rounded-2xl bg-[#292929] border border-[#414141] space-y-2 hover:border-zinc-700 transition-all"
                 >
                   <div className="flex items-center justify-between">
                     <span 
@@ -596,7 +543,7 @@ export function IBJJFRulesSection({
                     >
                       {sc.points}
                     </span>
-                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#181820] text-zinc-400 border border-[#24242F]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#292929] text-zinc-400 border border-[#414141]">
                       {currentProfile.governingBody}
                     </span>
                   </div>
@@ -613,9 +560,9 @@ export function IBJJFRulesSection({
         {/* ============================================================== */}
         {activeTab === "uniforme" && (
           <div className="space-y-6 animate-in fade-in duration-300">
-            <div className="p-6 sm:p-8 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-6">
-              <div className="flex items-center space-x-3 pb-4 border-b border-[#24242F]">
-                <div className="w-10 h-10 rounded-2xl bg-blue-950/60 border border-blue-500/50 flex items-center justify-center text-blue-400">
+            <div className="p-6 sm:p-8 rounded-3xl bg-[#292929] border border-[#414141] space-y-6">
+              <div className="flex items-center space-x-3 pb-4 border-b border-[#414141]">
+                <div className="w-10 h-10 rounded-2xl bg-[#333333] border border-[#414141] flex items-center justify-center text-[#FFC107]">
                   <Shirt className="w-5 h-5" />
                 </div>
                 <div>
@@ -630,7 +577,7 @@ export function IBJJFRulesSection({
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {currentProfile.uniform.guidelines.map((g, idx) => (
-                    <div key={idx} className="p-3.5 rounded-xl bg-[#0D0D11] border border-[#24242F] flex items-start space-x-2 text-xs text-zinc-300">
+                    <div key={idx} className="p-3.5 rounded-xl bg-[#191919] border border-[#414141] flex items-start space-x-2 text-xs text-zinc-300">
                       <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                       <span>{g}</span>
                     </div>
@@ -638,8 +585,8 @@ export function IBJJFRulesSection({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#24242F]">
-                <div className="p-4 rounded-2xl bg-[#0D0D11] border border-emerald-900/30 space-y-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#414141]">
+                <div className="p-4 rounded-2xl bg-[#191919] border border-emerald-900/30 space-y-1">
                   <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider block">
                     Cores e Modelos Autorizados
                   </span>
@@ -648,7 +595,7 @@ export function IBJJFRulesSection({
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#0D0D11] border border-red-900/30 space-y-1">
+                <div className="p-4 rounded-2xl bg-[#191919] border border-red-900/30 space-y-1">
                   <span className="text-[11px] font-bold text-red-400 uppercase tracking-wider block">
                     Itens Estritamente Proibidos
                   </span>
@@ -668,13 +615,13 @@ export function IBJJFRulesSection({
           <div className="space-y-6 animate-in fade-in duration-300">
             {/* Seletor Masculino / Feminino */}
             <div className="flex justify-center">
-              <div className="inline-flex p-1 rounded-2xl bg-[#14141A] border border-[#24242F]">
+              <div className="inline-flex p-1 rounded-2xl bg-[#292929] border border-[#414141]">
                 <button
                   type="button"
                   onClick={() => setGenderWeight("masculino")}
                   className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     genderWeight === "masculino"
-                      ? "bg-[#FF2E4D] text-white shadow-md"
+                      ? "bg-[#FFC107] text-white shadow-md"
                       : "text-zinc-400 hover:text-white"
                   }`}
                 >
@@ -685,7 +632,7 @@ export function IBJJFRulesSection({
                   onClick={() => setGenderWeight("feminino")}
                   className={`px-5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                     genderWeight === "feminino"
-                      ? "bg-[#FF2E4D] text-white shadow-md"
+                      ? "bg-[#FFC107] text-white shadow-md"
                       : "text-zinc-400 hover:text-white"
                   }`}
                 >
@@ -698,7 +645,7 @@ export function IBJJFRulesSection({
               {(genderWeight === "masculino" ? currentProfile.weights.masculino : currentProfile.weights.feminino).map((w, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl bg-[#14141A] border border-[#24242F] flex items-center justify-between"
+                  className="p-4 rounded-2xl bg-[#292929] border border-[#414141] flex items-center justify-between"
                 >
                   <div>
                     <h4 className="text-xs font-bold text-white">{w.name}</h4>
@@ -706,7 +653,7 @@ export function IBJJFRulesSection({
                   </div>
                   <span 
                     style={{ color: primaryColor }}
-                    className="text-xs font-black px-2.5 py-1 rounded-lg bg-[#0D0D11] border border-[#24242F]"
+                    className="text-xs font-black px-2.5 py-1 rounded-lg bg-[#191919] border border-[#414141]"
                   >
                     {w.limit}
                   </span>
@@ -727,13 +674,13 @@ export function IBJJFRulesSection({
                 return (
                   <div
                     key={idx}
-                    className={`p-5 rounded-2xl bg-[#14141A] border space-y-2 ${
-                      isDq ? "border-red-800/50 bg-red-950/10" : "border-[#24242F]"
+                    className={`p-5 rounded-2xl bg-[#292929] border space-y-2 ${
+                      isDq ? "border-red-800/50 bg-red-950/10" : "border-[#414141]"
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
-                        isDq ? "bg-red-950 text-red-400 border border-red-800" : "bg-[#181820] text-zinc-400 border border-[#24242F]"
+                        isDq ? "bg-red-950 text-red-400 border border-red-800" : "bg-[#292929] text-zinc-400 border border-[#414141]"
                       }`}>
                         {isDq ? "Desclassificação Direta" : "Infração Regulamentar"}
                       </span>

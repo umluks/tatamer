@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/server";
+import { hashPassword } from "@/lib/authAdmin";
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ slug: string; id: string }> }
+) {
+  try {
+    const { slug, id } = await params;
+    const body = await request.json().catch(() => ({}));
+    const supabase = createAdminClient();
+
+    const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
+    if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
+
+    const { data: student } = await supabase
+      .from("students")
+      .select("id, user_id, app_users(id, full_name, email, cpf)")
+      .eq("tenant_id", tenant.id)
+      .eq("id", id)
+      .maybeSingle();
+
+    if (!student || !student.user_id) {
+      return NextResponse.json({ success: false, error: "Aluno não encontrado." }, { status: 404 });
+    }
+
+    // Se fornecida nova senha ou gera senha aleatória segura
+    const newPassword = body.newPassword?.trim() || `Tatame@${Math.floor(1000 + Math.random() * 9000)}`;
+    const passwordHash = hashPassword(newPassword);
+
+    const { error } = await supabase
+      .from("app_users")
+      .update({
+        password_hash: passwordHash,
+        must_change_password: true,
+      })
+      .eq("id", student.user_id);
+
+    if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+
+    const studentName = (student.app_users as any)?.full_name || "Aluno";
+
+    return NextResponse.json({
+      success: true,
+      message: `Senha do aluno ${studentName} resetada com sucesso!`,
+      tempPassword: newPassword,
+    });
+  } catch (error: any) {
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}

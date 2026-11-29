@@ -103,7 +103,7 @@ export async function POST(request: Request) {
     });
 
     const planInfo = PLAN_PRICES[validatedData.selectedPlan.toLowerCase()] || PLAN_PRICES.pro;
-    const pixReference = `FC${application.id.replace(/-/g, "").substring(0, 10).toUpperCase()}`;
+    const pixReference = "***";
 
     const pixPayload = generatePixPayload({
       key: process.env.NEXT_PUBLIC_PIX_KEY || "financeiro@fightcore.com.br",

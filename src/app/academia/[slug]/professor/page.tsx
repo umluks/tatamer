@@ -23,13 +23,13 @@ export default function TeacherPortalPage({ params }: TeacherPortalProps) {
   }, [slug, router]);
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-100 flex items-center justify-center p-4">
-      <div className="max-w-md w-full p-8 rounded-3xl bg-[#14141A] border border-[#24242F] text-center shadow-2xl space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-red-950/40 border border-red-500/40 text-[#FF2E4D] flex items-center justify-center mx-auto shadow-lg">
+    <div className="min-h-screen bg-[#1C1C1C] text-zinc-100 flex items-center justify-center p-4">
+      <div className="max-w-md w-full p-8 rounded-3xl bg-[#191919] border border-[#414141] text-center shadow-2xl space-y-4">
+        <div className="w-16 h-16 rounded-2xl bg-[#292929] border border-[#414141] text-[#FFC107] flex items-center justify-center mx-auto shadow-lg">
           <Shield className="w-8 h-8" />
         </div>
 
-        <span className="text-[10px] uppercase font-bold tracking-widest px-3 py-1 rounded-full bg-red-950/50 text-red-300 border border-red-800/60">
+        <span className="text-[10px] uppercase font-bold tracking-widest px-3 py-1 rounded-full bg-[#292929] text-[#FFC107] border border-[#414141]">
           Acesso Docente Integrado
         </span>
 
@@ -44,7 +44,7 @@ export default function TeacherPortalPage({ params }: TeacherPortalProps) {
         <div className="pt-2">
           <Link
             href={`/academia/${slug}/admin`}
-            className="inline-flex items-center justify-center space-x-2 w-full py-3.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] text-white font-bold text-xs shadow-md transition-all cursor-pointer"
+            className="inline-flex items-center justify-center space-x-2 w-full py-3.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] font-black text-xs shadow-md transition-all cursor-pointer"
           >
             <span>Ir para a Área Administrativa</span>
             <ArrowRight className="w-4 h-4" />

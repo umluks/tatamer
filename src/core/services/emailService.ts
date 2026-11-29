@@ -210,7 +210,7 @@ export class EmailService {
   <div class="card">
     <div class="header">
       <h1>FIGHTCORE</h1>
-      <p>Plataforma SaaS para Gestão de Artes Marciais & Dojos</p>
+      <p>Plataforma SaaS para Gestão de Artes Marciais & Tatames</p>
     </div>
     <div class="content">
       <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Olá, ${data.ownerName}! 👋</h2>
@@ -233,7 +233,7 @@ export class EmailService {
       <h3 style="color: #FFFFFF; font-size: 16px; margin-bottom: 8px;">Próximos Passos:</h3>
       <ol class="step-list">
         <li><strong>Análise de Conformidade:</strong> Validamos os dados e preparamos seu ambiente isolado (RLS Multi-Tenant).</li>
-        <li><strong>Provisionamento do Tatame:</strong> Criação automática da sua Landing Page própria, Portal do Aluno e Painel de Gestão.</li>
+        <li><strong>Provisionamento do Tatame:</strong> Criação automática da sua Landing Page própria, Minha Jornada e Painel de Gestão.</li>
         <li><strong>E-mail de Ativação:</strong> Assim que sua academia for aprovada, você receberá um e-mail com os links diretos para entrar no painel e começar a usar!</li>
       </ol>
 
@@ -242,7 +242,7 @@ export class EmailService {
       </p>
     </div>
     <div class="footer">
-      FightCore SaaS © 2026 — Gestão Profissional para Dojos e Academias de Artes Marciais.<br>
+      FightCore SaaS © 2026 — Gestão Profissional para Tatames e Academias de Artes Marciais.<br>
       Segurança de Dados e Isolamento Criptográfico por Tenant.
     </div>
   </div>
@@ -298,7 +298,7 @@ export class EmailService {
   <div class="card">
     <div class="header">
       <h1>ACADEMIA ATIVADA!</h1>
-      <p>Seu dojo agora está no tatame digital do FightCore</p>
+      <p>Seu tatame agora está no tatame digital do FightCore</p>
     </div>
     <div class="content">
       <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${data.ownerName}! 🥋</h2>
@@ -342,8 +342,8 @@ export class EmailService {
 
       <div class="portal-box">
         <span style="font-size: 12px; font-weight: 700; color: #6366F1; text-transform: uppercase;">📱 Área do Aluno</span>
-        <h4 style="color: #FFFFFF; margin: 4px 0 6px 0; font-size: 15px;">Portal do Aluno (PWA / Mobile)</h4>
-        <p style="color: #A1A1AA; font-size: 13px; margin: 0 0 8px 0;">Onde os alunos realizam check-in nos treinos (24h antes até 3h depois) e registram sua jornada de faixas.</p>
+        <h4 style="color: #FFFFFF; margin: 4px 0 6px 0; font-size: 15px;">Minha Jornada (PWA / Mobile)</h4>
+        <p style="color: #A1A1AA; font-size: 13px; margin: 0 0 8px 0;">Onde os alunos realizam check-in nos treinos (24h antes até 4h depois) e registram sua jornada de faixas.</p>
         <a href="${alunoUrl}" style="color: #38BDF8; font-size: 13px; text-decoration: underline;" target="_blank">${alunoUrl}</a>
       </div>
 
@@ -385,7 +385,7 @@ export class EmailService {
     const baseUrl = this.getBaseUrl();
     const alunoUrl = `${baseUrl}/academia/${data.slug}/aluno`;
     const defaultPassword = data.defaultPassword || "Tatame@123";
-    const subject = `🥋 Bem-vindo ao Tatame! Seu acesso ao Portal do Aluno | ${data.academyName}`;
+    const subject = `🥋 Bem-vindo ao Tatame! Seu acesso ao Minha Jornada | ${data.academyName}`;
 
     const formattedCpf = data.studentCpf
       ? data.studentCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
@@ -396,7 +396,7 @@ export class EmailService {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Acesso ao Portal do Aluno - FightCore</title>
+  <title>Acesso ao Minha Jornada - FightCore</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0A0A0E; color: #E2E8F0; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #111318; border: 1px solid #27272A; border-radius: 16px; overflow: hidden; }
@@ -422,7 +422,7 @@ export class EmailService {
     <div class="content">
       <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${data.studentName}! 🥋</h2>
       <p style="color: #A1A1AA; font-size: 14px; line-height: 1.6;">
-        Sua matrícula na academia <strong>${data.academyName}</strong> foi cadastrada com sucesso! A partir de agora, você tem acesso ao <strong>Portal do Aluno</strong> para realizar chamadas de tatame (check-in), acompanhar sua evolução de faixas na CBJJ/IBJJF e consultar suas mensalidades.
+        Sua matrícula na academia <strong>${data.academyName}</strong> foi cadastrada com sucesso! A partir de agora, você tem acesso ao <strong>Minha Jornada</strong> para realizar chamadas de tatame (check-in), acompanhar sua evolução de faixas na CBJJ/IBJJF e consultar suas mensalidades.
       </p>
 
       <div class="cred-box">
@@ -452,7 +452,7 @@ export class EmailService {
       </div>
 
       <a href="${alunoUrl}" class="btn-action" target="_blank">
-        👉 Entrar no Portal do Aluno Agora
+        👉 Entrar no Minha Jornada Agora
       </a>
 
       <p style="color: #71717A; font-size: 12px; line-height: 1.5; text-align: center;">
@@ -461,7 +461,7 @@ export class EmailService {
     </div>
     <div class="footer">
       ${data.academyName} &bull; FightCore SaaS © 2026<br>
-      Plataforma Oficial de Gestão para Dojos e Academias de Luta.
+      Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
 </body>
@@ -477,7 +477,7 @@ export class EmailService {
   }
 
   /**
-   * E-mail 4: Boas-vindas ao Novo Administrador do Dojô com Credenciais de Acesso
+   * E-mail 4: Boas-vindas ao Novo Administrador do Tatame com Credenciais de Acesso
    */
   static async sendAdminWelcomeCredentialsEmail(data: {
     adminName: string;
@@ -528,7 +528,7 @@ export class EmailService {
     <div class="content">
       <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Olá, ${data.adminName}! 🥋</h2>
       <p style="color: #A1A1AA; font-size: 14px; line-height: 1.6;">
-        Você foi cadastrado como <strong>Administrador do Dojô</strong> na academia <strong>${data.academyName}</strong>. A partir de agora, você possui acesso ao painel de gestão para gerenciar alunos, turmas, cobranças, chamadas e regras do tatame.
+        Você foi cadastrado como <strong>Administrador do Tatame</strong> na academia <strong>${data.academyName}</strong>. A partir de agora, você possui acesso ao painel de gestão para gerenciar alunos, turmas, cobranças, chamadas e regras do tatame.
       </p>
 
       <div class="cred-box">
@@ -567,7 +567,7 @@ export class EmailService {
     </div>
     <div class="footer">
       ${data.academyName} &bull; FightCore SaaS © 2026<br>
-      Plataforma Oficial de Gestão para Dojos e Academias de Luta.
+      Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
 </body>
@@ -583,7 +583,7 @@ export class EmailService {
   }
 
   /**
-   * E-mail 5: Boas-vindas ao Novo Professor do Dojô com Perfil Docente Limitado
+   * E-mail 5: Boas-vindas ao Novo Professor do Tatame com Perfil Docente Limitado
    */
   static async sendTeacherWelcomeCredentialsEmail(data: {
     teacherName: string;
@@ -639,12 +639,12 @@ export class EmailService {
 
       <div class="feature-box">
         <p>
-          📋 <strong>Seu Escopo de Acesso no Dojô:</strong><br>
+          📋 <strong>Seu Escopo de Acesso no Tatame:</strong><br>
           &bull; <strong>Chamada em Tatame:</strong> Registro rápido de presenças e frequência dos alunos.<br>
           &bull; <strong>Grade de Turmas:</strong> Horários, faixas etárias e modalidades que você ministra.<br>
           &bull; <strong>Currículo de Técnicas:</strong> Posições, passagens, finalizações e vídeos instrucionais.<br>
           &bull; <strong>Ficha de Alunos & Graduação:</strong> Consulta de graduações, faixas, graus e carências oficiais (CBJJ/IBJJF).<br>
-          &bull; <strong>Mural:</strong> Postagem de recados e avisos pedagógicos do dojô.
+          &bull; <strong>Mural:</strong> Postagem de recados e avisos pedagógicos do tatame.
         </p>
       </div>
 
@@ -677,7 +677,7 @@ export class EmailService {
     </div>
     <div class="footer">
       ${data.academyName} &bull; FightCore SaaS © 2026<br>
-      Plataforma Oficial de Gestão para Dojos e Academias de Luta.
+      Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
 </body>
@@ -745,7 +745,7 @@ export class EmailService {
     <div class="content">
       <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${data.studentName}!</h2>
       <p style="color: #A1A1AA; font-size: 14px; line-height: 1.6;">
-        Temos uma ótima notícia! Sua solicitação de cadastro na academia <strong>${data.academyName}</strong> foi avaliada e <strong>APROVADA</strong> pelo corpo docente / administração do dojô.
+        Temos uma ótima notícia! Sua solicitação de cadastro na academia <strong>${data.academyName}</strong> foi avaliada e <strong>APROVADA</strong> pelo corpo docente / administração do tatame.
       </p>
 
       ${
@@ -762,7 +762,7 @@ export class EmailService {
 
       <div class="cred-box">
         <h4 style="color: #FFFFFF; margin: 0 0 12px 0; font-size: 15px; font-weight: 700;">
-          🔑 Como Acessar o Portal do Aluno:
+          🔑 Como Acessar o Minha Jornada:
         </h4>
         <div class="cred-item">
           <strong>Login (E-mail):</strong> <span class="cred-value">${data.studentEmail}</span>
@@ -784,12 +784,12 @@ export class EmailService {
       </div>
 
       <a href="${alunoUrl}" class="btn-action" target="_blank">
-        👉 Entrar no Portal do Aluno & Fazer Check-in
+        👉 Entrar no Minha Jornada & Fazer Check-in
       </a>
 
       <div style="background: #18181B; border-left: 4px solid #10B981; padding: 12px 16px; border-radius: 0 8px 8px 0; margin-top: 20px;">
         <p style="color: #E4E4E7; font-size: 12px; margin: 0; line-height: 1.5;">
-          <strong>Dica para o Tatame:</strong> Lembre-se de realizar o check-in no aplicativo antes de cada treino (liberado 24h antes até 3h após o início) para computar presença oficial na sua contagem de graduação.
+          <strong>Dica para o Tatame:</strong> Lembre-se de realizar o check-in no aplicativo antes de cada treino (liberado 24h antes até 4h após o início) para computar presença oficial na sua contagem de graduação.
         </p>
       </div>
 
@@ -799,7 +799,7 @@ export class EmailService {
     </div>
     <div class="footer">
       ${data.academyName} &bull; FightCore SaaS © 2026<br>
-      Plataforma Oficial de Gestão para Dojos e Academias de Luta.
+      Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
 </body>
@@ -860,7 +860,7 @@ export class EmailService {
       <div class="alert-box">
         <p style="margin: 0; font-size: 13px; color: #FEF3C7; line-height: 1.5;">
           📋 <strong>Status: Aguardando Validação</strong><br>
-          Para garantir a segurança do tatame e a correta enturmação, o professor ou administrador do dojô irá validar seus dados e liberar seu acesso ao Portal do Aluno.
+          Para garantir a segurança do tatame e a correta enturmação, o professor ou administrador do tatame irá validar seus dados e liberar seu acesso ao Minha Jornada.
         </p>
       </div>
 
@@ -874,7 +874,78 @@ export class EmailService {
     </div>
     <div class="footer">
       ${data.academyName} &bull; FightCore SaaS © 2026<br>
-      Plataforma Oficial de Gestão para Dojos e Academias de Luta.
+      Plataforma Oficial de Gestão para Tatames e Academias de Luta.
+    </div>
+  </div>
+</body>
+</html>
+`;
+
+    return this.sendEmail({
+      to: data.studentEmail,
+      subject,
+      html,
+      tenantId: data.tenantId,
+    });
+  }
+
+  /**
+   * Notificação de Novo Comunicado / Aviso do Tatame aos Alunos
+   */
+  static async sendAnnouncementEmail(data: {
+    studentEmail: string;
+    studentName: string;
+    academyName: string;
+    slug: string;
+    announcementTitle: string;
+    announcementContent: string;
+    tenantId?: string;
+  }) {
+    const baseUrl = this.getBaseUrl();
+    const portalUrl = `${baseUrl}/academia/${data.slug}/aluno`;
+    const subject = `📢 ${data.academyName}: ${data.announcementTitle}`;
+
+    const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>${data.announcementTitle}</title>
+  <style>
+    body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #0A0A0C; color: #FFFFFF; margin: 0; padding: 24px 16px; }
+    .card { background-color: #14141A; border: 1px solid #27272A; border-radius: 16px; max-width: 580px; margin: 0 auto; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+    .header { background: linear-gradient(135deg, #FF2E4D 0%, #991B1B 100%); padding: 24px; text-align: center; }
+    .header h1 { margin: 0; font-size: 20px; font-weight: 800; color: #FFFFFF; }
+    .content { padding: 28px 24px; }
+    .alert-box { background-color: #1C1917; border-left: 4px solid #F59E0B; padding: 14px 16px; border-radius: 8px; margin: 18px 0; }
+    .btn { display: inline-block; background-color: #FF2E4D; color: #FFFFFF !important; text-decoration: none; padding: 12px 24px; font-weight: bold; font-size: 14px; border-radius: 10px; text-align: center; margin: 20px 0; }
+    .footer { background-color: #0D0D11; padding: 16px; text-align: center; font-size: 11px; color: #71717A; border-top: 1px solid #27272A; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>🥋 ${data.academyName}</h1>
+    </div>
+    <div class="content">
+      <p style="font-size: 15px; color: #E4E4E7; margin: 0 0 12px 0;">Olá, <strong>${data.studentName}</strong>!</p>
+      
+      <div class="alert-box">
+        <h3 style="margin: 0 0 8px 0; font-size: 16px; color: #F59E0B;">📢 ${data.announcementTitle}</h3>
+        <p style="margin: 0; font-size: 13px; color: #D4D4D8; line-height: 1.6; white-space: pre-line;">${data.announcementContent}</p>
+      </div>
+
+      <p style="font-size: 13px; color: #A1A1AA; line-height: 1.6;">
+        Fique sempre atento às atualizações do tatame, regras de aula e eventos oficiais da sua academia.
+      </p>
+
+      <div style="text-align: center;">
+        <a href="${portalUrl}" class="btn">Acessar Minha Jornada</a>
+      </div>
+    </div>
+    <div class="footer">
+      ${data.academyName} &bull; FightCore SaaS © 2026<br>
+      Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
 </body>

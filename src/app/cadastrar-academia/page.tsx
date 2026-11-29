@@ -23,12 +23,16 @@ import {
   Copy,
   Check,
   MapPin,
-  Loader2
+  Loader2,
+  ExternalLink,
+  RefreshCw
 } from "lucide-react";
-import { formatCpf, maskCpf, maskPhone, maskCep, maskEmail } from "@/lib/utils";
+import { formatCpf, maskCpf, maskPhone, maskCep, maskEmail, slugify } from "@/lib/utils";
 import { QRCodeDisplay } from "@/components/ui/QRCodeDisplay";
 import { generatePixPayload } from "@/lib/pix";
 import { TermsAndPrivacyModal } from "@/components/legal/TermsAndPrivacyModal";
+import { VisualIdentityManager } from "@/components/tatame/VisualIdentityManager";
+import { DEFAULT_THEME_TOKENS } from "@/lib/themeTokens";
 
 export default function CadastrarAcademiaPage() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -40,12 +44,40 @@ export default function CadastrarAcademiaPage() {
   const [logoMode, setLogoMode] = useState<"upload" | "url">("upload");
   const [logoFileName, setLogoFileName] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [customPixKey, setCustomPixKey] = useState("");
+  const [showKeyEditor, setShowKeyEditor] = useState(false);
+  const [isActivating, setIsActivating] = useState(false);
+  const [isActivated, setIsActivated] = useState(false);
+  const [activatedSlug, setActivatedSlug] = useState("");
   const [onboardingResponse, setOnboardingResponse] = useState<{
     applicationId?: string;
     slug?: string;
     plan?: { id: string; name: string; price: number; formattedPrice: string };
     pix?: { payload: string; key: string; receiverName: string; city: string; amount: number; reference: string };
   } | null>(null);
+
+  const handleActivateNow = async () => {
+    const appId = onboardingResponse?.applicationId;
+    if (!appId) return;
+    setIsActivating(true);
+    try {
+      const res = await fetch(`/api/admin/applications/${appId}/approve`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (data.success || data.tenant) {
+        setIsActivated(true);
+        setActivatedSlug(data.tenant?.slug || onboardingResponse?.slug || "");
+      } else {
+        alert(data.error || "Não foi possível ativar automaticamente.");
+      }
+    } catch (err) {
+      console.error("Erro na ativação:", err);
+      alert("Erro ao conectar com o servidor para ativação.");
+    } finally {
+      setIsActivating(false);
+    }
+  };
 
   const handleLogoFileUpload = (file: File) => {
     if (!file) return;
@@ -132,9 +164,9 @@ export default function CadastrarAcademiaPage() {
     state: "SP",
     zipCode: "",
 
-    // Etapa 3: Identidade Visual
-    primaryColor: "#0052FF",
-    secondaryColor: "#00D2FF",
+    // Etapa 3: Identidade Visual (Padrão Institucional Obsidian + Electric Lime)
+    primaryColor: DEFAULT_THEME_TOKENS.colorPrimary,
+    secondaryColor: DEFAULT_THEME_TOKENS.colorBackgroundSecondary,
     logoUrl: "",
     coverImageUrl: "",
 
@@ -159,99 +191,63 @@ export default function CadastrarAcademiaPage() {
   const availableModalities = [
     {
       id: "jiu-jitsu",
-      label: "Jiu-Jitsu Brasileiro (BJJ)",
-      summary: "Arte suave focada em luta de chão, alavancas, transições de guarda e finalizações com quimono.",
+      label: "Jiu-Jitsu (BJJ)",
+      summary: "Arte suave focada em controle posicional, passagens, alavancas e finalizações com quimono.",
       governingBody: "CBJJ / IBJJF",
     },
     {
-      id: "no-gi",
-      label: "No-Gi (Submission Grappling)",
-      summary: "Luta agarrada veloz sem quimono (rashguard), com ênfase em wrestling, scrambles e leg locks modernos.",
-      governingBody: "ADCC & Divisão No-Gi IBJJF",
-    },
-    {
-      id: "kids",
-      label: "Jiu-Jitsu Kids & Juvenil",
-      summary: "Metodologia lúdico-pedagógica de 4 a 15 anos com defesa pessoal anti-bullying e faixas infantis oficiais.",
-      governingBody: "Normas Infantojuvenis CBJJ",
-    },
-    {
-      id: "muay-thai",
-      label: "Muay Thai Tradicional",
-      summary: "Arte das 8 armas: trocação contundente com punhos, cotovelos, joelhos, caneladas e clinch tailandês.",
-      governingBody: "CBKB & WMC",
-    },
-    {
       id: "judo",
-      label: "Judô Olímpico",
-      summary: "Caminho suave: projeções cinematográficas, pegadas de kumi-kata e controle de imobilização no solo.",
+      label: "Judô",
+      summary: "Arte marcial japonesa focada em projeções arquetípicas, amortecimento de quedas e solo.",
       governingBody: "CBJ / IJF",
     },
     {
+      id: "muay-thai",
+      label: "Muay Thai",
+      summary: "Arte das Oito Armas com socos, cotoveladas, joelhadas, chutes com tíbia e clinch tailandês.",
+      governingBody: "CBKB / WMC",
+    },
+    {
       id: "boxe",
-      label: "Boxe Tradicional",
-      summary: "Nobre arte: jogo de pernas refinado, esquivas, controle milimétrico de distância e socos precisos.",
-      governingBody: "CBBoxe & IBA",
+      label: "Boxe (Nobre Arte)",
+      summary: "Controle refinado de distância, footwork veloz, pêndulos defensivos e golpes precisos com os punhos.",
+      governingBody: "CBBoxe / IBA",
     },
     {
       id: "karate",
-      label: "Karatê Tradicional",
-      summary: "Caminho das mãos vazias: golpes rápidos e secos, katas formais rigorosos e formação moral e honra.",
+      label: "Karatê",
+      summary: "Caminho das mãos vazias: golpes rápidos e secos, katas tradicionais e kumite disciplinado.",
       governingBody: "CBK / WKF",
     },
     {
       id: "mma",
-      label: "MMA (Mixed Martial Arts)",
-      summary: "Artes marciais mistas: integração tática completa de striking, wrestling na grade e grappling no solo.",
+      label: "MMA (Artes Marciais Mistas)",
+      summary: "Integração completa de trocação em pé, wrestling na grade e submissões com Ground and Pound no solo.",
       governingBody: "CABMMA / IMMAF",
     },
     {
       id: "taekwondo",
-      label: "Taekwondo Olímpico (WT)",
-      summary: "Caminho dos pés e das mãos: chutes giratórios, pontuação eletrônica, agilidade e flexibilidade.",
-      governingBody: "CBTKD & World Taekwondo (WT)",
-    },
-    {
-      id: "kickboxing",
-      label: "Kickboxing (K-1 & Low Kicks)",
-      summary: "Fusão de boxe inglês com chutes velozes de karatê e muay thai, combinações rítmicas e explosivas.",
-      governingBody: "CBKB & WAKO",
+      label: "Taekwondo",
+      summary: "Chutes aéreos velozes e dinâmicos, poomsae tradicional e pontuação eletrônica olímpica.",
+      governingBody: "CBTKD / World Taekwondo",
     },
     {
       id: "wrestling",
       label: "Wrestling (Luta Olímpica)",
-      summary: "Domínio de quedas, takedowns explosivos (Double Leg, Single Leg) e controle no tapete.",
-      governingBody: "CBW & United World Wrestling (UWW)",
+      summary: "Domínio biomecânico corpo a corpo: takedowns explosivos (Double/Single leg), sprawls e tapete.",
+      governingBody: "CBW / UWW",
     },
     {
-      id: "capoeira",
-      label: "Capoeira (Regional & Angola)",
-      summary: "Patrimônio marcial brasileiro com ginga, golpes circulares imprevisíveis, acrobacias e musicalidade.",
-      governingBody: "CBC & Entidades Tradicionais",
+      id: "kickboxing",
+      label: "Kickboxing (K-1 & Low Kicks)",
+      summary: "Trocação em pé de alta intensidade combinando socos do boxe inglês e chutes de canela.",
+      governingBody: "CBKB / WAKO",
     },
     {
-      id: "kung-fu",
-      label: "Kung Fu / Wushu & Sanda",
-      summary: "Tradição milenar chinesa de formas animais, armas tradicionais e combate esportivo chinês (Sanda).",
-      governingBody: "CBKW & IWUF",
-    },
-    {
-      id: "luta-livre",
-      label: "Luta Livre Esportiva Brasileira",
-      summary: "Grappling nacional veloz sem quimono, guilhotinas agressivas, chaves de perna e pressão corporal.",
-      governingBody: "CBLLE",
-    },
-    {
-      id: "krav-maga",
-      label: "Krav Maga & Defesa Pessoal",
-      summary: "Sistema israelense focado em sobrevivência urbana, neutralização rápida, desarmes e fuga de perigo.",
-      governingBody: "Federações Oficiais de Krav Maga",
-    },
-    {
-      id: "aikido",
-      label: "Aikido Tradicional (Aikikai)",
-      summary: "Harmonia da energia: redirecionamento de força, torções articulares suaves e rolamentos seguros.",
-      governingBody: "Confederação Brasileira de Aikido & Aikikai",
+      id: "no-gi",
+      label: "No-Gi (Submission Grappling)",
+      summary: "Luta agarrada sem quimono com leg locks rápidos, guilhotinas e scrambles de alta velocidade.",
+      governingBody: "ADCC / IBJJF No-Gi",
     },
   ];
 
@@ -338,12 +334,12 @@ export default function CadastrarAcademiaPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-slate-100 flex flex-col justify-between selection:bg-[#FF2E4D] selection:text-white">
+    <div className="min-h-screen bg-[#1C1C1C] text-slate-100 flex flex-col justify-between selection:bg-[#FFC107] selection:text-white">
       {/* Top Header */}
-      <header className="border-b border-[#24242F] bg-[#09090B]/85 backdrop-blur-md sticky top-0 z-40">
+      <header className="border-b border-[#414141] bg-[#1C1C1C]/85 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-2 text-zinc-300 hover:text-white transition-colors">
-            <ArrowLeft className="w-4 h-4 text-red-500" />
+            <ArrowLeft className="w-4 h-4 text-[#FFC107]" />
             <span className="text-sm font-semibold">Voltar para o início</span>
           </Link>
           <Link href="/" title="Voltar para a página inicial" className="hover:opacity-90 transition-opacity">
@@ -362,20 +358,77 @@ export default function CadastrarAcademiaPage() {
               business: { name: "Plano Business", price: 449.0, formattedPrice: "R$ 449,00", limit: "Até 500 alunos" },
             };
             const currentPlan = onboardingResponse?.plan || planDetails[formData.selectedPlan] || planDetails.pro;
-            const currentPixPayload =
-              onboardingResponse?.pix?.payload ||
-              generatePixPayload({
-                key: process.env.NEXT_PUBLIC_PIX_KEY || "financeiro@fightcore.com.br",
-                receiverName: "FightCore SaaS",
-                city: "SAO PAULO",
-                amount: currentPlan.price,
-                reference: `FC${(formData.tradeName || "ONBOARD").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8).toUpperCase()}`,
-              });
+            const effectiveKey = (customPixKey || onboardingResponse?.pix?.key || process.env.NEXT_PUBLIC_PIX_KEY || "financeiro@fightcore.com.br").trim();
+            const currentPixPayload = generatePixPayload({
+              key: effectiveKey,
+              receiverName: "FightCore SaaS",
+              city: "SAO PAULO",
+              amount: currentPlan.price,
+              reference: "***",
+            });
+
+            const currentSlug = activatedSlug || onboardingResponse?.slug || slugify(formData.tradeName || formData.academyName) || "minha-academia";
+
+            if (isActivated) {
+              return (
+                <div className="bg-[#292929] border border-emerald-500/50 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl animate-in fade-in duration-300">
+                  <div className="text-center mb-6">
+                    <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/60 text-emerald-400 text-xs font-bold uppercase tracking-wider mb-3">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <span>Plano Ativado com Sucesso</span>
+                    </div>
+                    <h1 className="text-2xl sm:text-3xl font-black text-white">
+                      Seu Dojô Está Pronto!
+                    </h1>
+                    <p className="mt-2 text-zinc-300 text-xs sm:text-sm max-w-md mx-auto">
+                      A academia <strong className="text-white">{formData.tradeName || formData.academyName}</strong> foi aprovada e provisionada com o <strong className="text-[#FFC107]">{currentPlan.name}</strong>.
+                    </p>
+                  </div>
+
+                  {/* Resumo de Acesso */}
+                  <div className="mb-6 p-4 rounded-2xl bg-[#191919] border border-[#414141] text-xs space-y-2">
+                    <p className="font-semibold text-white flex items-center justify-between border-b border-[#414141]/60 pb-2">
+                      <span>Credenciais do Gestor / Mestre:</span>
+                      <span className="text-[10px] text-emerald-400 font-mono">STATUS: ATIVA</span>
+                    </p>
+                    <p className="text-zinc-300">
+                      E-mail: <strong className="text-white font-mono">{formData.ownerEmail}</strong>
+                    </p>
+                    <p className="text-zinc-300">
+                      Senha: <span className="text-zinc-400">A mesma cadastrada no formulário</span>
+                    </p>
+                    <p className="text-zinc-400 text-[11px] pt-1">
+                      Link do Painel: <span className="text-[#FFC107] font-mono">/academia/{currentSlug}/admin</span>
+                    </p>
+                  </div>
+
+                  {/* Botões de Acesso */}
+                  <div className="space-y-3">
+                    <Link
+                      href={`/academia/${currentSlug}/admin`}
+                      className="inline-flex items-center justify-center w-full px-6 py-3.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:scale-[0.98] text-[#191919] font-black text-sm shadow-lg transition-all space-x-2 cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      <span>Acessar Painel da Academia</span>
+                    </Link>
+
+                    <Link
+                      href={`/academia/${currentSlug}`}
+                      target="_blank"
+                      className="inline-flex items-center justify-center w-full px-6 py-3 rounded-xl bg-[#333333] hover:bg-[#414141] text-zinc-200 border border-[#414141] font-bold text-xs transition-colors space-x-2"
+                    >
+                      <ExternalLink className="w-4 h-4 text-zinc-400" />
+                      <span>Visualizar Landing Page Pública</span>
+                    </Link>
+                  </div>
+                </div>
+              );
+            }
 
             return (
-              <div className="bg-[#14141A] border border-red-500/30 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
+              <div className="bg-[#292929] border border-[#FFC107]/40 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl">
                 {/* Efeito luminoso de fundo */}
-                <div className="absolute top-0 right-0 w-64 h-64 bg-[#FF2E4D]/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute top-0 right-0 w-64 h-64 bg-[#FFC107]/10 rounded-full blur-3xl pointer-events-none" />
 
                 {/* Header Enxuto de Pagamento */}
                 <div className="text-center mb-6">
@@ -387,12 +440,12 @@ export default function CadastrarAcademiaPage() {
                     Pague via PIX para Ativar
                   </h1>
                   <p className="mt-1 text-zinc-300 text-xs sm:text-sm">
-                    {formData.tradeName || formData.academyName} • <strong className="text-cyan-400">{currentPlan.name}</strong>
+                    {formData.tradeName || formData.academyName} • <strong className="text-[#FFC107]">{currentPlan.name}</strong>
                   </p>
                 </div>
 
                 {/* Destaque do Valor Exato do Plano Escolhido */}
-                <div className="mb-6 p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] text-center flex items-center justify-between px-6">
+                <div className="mb-6 p-4 rounded-2xl bg-[#191919] border border-[#414141] text-center flex items-center justify-between px-6">
                   <div className="text-left">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Plano Selecionado</p>
                     <p className="text-sm font-bold text-white">{currentPlan.name}</p>
@@ -404,7 +457,7 @@ export default function CadastrarAcademiaPage() {
                 </div>
 
                 {/* Exibição Central do QR Code e Copia e Cola com Valor do Plano */}
-                <div className="bg-[#0D0D11] border border-red-500/20 rounded-2xl p-5 sm:p-6 flex flex-col items-center">
+                <div className="bg-[#191919] border border-[#FFC107]/20 rounded-2xl p-5 sm:p-6 flex flex-col items-center">
                   <QRCodeDisplay
                     value={currentPixPayload}
                     size={240}
@@ -416,30 +469,91 @@ export default function CadastrarAcademiaPage() {
                   </p>
                 </div>
 
-                {/* Botão de Conclusão / Voltar */}
-                <div className="mt-6 text-center">
+                {/* Área de Teste com Chave Própria */}
+                <div className="mt-4 p-3 rounded-xl bg-[#191919] border border-[#414141]/80 text-center">
+                  {!showKeyEditor ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowKeyEditor(true)}
+                      className="text-xs text-[#FFC107] hover:text-[#E5A900] underline font-semibold cursor-pointer transition-colors"
+                    >
+                      Deseja testar com sua chave PIX pessoal no banco? Clique aqui
+                    </button>
+                  ) : (
+                    <div className="space-y-2 text-left">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[11px] font-bold text-zinc-300">
+                          Sua Chave PIX Real (CPF, CNPJ, Celular ou E-mail):
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCustomPixKey("");
+                            setShowKeyEditor(false);
+                          }}
+                          className="text-[10px] text-zinc-400 hover:text-white"
+                        >
+                          Restaurar padrão
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        placeholder="Ex: 01334314001 ou seu@email.com"
+                        value={customPixKey}
+                        onChange={(e) => setCustomPixKey(e.target.value)}
+                        className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FFC107]"
+                      />
+                      <p className="text-[10px] text-zinc-500">
+                        O QR Code acima se atualiza instantaneamente para você testar a leitura no aplicativo do seu banco.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Botões de Ação */}
+                <div className="mt-6 space-y-3">
+                  {/* Botão de Simulação e Ativação Instantânea */}
+                  <button
+                    type="button"
+                    onClick={handleActivateNow}
+                    disabled={isActivating}
+                    className="w-full py-3.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black text-xs sm:text-sm shadow-lg shadow-emerald-900/30 flex items-center justify-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    {isActivating ? (
+                      <>
+                        <RefreshCw className="w-4 h-4 animate-spin" />
+                        <span>Confirmando e Ativando Dojô...</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+                        <span>Simular Pagamento e Ativar Academia Agora</span>
+                      </>
+                    )}
+                  </button>
+
                   <Link
                     href="/"
-                    className="inline-flex items-center justify-center w-full px-6 py-3 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white font-bold text-sm shadow-sm transition-all active:scale-[0.98]"
+                    className="inline-flex items-center justify-center w-full px-6 py-2.5 rounded-xl bg-transparent hover:bg-[#333333] text-zinc-400 hover:text-white text-xs font-semibold transition-colors"
                   >
-                    <span>Concluir e Voltar ao Início</span>
+                    <span>Voltar ao Início</span>
                   </Link>
                 </div>
               </div>
             );
           })()
         ) : (
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl p-6 sm:p-10 shadow-xl">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl p-6 sm:p-10 shadow-xl">
             {/* Header do Stepper Elegante */}
-            <div className="mb-8 pb-6 border-b border-[#24242F]">
+            <div className="mb-8 pb-6 border-b border-[#414141]">
               <div className="flex items-center justify-between text-xs text-zinc-400 font-bold uppercase tracking-wider mb-3">
-                <span className="text-[#FF2E4D] flex items-center space-x-1.5">
+                <span className="text-[#FFC107] flex items-center space-x-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Credenciamento de Academia &bull; Etapa {currentStep} de 6</span>
                 </span>
                 <span className="text-white">
                   {currentStep === 1 && "1. Mestre / Responsável"}
-                  {currentStep === 2 && "2. Dojô & Endereço"}
+                  {currentStep === 2 && "2. Tatame & Endereço"}
                   {currentStep === 3 && "3. Identidade Visual & Cores"}
                   {currentStep === 4 && "4. Redes & Atendimento"}
                   {currentStep === 5 && "5. Modalidades & Tatame"}
@@ -451,7 +565,7 @@ export default function CadastrarAcademiaPage() {
               <div className="hidden sm:grid grid-cols-6 gap-2 mb-3">
                 {[
                   { n: 1, label: "Mestre" },
-                  { n: 2, label: "Dojô" },
+                  { n: 2, label: "Tatame" },
                   { n: 3, label: "Visual" },
                   { n: 4, label: "Contatos" },
                   { n: 5, label: "Modalidades" },
@@ -461,16 +575,16 @@ export default function CadastrarAcademiaPage() {
                     key={s.n}
                     className={`flex items-center space-x-2 p-2 rounded-xl border text-xs font-bold transition-all ${
                       currentStep === s.n
-                        ? "bg-[#FF2E4D]/15 border-[#FF2E4D] text-white"
+                        ? "bg-[#FFC107]/15 border-[#FFC107] text-white"
                         : currentStep > s.n
                         ? "bg-emerald-950/40 border-emerald-800 text-emerald-400"
-                        : "bg-[#0D0D11] border-[#24242F] text-zinc-500"
+                        : "bg-[#191919] border-[#414141] text-zinc-500"
                     }`}
                   >
                     <span
                       className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
                         currentStep === s.n
-                          ? "bg-[#FF2E4D] text-white"
+                          ? "bg-[#FFC107] text-white"
                           : currentStep > s.n
                           ? "bg-emerald-500 text-black"
                           : "bg-zinc-800 text-zinc-400"
@@ -485,14 +599,14 @@ export default function CadastrarAcademiaPage() {
 
               <div className="w-full h-2 bg-zinc-800/80 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#FF2E4D] to-[#E02442] transition-all duration-300 shadow-sm"
+                  className="h-full bg-gradient-to-r from-[#FFC107] to-[#E5A900] transition-all duration-300 shadow-sm"
                   style={{ width: `${(currentStep / 6) * 100}%` }}
                 />
               </div>
             </div>
 
             {errorMessage && (
-              <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-500/50 flex items-center space-x-3 text-red-200 text-xs">
+              <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-[#FFC107]/50 flex items-center space-x-3 text-red-200 text-xs">
                 <AlertCircle className="w-5 h-5 shrink-0 text-red-400" />
                 <span>{errorMessage}</span>
               </div>
@@ -503,12 +617,12 @@ export default function CadastrarAcademiaPage() {
               {currentStep === 1 && (
                 <div className="space-y-4">
                   <div className="mb-2">
-                    <div className="flex items-center space-x-2 text-[#FF2E4D] mb-1">
+                    <div className="flex items-center space-x-2 text-[#FFC107] mb-1">
                       <User className="w-5 h-5" />
-                      <h2 className="text-lg font-bold text-white">Dados do Mestre ou Responsável pelo Dojô</h2>
+                      <h2 className="text-lg font-bold text-white">Dados do Mestre ou Responsável pelo Tatame</h2>
                     </div>
                     <p className="text-xs text-zinc-400">
-                      Você será o administrador principal do dojô com acesso seguro e irrestrito ao painel de gestão.
+                      Você será o administrador principal do tatame com acesso seguro e irrestrito ao painel de gestão.
                     </p>
                   </div>
 
@@ -518,7 +632,7 @@ export default function CadastrarAcademiaPage() {
                       type="text"
                       required
                       placeholder="Ex: Carlos Silva Gracie"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                       value={formData.ownerFullName}
                       onChange={(e) => setFormData({ ...formData, ownerFullName: e.target.value })}
                     />
@@ -532,7 +646,7 @@ export default function CadastrarAcademiaPage() {
                         required
                         placeholder="000.000.000-00"
                         maxLength={14}
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                         value={formData.ownerCpf}
                         onChange={(e) => setFormData({ ...formData, ownerCpf: maskCpf(e.target.value) })}
                       />
@@ -543,7 +657,7 @@ export default function CadastrarAcademiaPage() {
                         type="email"
                         required
                         placeholder="carlos@academia.com.br"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                         value={formData.ownerEmail}
                         onChange={(e) => setFormData({ ...formData, ownerEmail: maskEmail(e.target.value) })}
                       />
@@ -558,7 +672,7 @@ export default function CadastrarAcademiaPage() {
                         required
                         placeholder="(11) 99999-9999"
                         maxLength={15}
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                         value={formData.ownerWhatsapp}
                         onChange={(e) => setFormData({ ...formData, ownerWhatsapp: maskPhone(e.target.value) })}
                       />
@@ -569,7 +683,7 @@ export default function CadastrarAcademiaPage() {
                         type="tel"
                         placeholder="(11) 3333-3333"
                         maxLength={15}
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                         value={formData.ownerPhone}
                         onChange={(e) => setFormData({ ...formData, ownerPhone: maskPhone(e.target.value) })}
                       />
@@ -583,7 +697,7 @@ export default function CadastrarAcademiaPage() {
                         type="password"
                         required
                         placeholder="Mínimo 8 caracteres"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                         value={formData.ownerPassword}
                         onChange={(e) => setFormData({ ...formData, ownerPassword: e.target.value })}
                       />
@@ -594,7 +708,7 @@ export default function CadastrarAcademiaPage() {
                         type="password"
                         required
                         placeholder="Repita sua senha"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                         value={formData.ownerPasswordConfirm}
                         onChange={(e) => setFormData({ ...formData, ownerPasswordConfirm: e.target.value })}
                       />
@@ -607,9 +721,9 @@ export default function CadastrarAcademiaPage() {
               {currentStep === 2 && (
                 <div className="space-y-4">
                   <div className="mb-2">
-                    <div className="flex items-center space-x-2 text-[#FF2E4D] mb-1">
+                    <div className="flex items-center space-x-2 text-[#FFC107] mb-1">
                       <Building2 className="w-5 h-5" />
-                      <h2 className="text-lg font-bold text-white">Estrutura & Localização do Dojô</h2>
+                      <h2 className="text-lg font-bold text-white">Estrutura & Localização do Tatame</h2>
                     </div>
                     <p className="text-xs text-zinc-400">
                       Essas informações serão exibidas na sua Landing Page pública para novos alunos do seu bairro.
@@ -623,7 +737,7 @@ export default function CadastrarAcademiaPage() {
                         type="text"
                         required
                         placeholder="Alpha Fight Academy LTDA"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                         value={formData.academyName}
                         onChange={(e) => setFormData({ ...formData, academyName: e.target.value })}
                       />
@@ -634,7 +748,7 @@ export default function CadastrarAcademiaPage() {
                         type="text"
                         required
                         placeholder="Alpha Fight Team"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                         value={formData.tradeName}
                         onChange={(e) => setFormData({ ...formData, tradeName: e.target.value })}
                       />
@@ -646,7 +760,7 @@ export default function CadastrarAcademiaPage() {
                     <textarea
                       rows={3}
                       placeholder="Conte um pouco sobre a história, valores e metodologia da sua academia..."
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                       value={formData.description}
                       onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     />
@@ -658,7 +772,7 @@ export default function CadastrarAcademiaPage() {
                       <input
                         type="number"
                         placeholder="2018"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                         value={formData.foundationYear}
                         onChange={(e) => setFormData({ ...formData, foundationYear: e.target.value })}
                       />
@@ -666,7 +780,7 @@ export default function CadastrarAcademiaPage() {
                     <div>
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Quantidade Estimada de Alunos</label>
                       <select
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                         value={formData.estimatedStudentsCount}
                         onChange={(e) => setFormData({ ...formData, estimatedStudentsCount: e.target.value })}
                       >
@@ -679,11 +793,11 @@ export default function CadastrarAcademiaPage() {
                   </div>
 
                   {/* Seção de Endereço com Busca Automática por CEP */}
-                  <div className="pt-2 border-t border-[#24242F]/80">
-                    <div className="flex items-center space-x-2 text-red-400 mb-3">
-                      <MapPin className="w-4 h-4 text-red-500" />
+                  <div className="pt-2 border-t border-[#414141]/80">
+                    <div className="flex items-center space-x-2 text-[#FFC107] mb-3">
+                      <MapPin className="w-4 h-4 text-[#FFC107]" />
                       <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                        Localização & Endereço do Dojo
+                        Localização & Endereço do Tatame
                       </span>
                     </div>
 
@@ -692,7 +806,7 @@ export default function CadastrarAcademiaPage() {
                         <label className="block text-xs font-semibold text-zinc-300 mb-1 flex items-center justify-between">
                           <span>CEP *</span>
                           {isLoadingCep && (
-                            <span className="text-[10px] text-red-400 flex items-center space-x-1">
+                            <span className="text-[10px] text-[#FFC107] flex items-center space-x-1">
                               <Loader2 className="w-3 h-3 animate-spin" />
                               <span>Buscando...</span>
                             </span>
@@ -702,7 +816,7 @@ export default function CadastrarAcademiaPage() {
                           type="text"
                           placeholder="00000-000"
                           maxLength={9}
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500 font-mono"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] font-mono"
                           value={formData.zipCode}
                           onChange={(e) => handleCepChange(e.target.value)}
                         />
@@ -727,7 +841,7 @@ export default function CadastrarAcademiaPage() {
                         <input
                           type="text"
                           placeholder="Ex: Avenida do Tatame"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                           value={formData.street}
                           onChange={(e) => setFormData({ ...formData, street: e.target.value })}
                         />
@@ -738,7 +852,7 @@ export default function CadastrarAcademiaPage() {
                         <input
                           type="text"
                           placeholder="Ex: 500"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                           value={formData.number}
                           onChange={(e) => setFormData({ ...formData, number: e.target.value })}
                         />
@@ -751,7 +865,7 @@ export default function CadastrarAcademiaPage() {
                         <input
                           type="text"
                           placeholder="Ex: Vila Olímpia"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                           value={formData.neighborhood}
                           onChange={(e) => setFormData({ ...formData, neighborhood: e.target.value })}
                         />
@@ -762,7 +876,7 @@ export default function CadastrarAcademiaPage() {
                         <input
                           type="text"
                           placeholder="Ex: Galpão 2, Sala 101"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                           value={formData.complement}
                           onChange={(e) => setFormData({ ...formData, complement: e.target.value })}
                         />
@@ -775,7 +889,7 @@ export default function CadastrarAcademiaPage() {
                         <input
                           type="text"
                           placeholder="São Paulo"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                           value={formData.city}
                           onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                         />
@@ -787,7 +901,7 @@ export default function CadastrarAcademiaPage() {
                           type="text"
                           maxLength={2}
                           placeholder="SP"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500 uppercase font-mono"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] uppercase font-mono"
                           value={formData.state}
                           onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                         />
@@ -797,224 +911,22 @@ export default function CadastrarAcademiaPage() {
                 </div>
               )}
 
-              {/* ETAPA 3: IDENTIDADE VISUAL */}
+              {/* ETAPA 3: IDENTIDADE VISUAL & WHITE-LABEL */}
               {currentStep === 3 && (
                 <div className="space-y-4">
-                  <div className="mb-2">
-                    <div className="flex items-center space-x-2 text-[#FF2E4D] mb-1">
-                      <Palette className="w-5 h-5" />
-                      <h2 className="text-lg font-bold text-white">Identidade Visual & Cores do Tatame</h2>
-                    </div>
-                    <p className="text-xs text-zinc-400">
-                      Personalize as cores e o logotipo da sua academia. O aplicativo PWA dos seus alunos adotará essa identidade visual automaticamente.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-zinc-300 mb-1">Cor Principal (Primária)</label>
-                      <div className="flex items-center space-x-3">
-                        <input
-                          type="color"
-                          className="w-12 h-12 rounded-xl border border-[#24242F] bg-transparent cursor-pointer"
-                          value={formData.primaryColor}
-                          onChange={(e) => setFormData({ ...formData, primaryColor: e.target.value })}
-                        />
-                        <input
-                          type="text"
-                          className="flex-1 bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white uppercase focus:outline-none"
-                          value={formData.primaryColor}
-                          onChange={(e) => setFormData({ ...formData, primaryColor: e.target.value })}
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-zinc-300 mb-1">Cor Secundária (Opcional)</label>
-                      <div className="flex items-center space-x-3">
-                        <input
-                          type="color"
-                          className="w-12 h-12 rounded-xl border border-[#24242F] bg-transparent cursor-pointer"
-                          value={formData.secondaryColor}
-                          onChange={(e) => setFormData({ ...formData, secondaryColor: e.target.value })}
-                        />
-                        <input
-                          type="text"
-                          className="flex-1 bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white uppercase focus:outline-none"
-                          value={formData.secondaryColor}
-                          onChange={(e) => setFormData({ ...formData, secondaryColor: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* SEÇÃO DE LOGOTIPO: UPLOAD OU LINK EXTERNO */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="block text-xs font-semibold text-zinc-300">
-                        Logotipo da Academia (PNG / SVG com fundo transparente)
-                      </label>
-                      <div className="flex items-center space-x-2 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => setLogoMode("upload")}
-                          className={`px-2.5 py-1 rounded-lg font-medium transition-all flex items-center space-x-1 ${
-                            logoMode === "upload"
-                              ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
-                              : "text-zinc-400 hover:text-white"
-                          }`}
-                        >
-                          <Upload className="w-3 h-3" />
-                          <span>Fazer Upload</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setLogoMode("url")}
-                          className={`px-2.5 py-1 rounded-lg font-medium transition-all flex items-center space-x-1 ${
-                            logoMode === "url"
-                              ? "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
-                              : "text-zinc-400 hover:text-white"
-                          }`}
-                        >
-                          <Link2 className="w-3 h-3" />
-                          <span>Digitar URL</span>
-                        </button>
-                      </div>
-                    </div>
-
-                    {logoMode === "upload" ? (
-                      <div>
-                        {formData.logoUrl ? (
-                          <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] flex items-center justify-between">
-                            <div className="flex items-center space-x-4">
-                              {/* Container para demonstrar logotipo */}
-                              <div 
-                                className="w-16 h-16 rounded-xl border border-[#2E2E3C] bg-[#0D0D11] flex items-center justify-center p-2 overflow-hidden shadow-inner"
-                              >
-                                <img
-                                  src={formData.logoUrl}
-                                  alt="Preview do Logotipo"
-                                  className="max-h-full max-w-full object-contain"
-                                />
-                              </div>
-                              <div>
-                                <p className="text-xs font-bold text-white truncate max-w-xs">
-                                  {logoFileName || "Logotipo carregado com sucesso"}
-                                </p>
-                                <p className="text-[11px] text-emerald-400 flex items-center mt-0.5">
-                                  ✓ Imagem pronta para uso na Landing Page e PWA
-                                </p>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFormData({ ...formData, logoUrl: "" });
-                                setLogoFileName("");
-                              }}
-                              className="p-2 rounded-xl bg-red-950/40 border border-red-800/40 text-red-400 hover:bg-red-900/50 transition-colors"
-                              title="Remover logotipo"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <div
-                            onDragOver={(e) => {
-                              e.preventDefault();
-                              setIsDragging(true);
-                            }}
-                            onDragLeave={() => setIsDragging(false)}
-                            onDrop={(e) => {
-                              e.preventDefault();
-                              setIsDragging(false);
-                              if (e.dataTransfer.files?.[0]) {
-                                handleLogoFileUpload(e.dataTransfer.files[0]);
-                              }
-                            }}
-                            className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
-                              isDragging
-                                ? "border-cyan-400 bg-cyan-950/20"
-                                : "border-[#24242F] hover:border-[#2E2E3C] bg-[#0D0D11]/50"
-                            }`}
-                            onClick={() => {
-                              const input = document.getElementById("logoFileInput") as HTMLInputElement;
-                              input?.click();
-                            }}
-                          >
-                            <input
-                              id="logoFileInput"
-                              type="file"
-                              accept="image/png,image/svg+xml,image/webp,image/jpeg"
-                              className="hidden"
-                              onChange={(e) => {
-                                if (e.target.files?.[0]) {
-                                  handleLogoFileUpload(e.target.files[0]);
-                                }
-                              }}
-                            />
-                            <div className="w-12 h-12 rounded-2xl bg-cyan-950/50 border border-cyan-800/50 text-cyan-400 flex items-center justify-center mx-auto mb-3">
-                              <Upload className="w-6 h-6" />
-                            </div>
-                            <p className="text-xs font-semibold text-white">
-                              Clique para selecionar o arquivo ou arraste a imagem aqui
-                            </p>
-                            <p className="text-[11px] text-zinc-400 mt-1">
-                              Recomendado: PNG ou SVG com fundo transparente (máx. 5MB)
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      <div>
-                        <input
-                          type="url"
-                          placeholder="https://sua-academia.com/logo.png"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
-                          value={formData.logoUrl}
-                          onChange={(e) => setFormData({ ...formData, logoUrl: e.target.value })}
-                        />
-                        {formData.logoUrl && (
-                          <div className="mt-3 flex items-center space-x-3 p-3 rounded-xl bg-[#0D0D11] border border-[#24242F]">
-                            <div 
-                              className="w-12 h-12 rounded-lg border border-[#2E2E3C] bg-[#0D0D11] flex items-center justify-center p-1.5 overflow-hidden shadow-inner"
-                            >
-                              <img
-                                src={formData.logoUrl}
-                                alt="Preview"
-                                className="max-h-full max-w-full object-contain"
-                                onError={(e) => {
-                                  (e.target as HTMLElement).style.display = "none";
-                                }}
-                              />
-                            </div>
-                            <span className="text-xs text-zinc-300 truncate">Prévia do link informado</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Preview do tema */}
-                  <div className="mt-6 p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] text-center">
-                    <p className="text-xs text-zinc-400 mb-3">Prévia das cores aplicadas em botões e destaques:</p>
-                    <div className="inline-flex items-center space-x-3">
-                      <button
-                        type="button"
-                        style={{ backgroundColor: formData.primaryColor }}
-                        className="px-5 py-2.5 rounded-xl font-bold text-xs text-white shadow-lg"
-                      >
-                        Botão Principal
-                      </button>
-                      <button
-                        type="button"
-                        style={{ borderColor: formData.primaryColor, color: formData.primaryColor }}
-                        className="px-5 py-2.5 rounded-xl font-bold text-xs border"
-                      >
-                        Contorno Primário
-                      </button>
-                    </div>
-                  </div>
+                  <VisualIdentityManager
+                    initialPrimaryColor={formData.primaryColor}
+                    initialSecondaryColor={formData.secondaryColor}
+                    initialLogoUrl={formData.logoUrl}
+                    onChange={({ primaryColor, secondaryColor, logoUrl }) => {
+                      setFormData((prev) => ({
+                        ...prev,
+                        primaryColor,
+                        secondaryColor,
+                        logoUrl,
+                      }));
+                    }}
+                  />
                 </div>
               )}
 
@@ -1022,7 +934,7 @@ export default function CadastrarAcademiaPage() {
               {currentStep === 4 && (
                 <div className="space-y-4">
                   <div className="mb-2">
-                    <div className="flex items-center space-x-2 text-[#FF2E4D] mb-1">
+                    <div className="flex items-center space-x-2 text-[#FFC107] mb-1">
                       <Share2 className="w-5 h-5" />
                       <h2 className="text-lg font-bold text-white">Redes Sociais & Canais de Atendimento</h2>
                     </div>
@@ -1038,7 +950,7 @@ export default function CadastrarAcademiaPage() {
                     <input
                       type="text"
                       placeholder="@alphafightteam ou https://instagram.com/alphafightteam"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                       value={formData.instagram}
                       onChange={(e) => setFormData({ ...formData, instagram: e.target.value })}
                     />
@@ -1051,7 +963,7 @@ export default function CadastrarAcademiaPage() {
                         type="tel"
                         placeholder="(11) 99999-9999"
                         maxLength={15}
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                         value={formData.commercialWhatsapp}
                         onChange={(e) => setFormData({ ...formData, commercialWhatsapp: maskPhone(e.target.value) })}
                       />
@@ -1061,7 +973,7 @@ export default function CadastrarAcademiaPage() {
                       <input
                         type="url"
                         placeholder="https://alphafight.com.br"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-cyan-400"
                         value={formData.website}
                         onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                       />
@@ -1074,12 +986,12 @@ export default function CadastrarAcademiaPage() {
               {currentStep === 5 && (
                 <div className="space-y-4">
                   <div className="mb-2">
-                    <div className="flex items-center space-x-2 text-[#FF2E4D] mb-1">
+                    <div className="flex items-center space-x-2 text-[#FFC107] mb-1">
                       <ShieldCheck className="w-5 h-5" />
                       <h2 className="text-lg font-bold text-white">Modalidades & Artes Marciais</h2>
                     </div>
                     <p className="text-xs text-zinc-400">
-                      Selecione todas as modalidades ensinadas no seu dojô. O FightCore ativará automaticamente as regras e o sistema de graduações oficiais de cada uma:
+                      Selecione todas as modalidades ensinadas no seu tatame. O FightCore ativará automaticamente as regras e o sistema de graduações oficiais de cada uma:
                     </p>
                   </div>
 
@@ -1093,19 +1005,19 @@ export default function CadastrarAcademiaPage() {
                           onClick={() => toggleModality(mod.id)}
                           className={`p-4 rounded-2xl text-left border flex flex-col justify-between transition-all cursor-pointer ${
                             isSelected
-                              ? "bg-red-950/40 border-red-500 text-white shadow-xl"
-                              : "bg-[#0D0D11] border-[#24242F] text-zinc-400 hover:border-[#2E2E3C] hover:text-slate-200"
+                              ? "bg-[#FFC107]/15 border-[#FFC107] text-white shadow-xl"
+                              : "bg-[#191919] border-[#414141] text-zinc-400 hover:border-[#414141] hover:text-slate-200"
                           }`}
                         >
                           <div>
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#14141A] border border-[#24242F] text-zinc-300">
+                              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#292929] border border-[#414141] text-zinc-300">
                                 {mod.governingBody}
                               </span>
                               {isSelected ? (
-                                <CheckCircle2 className="w-5 h-5 text-red-500" />
+                                <CheckCircle2 className="w-5 h-5 text-[#FFC107]" />
                               ) : (
-                                <div className="w-5 h-5 rounded-full border border-[#2E2E3C]" />
+                                <div className="w-5 h-5 rounded-full border border-[#414141]" />
                               )}
                             </div>
                             <h4 className="text-sm font-bold text-white mb-1.5">{mod.label}</h4>
@@ -1122,7 +1034,7 @@ export default function CadastrarAcademiaPage() {
               {currentStep === 6 && (
                 <div className="space-y-4">
                   <div className="mb-2">
-                    <div className="flex items-center space-x-2 text-[#FF2E4D] mb-1">
+                    <div className="flex items-center space-x-2 text-[#FFC107] mb-1">
                       <CreditCard className="w-5 h-5" />
                       <h2 className="text-lg font-bold text-white">Escolha do Plano & Ativação</h2>
                     </div>
@@ -1143,23 +1055,23 @@ export default function CadastrarAcademiaPage() {
                         onClick={() => setFormData({ ...formData, selectedPlan: p.id })}
                         className={`p-4 rounded-2xl border text-left transition-all ${
                           formData.selectedPlan === p.id
-                            ? "bg-blue-950/80 border-cyan-400 text-white shadow-xl"
-                            : "bg-[#0D0D11] border-[#24242F] text-zinc-400"
+                            ? "bg-[#333333] border-[#FFC107] text-white shadow-xl"
+                            : "bg-[#191919] border-[#414141] text-zinc-400"
                         }`}
                       >
                         <h4 className="font-bold text-base text-white">{p.name}</h4>
-                        <p className="text-cyan-400 font-bold text-sm mt-1">{p.price}</p>
+                        <p className="text-[#FFC107] font-black text-sm mt-1">{p.price}</p>
                         <p className="text-xs text-zinc-400 mt-2">{p.limit}</p>
                       </button>
                     ))}
                   </div>
 
-                  <div className="mt-8 pt-4 border-t border-[#24242F] space-y-3">
+                  <div className="mt-8 pt-4 border-t border-[#414141] space-y-3">
                     <label className="flex items-start space-x-3 text-xs text-zinc-300 cursor-pointer">
                       <input
                         type="checkbox"
                         required
-                        className="mt-0.5 rounded border-[#2E2E3C] bg-[#0D0D11] text-blue-600 focus:ring-0"
+                        className="mt-0.5 rounded border-[#414141] bg-[#191919] text-[#FFC107] accent-[#FFC107] focus:ring-0"
                         checked={formData.termsAccepted}
                         onChange={(e) => setFormData({ ...formData, termsAccepted: e.target.checked })}
                       />
@@ -1171,7 +1083,7 @@ export default function CadastrarAcademiaPage() {
                             setLegalModalTab("terms");
                             setIsLegalModalOpen(true);
                           }}
-                          className="font-bold text-white underline hover:text-[#FF2E4D] transition-colors cursor-pointer"
+                          className="font-bold text-white underline hover:text-[#FFC107] transition-colors cursor-pointer"
                         >
                           Termos de Uso da Plataforma FightCore
                         </button>
@@ -1183,7 +1095,7 @@ export default function CadastrarAcademiaPage() {
                       <input
                         type="checkbox"
                         required
-                        className="mt-0.5 rounded border-[#2E2E3C] bg-[#0D0D11] text-blue-600 focus:ring-0"
+                        className="mt-0.5 rounded border-[#414141] bg-[#191919] text-[#FFC107] accent-[#FFC107] focus:ring-0"
                         checked={formData.privacyAccepted}
                         onChange={(e) => setFormData({ ...formData, privacyAccepted: e.target.checked })}
                       />
@@ -1207,12 +1119,12 @@ export default function CadastrarAcademiaPage() {
               )}
 
               {/* Controles de Navegação */}
-              <div className="pt-6 border-t border-[#24242F] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <div className="pt-6 border-t border-[#414141] flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 {currentStep > 1 ? (
                   <button
                     type="button"
                     onClick={handlePrev}
-                    className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl border border-[#2E2E3C] hover:bg-slate-800 text-white font-semibold text-sm transition-all text-center cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-6 py-3 rounded-xl border border-[#414141] hover:bg-slate-800 text-white font-semibold text-sm transition-all text-center cursor-pointer"
                   >
                     Voltar
                   </button>
@@ -1222,7 +1134,7 @@ export default function CadastrarAcademiaPage() {
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="w-full sm:w-auto justify-center inline-flex items-center space-x-2 px-8 py-3 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white font-bold text-sm shadow-sm transition-all active:scale-[0.98] cursor-pointer"
+                    className="w-full sm:w-auto justify-center inline-flex items-center space-x-2 px-8 py-3 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:scale-[0.98] text-[#191919] font-black text-sm shadow-sm transition-all cursor-pointer"
                   >
                     <span>Próximo Passo</span>
                     <ArrowRight className="w-4 h-4" />
@@ -1231,7 +1143,7 @@ export default function CadastrarAcademiaPage() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full sm:w-auto justify-center px-8 py-3.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white font-black text-sm shadow-sm transition-all disabled:opacity-50 active:scale-[0.98] cursor-pointer"
+                    className="w-full sm:w-auto justify-center px-8 py-3.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:scale-[0.98] text-[#191919] font-black text-sm shadow-sm transition-all disabled:opacity-50 cursor-pointer"
                   >
                     {isSubmitting ? "Enviando Candidatura..." : "Finalizar Solicitação de Cadastro"}
                   </button>

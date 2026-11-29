@@ -45,22 +45,24 @@ import {
   Camera
 } from "lucide-react";
 import { maskCpf, maskPhone } from "@/lib/utils";
+import { VisualIdentityManager } from "@/components/tatame/VisualIdentityManager";
+import { DEFAULT_THEME_TOKENS } from "@/lib/themeTokens";
+import { AppSidebar, NavCategory } from "@/components/layout/AppSidebar";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { FilterBar } from "@/components/ui/FilterBar";
 
 const AVAILABLE_MARTIAL_ARTS = [
-  { key: "jiu-jitsu", name: "Jiu-Jitsu Brasileiro (BJJ)", desc: "CBJJ / IBJJF" },
-  { key: "no-gi", name: "No-Gi (Submission Grappling)", desc: "ADCC / CBJJ" },
-  { key: "kids", name: "Jiu-Jitsu Kids (Infantil)", desc: "Metodologia Infantil CBJJ" },
-  { key: "muay-thai", name: "Muay Thai", desc: "Arte das 8 Armas / WMC" },
-  { key: "judo", name: "Judô", desc: "Caminho Suave / CBJ / IJF" },
-  { key: "boxe", name: "Boxe Nobre Arte", desc: "Regras Tradicionais / CBBoxe" },
-  { key: "karate", name: "Karatê", desc: "Shotokan / WKF / CBK" },
-  { key: "mma", name: "MMA (Artes Marciais Mistas)", desc: "Combate Unificado" },
-  { key: "kickboxing", name: "Kickboxing (K-1 / Low Kicks)", desc: "WAKO / CBKB" },
-  { key: "taekwondo", name: "Taekwondo", desc: "Kukkiwon / WT / CBTKD" },
-  { key: "wrestling", name: "Wrestling (Luta Olímpica)", desc: "Estilo Livre / Greco-Romana" },
-  { key: "capoeira", name: "Capoeira", desc: "Arte & Expressão Marcial Brasileira" },
-  { key: "krav-maga", name: "Krav Magá", desc: "Defesa Pessoal Militar" },
-  { key: "luta-livre", name: "Luta Livre Esportiva", desc: "Submissão Brasileira" },
+  { key: "jiu-jitsu", name: "Jiu-Jitsu", desc: "Jiu-Jitsu Brasileiro (BJJ)" },
+  { key: "judo", name: "Judô", desc: "Judô Tradicional & Olímpico" },
+  { key: "muay-thai", name: "Muay Thai", desc: "Muay Thai (Arte das 8 Armas)" },
+  { key: "boxe", name: "Boxe", desc: "Boxe Inglês (Nobre Arte)" },
+  { key: "karate", name: "Karatê", desc: "Karatê Tradicional & WKF" },
+  { key: "mma", name: "MMA", desc: "Artes Marciais Mistas (MMA)" },
+  { key: "taekwondo", name: "Taekwondo", desc: "Taekwondo Olímpico (WT)" },
+  { key: "wrestling", name: "Wrestling", desc: "Luta Olímpica / Wrestling" },
+  { key: "kickboxing", name: "Kickboxing", desc: "Kickboxing (K-1 & WAKO)" },
+  { key: "no-gi", name: "No-Gi", desc: "Submission Grappling (ADCC)" },
 ];
 
 export interface SubscriptionPlanItem {
@@ -340,7 +342,25 @@ export default function SuperAdminDashboard() {
   const [deletingTenant, setDeletingTenant] = useState<TenantItem | null>(null);
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
 
-  // 1. Verifica sessão ativa
+  // 1. Busca todos os dados centrais
+  const fetchAllData = async () => {
+    setIsLoading(true);
+    try {
+      await Promise.all([
+        fetchApplications(), 
+        fetchTenants(), 
+        fetchPlatformAdmins(), 
+        fetchPlans(),
+        fetchEmailData()
+      ]);
+    } catch (err) {
+      console.error("Erro ao sincronizar dados:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 2. Verifica sessão ativa
   const checkAuth = async () => {
     setIsCheckingAuth(true);
     try {
@@ -362,24 +382,6 @@ export default function SuperAdminDashboard() {
   useEffect(() => {
     checkAuth();
   }, []);
-
-  // 2. Busca todos os dados centrais
-  const fetchAllData = async () => {
-    setIsLoading(true);
-    try {
-      await Promise.all([
-        fetchApplications(), 
-        fetchTenants(), 
-        fetchPlatformAdmins(), 
-        fetchPlans(),
-        fetchEmailData()
-      ]);
-    } catch (err) {
-      console.error("Erro ao sincronizar dados:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   const fetchPlans = async () => {
     setIsLoadingPlans(true);
@@ -778,7 +780,7 @@ export default function SuperAdminDashboard() {
       modalities: [],
       customModalityName: "",
 
-      primaryColor: tenant.visual_identity?.primaryColor || "#FF2E4D",
+      primaryColor: tenant.visual_identity?.primaryColor || "#FFC107",
       secondaryColor: (tenant.visual_identity as any)?.secondaryColor || "#14141A",
       logoUrl: tenant.visual_identity?.logoUrl || "",
 
@@ -1390,7 +1392,7 @@ export default function SuperAdminDashboard() {
   // Carregamento inicial de verificação de autenticação
   if (isCheckingAuth) {
     return (
-      <div className="min-h-screen bg-[#09090B] flex items-center justify-center text-zinc-400">
+      <div className="min-h-screen bg-[#1C1C1C] flex items-center justify-center text-zinc-400">
         <div className="flex flex-col items-center space-y-4">
           <FightCoreLogo variant="crest" size="md" className="animate-pulse" />
           <p className="text-sm font-semibold tracking-wide text-zinc-300">Autenticando Governador do FightCore...</p>
@@ -1402,8 +1404,8 @@ export default function SuperAdminDashboard() {
   // TELA DE LOGIN DO SUPER ADMIN (se não autenticado)
   if (!adminUser) {
     return (
-      <div className="min-h-screen bg-[#09090B] text-slate-100 flex flex-col justify-between selection:bg-[#FF2E4D] selection:text-white">
-        <header className="border-b border-[#24242F] bg-[#09090B]/90 backdrop-blur-md px-6 py-4 flex items-center justify-between">
+      <div className="min-h-screen bg-[#1C1C1C] text-slate-100 flex flex-col justify-between selection:bg-[#FFC107] selection:text-white">
+        <header className="border-b border-[#414141] bg-[#1C1C1C]/90 backdrop-blur-md px-6 py-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <Link href="/" title="Voltar para a página inicial" className="hover:opacity-90 transition-opacity">
               <FightCoreLogo variant="horizontal" size="sm" showTagline={false} />
@@ -1423,9 +1425,9 @@ export default function SuperAdminDashboard() {
         </header>
 
         <main className="max-w-md w-full mx-auto px-4 py-12">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl p-8 shadow-xl relative overflow-hidden">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl p-8 shadow-xl relative overflow-hidden">
             <div className="text-center mb-8">
-              <div className="w-14 h-14 rounded-2xl bg-[#FF2E4D] flex items-center justify-center mx-auto mb-4 shadow-md">
+              <div className="w-14 h-14 rounded-2xl bg-[#FFC107] flex items-center justify-center mx-auto mb-4 shadow-md">
                 <Lock className="w-7 h-7 text-white" />
               </div>
               <h1 className="text-2xl font-black text-white">Administrador Geral</h1>
@@ -1451,7 +1453,7 @@ export default function SuperAdminDashboard() {
                     type="text"
                     required
                     placeholder="lucas.sga@gmail.com ou 013.343.140-01"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 transition-colors"
+                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#FFC107] transition-colors"
                     value={loginIdentifier}
                     onChange={(e) => setLoginIdentifier(e.target.value)}
                   />
@@ -1473,7 +1475,7 @@ export default function SuperAdminDashboard() {
                       setForgotSuccess(false);
                       setIsForgotPasswordOpen(true);
                     }}
-                    className="text-xs text-red-400 hover:text-red-300 font-semibold transition-colors cursor-pointer"
+                    className="text-xs text-[#FFC107] hover:text-[#E5A900] font-semibold transition-colors cursor-pointer"
                   >
                     Esqueceu sua senha?
                   </button>
@@ -1483,7 +1485,7 @@ export default function SuperAdminDashboard() {
                     type="password"
                     required
                     placeholder="••••••••••••"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-red-500 transition-colors"
+                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#FFC107] transition-colors"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                   />
@@ -1493,7 +1495,7 @@ export default function SuperAdminDashboard() {
               <button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full py-4 rounded-xl font-black text-sm uppercase tracking-wider bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white shadow-sm transition-all flex items-center justify-center space-x-2 disabled:opacity-50 active:scale-[0.98]"
+                className="w-full py-4 rounded-xl font-black text-sm uppercase tracking-wider bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black shadow-sm transition-all flex items-center justify-center space-x-2 disabled:opacity-50 active:scale-[0.98]"
               >
                 {isLoggingIn ? (
                   <>
@@ -1509,7 +1511,7 @@ export default function SuperAdminDashboard() {
               </button>
             </form>
 
-            <div className="mt-8 pt-6 border-t border-[#24242F]/80 text-center">
+            <div className="mt-8 pt-6 border-t border-[#414141]/80 text-center">
               <span className="text-[11px] text-slate-500">
                 FightCore SaaS © 2026 — Segurança Criptográfica Ativa
               </span>
@@ -1524,10 +1526,10 @@ export default function SuperAdminDashboard() {
         {/* Modal de Recuperação de Senha do Super Admin */}
         {isForgotPasswordOpen && (
           <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-xl bg-red-950/60 border border-red-500/50 flex items-center justify-center text-[#FF2E4D]">
+                  <div className="w-10 h-10 rounded-xl bg-[#333333] border border-[#414141] flex items-center justify-center text-[#FFC107]">
                     <KeyRound className="w-5 h-5" />
                   </div>
                   <div>
@@ -1555,7 +1557,7 @@ export default function SuperAdminDashboard() {
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] text-xs space-y-2 text-zinc-300">
+                  <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] text-xs space-y-2 text-zinc-300">
                     <p className="font-semibold text-white">Credenciais padrão de recuperação:</p>
                     <p className="font-mono text-cyan-400 text-[11px]">admin@fightcore.com.br</p>
                     <p className="text-[11px] text-zinc-400">
@@ -1566,7 +1568,7 @@ export default function SuperAdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setIsForgotPasswordOpen(false)}
-                    className="w-full py-3 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] text-white text-xs font-bold transition-all"
+                    className="w-full py-3 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] font-black text-xs transition-all"
                   >
                     Voltar ao Login
                   </button>
@@ -1585,7 +1587,7 @@ export default function SuperAdminDashboard() {
                       type="text"
                       required
                       placeholder="admin@fightcore.com.br ou CPF"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-red-500"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                       value={forgotIdentifier}
                       onChange={(e) => setForgotIdentifier(e.target.value)}
                     />
@@ -1595,14 +1597,14 @@ export default function SuperAdminDashboard() {
                     <button
                       type="button"
                       onClick={() => setIsForgotPasswordOpen(false)}
-                      className="px-4 py-2.5 rounded-xl border border-[#2E2E3C] text-xs font-semibold text-zinc-300 hover:bg-[#1E1E26]"
+                      className="px-4 py-2.5 rounded-xl border border-[#414141] text-xs font-semibold text-zinc-300 hover:bg-[#333333]"
                     >
                       Cancelar
                     </button>
                     <button
                       type="submit"
                       disabled={forgotLoading}
-                      className="px-5 py-2.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-1.5"
+                      className="px-5 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-1.5"
                     >
                       {forgotLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
                       <span>Enviar Recuperação</span>
@@ -1665,130 +1667,95 @@ export default function SuperAdminDashboard() {
       );
     });
 
+  const superAdminCategories: NavCategory[] = [
+    {
+      title: "Gestão Global",
+      items: [
+        {
+          id: "academies",
+          label: "Academias & Dojos",
+          icon: <Building2 className="w-4 h-4" />,
+          badge: pendingApps.length > 0 ? pendingApps.length : undefined,
+        },
+        {
+          id: "plans",
+          label: "Planos Comerciais",
+          icon: <CreditCard className="w-4 h-4" />,
+        },
+      ],
+    },
+    {
+      title: "Plataforma & Auditoria",
+      items: [
+        {
+          id: "admins",
+          label: "Administradores Master",
+          icon: <ShieldCheck className="w-4 h-4" />,
+        },
+        {
+          id: "emails",
+          label: "Logs de E-mail & Disparos",
+          icon: <Mail className="w-4 h-4" />,
+        },
+      ],
+    },
+  ];
+
+  const handleSelectSuperTab = (id: string) => {
+    setMainTab(id as any);
+    if (id === "plans") fetchPlans();
+    if (id === "emails") fetchEmailData();
+  };
+
   return (
-    <div className="min-h-screen bg-[#09090B] text-slate-100 selection:bg-[#FF2E4D] selection:text-white">
-      {/* Top Header */}
-      <header className="border-b border-[#24242F] bg-[#09090B]/95 backdrop-blur-md sticky top-0 z-40 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-          {/* Lado Esquerdo: Identidade da Plataforma & Status Root */}
-          <div className="flex items-center space-x-3 shrink-0">
-            <Link href="/" title="Voltar para a página inicial" className="hover:opacity-90 transition-opacity">
-              <FightCoreLogo variant="horizontal" size="sm" showTagline={false} />
-            </Link>
-            <div className="hidden sm:flex items-center space-x-2 pl-3 border-l border-[#24242F]">
-              <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-red-950/60 border border-red-500/40 text-red-300 text-[10px] font-black uppercase tracking-wider shadow-sm">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span>Root Console</span>
-              </div>
-            </div>
+    <div className="min-h-screen bg-[#1C1C1C] text-[#F5F5F5] flex flex-col lg:flex-row selection:bg-[#FFC107] selection:text-[#191919]">
+      {/* Sidebar Lateral SaaS */}
+      <AppSidebar
+        activeId={mainTab}
+        categories={superAdminCategories}
+        onSelect={handleSelectSuperTab}
+        academyName="FightCore Root"
+        academyInitials="FC"
+        primaryColor="#FFC107"
+        user={{
+          name: adminUser.fullName || "Super Admin",
+          roleLabel: "Root Console",
+          avatarUrl: adminUser.avatarUrl,
+          email: adminUser.email,
+        }}
+        onLogout={handleLogout}
+        backToHref="/"
+        backToLabel="Página Inicial"
+      />
+
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#1C1C1C]">
+        {/* Top Header Discreto */}
+        <header className="h-16 px-4 sm:px-8 border-b border-[#414141] bg-[#191919]/90 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between">
+          <div className="flex items-center space-x-2.5">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#A5A5A5]">
+              Root Console
+            </span>
+            <span className="text-xs text-[#414141]">&bull;</span>
+            <span className="text-xs sm:text-sm font-black text-white">
+              {superAdminCategories.flatMap(c => c.items).find(i => i.id === mainTab)?.label || "Gestão"}
+            </span>
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[9px] font-bold uppercase border bg-[#292929] text-[#22C55E] border-[#22C55E]/40">
+              Operacional
+            </span>
           </div>
 
-          {/* Lado Direito: Ações & Perfil Master */}
-          <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
-            {/* Perfil do Super Admin */}
-            <div className="flex items-center space-x-2.5 p-1.5 pr-3 rounded-2xl bg-[#14141A] border border-[#24242F] shadow-sm">
-              <div className="w-8 h-8 rounded-xl bg-red-950/80 border border-red-500/50 text-[#FF2E4D] flex items-center justify-center font-black text-xs shrink-0 shadow-sm overflow-hidden">
-                {adminUser.avatarUrl ? (
-                  <img
-                    src={adminUser.avatarUrl}
-                    alt={adminUser.fullName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  (adminUser.fullName || "SA").substring(0, 2).toUpperCase()
-                )}
-              </div>
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="text-xs font-black text-white truncate max-w-[130px]">{adminUser.fullName}</span>
-                <span className="text-[10px] text-zinc-400 truncate max-w-[130px]">{adminUser.email}</span>
-              </div>
-            </div>
-
+          <div className="flex items-center space-x-2 sm:space-x-3">
             <button
               onClick={fetchAllData}
-              className="p-2 sm:p-2.5 rounded-xl bg-[#14141A] border border-[#24242F] hover:border-[#2E2E3C] text-zinc-300 hover:text-white transition-colors cursor-pointer"
-              title="Sincronizar e atualizar todos os dados da plataforma"
+              className="p-2 rounded-xl bg-[#292929] border border-[#414141] hover:border-[#FFC107] text-[#A5A5A5] hover:text-white transition-colors cursor-pointer"
+              title="Sincronizar todos os dados"
             >
-              <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? "animate-spin text-red-400" : ""}`} />
-            </button>
-
-            <button
-              onClick={handleLogout}
-              className="flex items-center space-x-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-red-950/40 border border-red-800/40 hover:bg-red-900/50 text-red-300 hover:text-red-200 text-xs font-bold transition-all cursor-pointer shadow-sm"
-              title="Encerrar sessão de Super Admin"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Sair</span>
+              <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? "animate-spin text-[#FFC107]" : ""}`} />
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Sub-Barra de Navegação Oficial Super Admin (Estilo Console SaaS Corporativo) */}
-        <div className="border-t border-[#24242F] bg-[#0C0C0F]/95 backdrop-blur-md px-4 overflow-x-auto no-scrollbar shadow-inner">
-          <div className="max-w-7xl mx-auto flex items-center space-x-2 py-2">
-            {[
-              {
-                id: "academies",
-                label: "Academias & Dojôs",
-                icon: <Building2 className="w-4 h-4" />,
-                count: tenants.length,
-                pending: pendingApps.length > 0 ? pendingApps.length : undefined,
-                action: () => setMainTab("academies"),
-              },
-              {
-                id: "plans",
-                label: "Planos Comerciais",
-                icon: <CreditCard className="w-4 h-4" />,
-                count: plans.length,
-                action: () => { setMainTab("plans"); fetchPlans(); },
-              },
-              {
-                id: "admins",
-                label: "Administradores Master",
-                icon: <ShieldCheck className="w-4 h-4" />,
-                count: platformAdmins.length,
-                action: () => setMainTab("admins"),
-              },
-              {
-                id: "emails",
-                label: "E-mails & Logs de Disparo",
-                icon: <Mail className="w-4 h-4" />,
-                action: () => { setMainTab("emails"); fetchEmailData(); },
-              },
-            ].map((tab) => {
-              const isActive = mainTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={tab.action}
-                  className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 border ${
-                    isActive
-                      ? "bg-[#FF2E4D] text-white border-transparent shadow-md shadow-[#FF2E4D]/25 scale-[1.02]"
-                      : "bg-[#14141A] text-zinc-400 hover:text-white border-[#24242F] hover:bg-[#1E1E26] hover:border-zinc-700"
-                  }`}
-                >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && (
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                      isActive ? "bg-black/30 text-white" : "bg-[#1E1E26] text-zinc-300 border border-zinc-700/60"
-                    }`}>
-                      {tab.count}
-                    </span>
-                  )}
-                  {tab.pending && (
-                    <span className="px-1.5 py-0.5 rounded-md text-[9px] font-black bg-amber-400 text-black animate-pulse shadow-sm" title={`${tab.pending} solicitações aguardando aprovação`}>
-                      +{tab.pending}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </header>
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main className="max-w-7xl mx-auto px-4 sm:px-8 py-8 flex-1 w-full">
         {/* Feedback visual global */}
         {feedback && (
           <div
@@ -1823,13 +1790,13 @@ export default function SuperAdminDashboard() {
                 <div>
                   <h1 className="text-2xl sm:text-3xl font-black text-white">Gestão Central de Academias</h1>
                   <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-                    Edite dados, ative ou inative dojos, exclua tenants e aprove novas esteiras de credenciamento.
+                    Edite dados, ative ou inative tatames, exclua tenants e aprove novas esteiras de credenciamento.
                   </p>
                 </div>
                 <Link
                   href="/cadastrar-academia"
                   target="_blank"
-                  className="px-4 py-2.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-1.5 self-start sm:self-auto active:scale-[0.98]"
+                  className="px-4 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs font-bold shadow-sm transition-all flex items-center space-x-1.5 self-start sm:self-auto active:scale-[0.98]"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Nova Academia (Onboarding)</span>
@@ -1838,7 +1805,7 @@ export default function SuperAdminDashboard() {
 
               {/* Cards de Métricas */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mt-6">
-                <div className="p-5 rounded-2xl bg-[#14141A]/80 border border-[#24242F] shadow-lg">
+                <div className="p-5 rounded-2xl bg-[#292929]/80 border border-[#414141] shadow-lg">
                   <div className="flex items-center justify-between text-zinc-400 mb-1">
                     <span className="text-[11px] font-semibold uppercase tracking-wider">Academias Ativas</span>
                     <Building className="w-4 h-4 text-emerald-400" />
@@ -1847,7 +1814,7 @@ export default function SuperAdminDashboard() {
                   <p className="text-[10px] text-slate-500 mt-0.5">Operando normalmente</p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-[#14141A]/80 border border-[#24242F] shadow-lg">
+                <div className="p-5 rounded-2xl bg-[#292929]/80 border border-[#414141] shadow-lg">
                   <div className="flex items-center justify-between text-zinc-400 mb-1">
                     <span className="text-[11px] font-semibold uppercase tracking-wider">Inativas / Suspensas</span>
                     <Power className="w-4 h-4 text-amber-400" />
@@ -1856,7 +1823,7 @@ export default function SuperAdminDashboard() {
                   <p className="text-[10px] text-slate-500 mt-0.5">Acesso bloqueado temporariamente</p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-[#14141A]/80 border border-[#24242F] shadow-lg">
+                <div className="p-5 rounded-2xl bg-[#292929]/80 border border-[#414141] shadow-lg">
                   <div className="flex items-center justify-between text-zinc-400 mb-1">
                     <span className="text-[11px] font-semibold uppercase tracking-wider">Aguardando Aprovação</span>
                     <Clock className="w-4 h-4 text-rose-400" />
@@ -1865,7 +1832,7 @@ export default function SuperAdminDashboard() {
                   <p className="text-[10px] text-slate-500 mt-0.5">Novas candidaturas</p>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-[#14141A]/80 border border-[#24242F] shadow-lg">
+                <div className="p-5 rounded-2xl bg-[#292929]/80 border border-[#414141] shadow-lg">
                   <div className="flex items-center justify-between text-zinc-400 mb-1">
                     <span className="text-[11px] font-semibold uppercase tracking-wider">MRR Estimado</span>
                     <DollarSign className="w-4 h-4 text-cyan-400" />
@@ -1885,8 +1852,8 @@ export default function SuperAdminDashboard() {
                   onClick={() => setAcademySubTab("all")}
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                     academySubTab === "all"
-                      ? "bg-[#FF2E4D] text-white shadow-md shadow-red-600/25"
-                      : "bg-[#14141A] text-zinc-400 hover:text-white"
+                      ? "bg-[#FFC107] text-white shadow-md shadow-red-600/25"
+                      : "bg-[#292929] text-zinc-400 hover:text-white"
                   }`}
                 >
                   Todas ({tenants.length})
@@ -1896,7 +1863,7 @@ export default function SuperAdminDashboard() {
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                     academySubTab === "active"
                       ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
-                      : "bg-[#14141A] text-zinc-400 hover:text-white"
+                      : "bg-[#292929] text-zinc-400 hover:text-white"
                   }`}
                 >
                   Ativas ({activeTenants.length})
@@ -1906,7 +1873,7 @@ export default function SuperAdminDashboard() {
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                     academySubTab === "suspended"
                       ? "bg-amber-600 text-white shadow-md shadow-amber-600/25"
-                      : "bg-[#14141A] text-zinc-400 hover:text-white"
+                      : "bg-[#292929] text-zinc-400 hover:text-white"
                   }`}
                 >
                   Inativas ({suspendedTenants.length})
@@ -1916,7 +1883,7 @@ export default function SuperAdminDashboard() {
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                     academySubTab === "pending"
                       ? "bg-rose-600 text-white shadow-md shadow-rose-600/25"
-                      : "bg-[#14141A] text-zinc-400 hover:text-white"
+                      : "bg-[#292929] text-zinc-400 hover:text-white"
                   }`}
                 >
                   Candidaturas Pendentes ({pendingApps.length})
@@ -1928,7 +1895,7 @@ export default function SuperAdminDashboard() {
                 <input
                   type="text"
                   placeholder="Buscar academia, cidade, slug..."
-                  className="w-full bg-[#14141A] border border-[#24242F] rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                  className="w-full bg-[#292929] border border-[#414141] rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FFC107]"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
@@ -1939,7 +1906,7 @@ export default function SuperAdminDashboard() {
             {academySubTab === "pending" ? (
               <div className="space-y-4">
                 {filteredApplications.length === 0 ? (
-                  <div className="p-12 text-center bg-[#14141A]/40 border border-[#24242F]/80 rounded-2xl">
+                  <div className="p-12 text-center bg-[#292929]/40 border border-[#414141]/80 rounded-2xl">
                     <Clock className="w-12 h-12 text-slate-600 mx-auto mb-3" />
                     <p className="text-zinc-400 text-sm font-semibold">Nenhuma candidatura pendente no momento.</p>
                   </div>
@@ -1954,7 +1921,7 @@ export default function SuperAdminDashboard() {
                     return (
                       <div
                         key={app.id}
-                        className="p-6 rounded-2xl bg-[#14141A]/90 border border-[#24242F] hover:border-[#2E2E3C] transition-all shadow-xl"
+                        className="p-6 rounded-2xl bg-[#292929]/90 border border-[#414141] hover:border-[#414141] transition-all shadow-xl"
                       >
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                           <div className="flex items-start space-x-4">
@@ -1984,7 +1951,7 @@ export default function SuperAdminDashboard() {
                                     Pendente de Análise
                                   </span>
                                 )}
-                                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-950 text-cyan-300 border border-blue-800/60">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#333333] text-[#FFC107] border border-[#414141]">
                                   Plano Pro • R$ 279/mês
                                 </span>
                               </div>
@@ -2003,7 +1970,7 @@ export default function SuperAdminDashboard() {
                                 <Link
                                   href={`/academia/${app.slug}`}
                                   target="_blank"
-                                  className="px-3.5 py-2.5 rounded-xl border border-[#2E2E3C] bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all flex items-center space-x-1.5"
+                                  className="px-3.5 py-2.5 rounded-xl border border-[#414141] bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all flex items-center space-x-1.5"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5 text-zinc-400" />
                                   <span>Landing Page</span>
@@ -2054,7 +2021,7 @@ export default function SuperAdminDashboard() {
               /* SEÇÃO: LISTA DE ACADEMIAS PROVISIONADAS (TENANTS) COM EDITAR, INATIVAR E EXCLUIR */
               <div className="space-y-4">
                 {filteredTenants.length === 0 ? (
-                  <div className="p-12 text-center bg-[#14141A]/40 border border-[#24242F]/80 rounded-2xl">
+                  <div className="p-12 text-center bg-[#292929]/40 border border-[#414141]/80 rounded-2xl">
                     <Building className="w-12 h-12 text-slate-600 mx-auto mb-3" />
                     <p className="text-zinc-400 text-sm font-semibold">Nenhuma academia encontrada com os filtros atuais.</p>
                   </div>
@@ -2069,7 +2036,7 @@ export default function SuperAdminDashboard() {
                         className={`p-6 rounded-2xl border transition-all shadow-xl ${
                           isSuspended
                             ? "bg-[#141014]/90 border-amber-900/40 hover:border-amber-800/60"
-                            : "bg-[#14141A]/90 border-[#24242F] hover:border-[#2E2E3C]"
+                            : "bg-[#292929]/90 border-[#414141] hover:border-[#414141]"
                         }`}
                       >
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -2108,8 +2075,8 @@ export default function SuperAdminDashboard() {
                                     <span>{tenant.subscription_plans.name} • R$ {tenant.subscription_plans.monthly_price}/mês</span>
                                   </span>
                                 ) : (
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-950 text-cyan-300 border border-blue-800/60 flex items-center space-x-1">
-                                    <Sparkles className="w-2.5 h-2.5 text-cyan-400" />
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#333333] text-[#FFC107] border border-[#414141] flex items-center space-x-1">
+                                    <Sparkles className="w-2.5 h-2.5 text-[#FFC107]" />
                                     <span>Plano Pro • R$ 279/mês</span>
                                   </span>
                                 )}
@@ -2159,7 +2126,7 @@ export default function SuperAdminDashboard() {
                             <Link
                               href={`/academia/${tenant.slug}/admin`}
                               target="_blank"
-                              className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition-colors"
+                              className="px-3 py-2 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] text-xs font-bold text-[#191919] transition-colors"
                               title="Acessar o painel desta academia"
                             >
                               Painel
@@ -2228,7 +2195,7 @@ export default function SuperAdminDashboard() {
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center space-x-3">
                   <span>Planos & Assinaturas</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FF2E4D]/20 text-[#FF2E4D] border border-[#FF2E4D]/30">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FFC107]/20 text-[#FFC107] border border-[#FFC107]/30">
                     SaaS B2B
                   </span>
                 </h1>
@@ -2241,7 +2208,7 @@ export default function SuperAdminDashboard() {
                 <button
                   onClick={fetchPlans}
                   disabled={isLoadingPlans}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#1E1E26] hover:bg-[#252530] text-zinc-200 text-xs font-bold transition-all flex items-center space-x-2 border border-[#24242F]"
+                  className="px-3.5 py-2.5 rounded-xl bg-[#333333] hover:bg-[#333333] text-zinc-200 text-xs font-bold transition-all flex items-center space-x-2 border border-[#414141]"
                   title="Atualizar lista de planos"
                 >
                   <RefreshCw className={`w-4 h-4 ${isLoadingPlans ? "animate-spin text-red-500" : "text-zinc-400"}`} />
@@ -2250,7 +2217,7 @@ export default function SuperAdminDashboard() {
 
                 <button
                   onClick={handleOpenNewPlan}
-                  className="px-4 py-2.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-2 active:scale-[0.98]"
+                  className="px-4 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs font-bold shadow-sm transition-all flex items-center space-x-2 active:scale-[0.98]"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Novo Plano</span>
@@ -2260,12 +2227,12 @@ export default function SuperAdminDashboard() {
 
             {/* Grid de Cards de Planos */}
             {isLoadingPlans ? (
-              <div className="bg-[#14141A]/90 border border-[#24242F] rounded-2xl p-12 text-center text-zinc-500 text-xs">
+              <div className="bg-[#292929]/90 border border-[#414141] rounded-2xl p-12 text-center text-zinc-500 text-xs">
                 <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-red-500" />
                 Carregando planos de assinatura...
               </div>
             ) : plans.length === 0 ? (
-              <div className="bg-[#14141A]/90 border border-[#24242F] rounded-2xl p-12 text-center text-zinc-500 text-xs">
+              <div className="bg-[#292929]/90 border border-[#414141] rounded-2xl p-12 text-center text-zinc-500 text-xs">
                 <CreditCard className="w-8 h-8 mx-auto mb-2 opacity-30" />
                 Nenhum plano cadastrado no momento. Clique em &quot;Novo Plano&quot; para criar o primeiro.
               </div>
@@ -2281,9 +2248,9 @@ export default function SuperAdminDashboard() {
                   return (
                     <div
                       key={plan.id}
-                      className={`bg-[#14141A]/90 border rounded-2xl p-6 shadow-xl flex flex-col justify-between transition-all ${
+                      className={`bg-[#292929]/90 border rounded-2xl p-6 shadow-xl flex flex-col justify-between transition-all ${
                         plan.is_active
-                          ? "border-[#24242F] hover:border-[#FF2E4D]/40"
+                          ? "border-[#414141] hover:border-[#FFC107]/40"
                           : "border-zinc-800 opacity-70"
                       }`}
                     >
@@ -2317,7 +2284,7 @@ export default function SuperAdminDashboard() {
                         </p>
 
                         {/* Preço Mensal */}
-                        <div className="my-5 p-4 rounded-xl bg-[#09090B] border border-[#24242F]">
+                        <div className="my-5 p-4 rounded-xl bg-[#1C1C1C] border border-[#414141]">
                           <span className="text-xs text-zinc-500 font-semibold block mb-0.5">Mensalidade</span>
                           <div className="flex items-baseline space-x-1">
                             <span className="text-sm font-bold text-zinc-400">R$</span>
@@ -2330,15 +2297,15 @@ export default function SuperAdminDashboard() {
 
                         {/* Limites Operacionais */}
                         <div className="grid grid-cols-3 gap-2 mb-5">
-                          <div className="p-2.5 rounded-xl bg-[#09090B]/60 border border-[#24242F] text-center">
+                          <div className="p-2.5 rounded-xl bg-[#1C1C1C]/60 border border-[#414141] text-center">
                             <span className="text-[10px] text-zinc-500 block uppercase font-bold">Alunos</span>
                             <span className="text-xs font-black text-white">{plan.max_students}</span>
                           </div>
-                          <div className="p-2.5 rounded-xl bg-[#09090B]/60 border border-[#24242F] text-center">
+                          <div className="p-2.5 rounded-xl bg-[#1C1C1C]/60 border border-[#414141] text-center">
                             <span className="text-[10px] text-zinc-500 block uppercase font-bold">Professores</span>
                             <span className="text-xs font-black text-white">{plan.max_teachers}</span>
                           </div>
-                          <div className="p-2.5 rounded-xl bg-[#09090B]/60 border border-[#24242F] text-center">
+                          <div className="p-2.5 rounded-xl bg-[#1C1C1C]/60 border border-[#414141] text-center">
                             <span className="text-[10px] text-zinc-500 block uppercase font-bold">Unidades</span>
                             <span className="text-xs font-black text-white">{plan.max_units}</span>
                           </div>
@@ -2365,13 +2332,13 @@ export default function SuperAdminDashboard() {
                       </div>
 
                       {/* Ações do Card */}
-                      <div className="pt-4 border-t border-[#24242F] flex items-center justify-between gap-2">
+                      <div className="pt-4 border-t border-[#414141] flex items-center justify-between gap-2">
                         <button
                           onClick={() => handleOpenEditPlan(plan)}
-                          className="flex-1 py-2 px-3 rounded-xl bg-[#1E1E26] hover:bg-[#252530] text-zinc-200 text-xs font-bold transition-all flex items-center justify-center space-x-1.5 border border-[#24242F]"
+                          className="flex-1 py-2 px-3 rounded-xl bg-[#333333] hover:bg-[#333333] text-zinc-200 text-xs font-bold transition-all flex items-center justify-center space-x-1.5 border border-[#414141]"
                           title="Editar dados deste plano"
                         >
-                          <Edit2 className="w-3.5 h-3.5 text-blue-400" />
+                          <Edit2 className="w-3.5 h-3.5 text-[#FFC107]" />
                           <span>Editar</span>
                         </button>
 
@@ -2419,7 +2386,7 @@ export default function SuperAdminDashboard() {
 
               <button
                 onClick={() => setIsAddAdminOpen(true)}
-                className="px-4 py-2.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white text-xs font-bold shadow-sm transition-all flex items-center space-x-2 self-start sm:self-auto active:scale-[0.98]"
+                className="px-4 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs font-bold shadow-sm transition-all flex items-center space-x-2 self-start sm:self-auto active:scale-[0.98]"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Novo Administrador</span>
@@ -2427,7 +2394,7 @@ export default function SuperAdminDashboard() {
             </div>
 
             {/* Lista de Administradores */}
-            <div className="bg-[#14141A]/90 border border-[#24242F] rounded-2xl overflow-hidden shadow-xl">
+            <div className="bg-[#292929]/90 border border-[#414141] rounded-2xl overflow-hidden shadow-xl">
               <div className="divide-y divide-slate-800">
                 {platformAdmins.map((admin) => (
                   <div
@@ -2435,7 +2402,7 @@ export default function SuperAdminDashboard() {
                     className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-850/40 transition-colors"
                   >
                     <div className="flex items-center space-x-4">
-                      <div className="w-12 h-12 rounded-xl bg-[#FF2E4D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm overflow-hidden border border-red-500/30">
+                      <div className="w-12 h-12 rounded-xl bg-[#FFC107] text-[#191919] font-black text-sm flex items-center justify-center shrink-0 shadow-sm overflow-hidden border border-[#E5A900]">
                         {admin.avatar_url ? (
                           <img
                             src={admin.avatar_url}
@@ -2472,10 +2439,10 @@ export default function SuperAdminDashboard() {
                       {/* Botão Editar Administrador da Plataforma */}
                       <button
                         onClick={() => handleOpenEditAdmin(admin)}
-                        className="px-3.5 py-2 rounded-xl bg-[#1E1E26] hover:bg-[#252530] text-zinc-200 text-xs font-semibold flex items-center space-x-1.5 transition-colors border border-[#24242F]"
+                        className="px-3.5 py-2 rounded-xl bg-[#333333] hover:bg-[#333333] text-zinc-200 text-xs font-semibold flex items-center space-x-1.5 transition-colors border border-[#414141]"
                         title="Editar dados deste administrador"
                       >
-                        <Edit2 className="w-3.5 h-3.5 text-blue-400" />
+                        <Edit2 className="w-3.5 h-3.5 text-[#FFC107]" />
                         <span>Editar</span>
                       </button>
 
@@ -2522,7 +2489,7 @@ export default function SuperAdminDashboard() {
               <div>
                 <h1 className="text-2xl sm:text-3xl font-black text-white flex items-center space-x-3">
                   <span>E-mails & Disparos</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FF2E4D]/20 text-[#FF2E4D] border border-[#FF2E4D]/30">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#FFC107]/20 text-[#FFC107] border border-[#FFC107]/30">
                     Transacional
                   </span>
                 </h1>
@@ -2534,7 +2501,7 @@ export default function SuperAdminDashboard() {
               <button
                 onClick={fetchEmailData}
                 disabled={isLoadingEmails}
-                className="px-4 py-2.5 rounded-xl bg-[#1E1E26] hover:bg-[#252530] text-zinc-200 text-xs font-bold transition-all flex items-center space-x-2 border border-[#24242F] self-start sm:self-auto"
+                className="px-4 py-2.5 rounded-xl bg-[#333333] hover:bg-[#333333] text-zinc-200 text-xs font-bold transition-all flex items-center space-x-2 border border-[#414141] self-start sm:self-auto"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoadingEmails ? "animate-spin text-red-500" : "text-zinc-400"}`} />
                 <span>Atualizar Histórico</span>
@@ -2544,7 +2511,7 @@ export default function SuperAdminDashboard() {
             {/* Grid Superior: Status do Provedor e Painel de Testes */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Card 1: Status do Provedor */}
-              <div className="bg-[#14141A]/90 border border-[#24242F] rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+              <div className="bg-[#292929]/90 border border-[#414141] rounded-2xl p-5 shadow-xl flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Provedor Ativo</span>
@@ -2574,7 +2541,7 @@ export default function SuperAdminDashboard() {
                       : "Nenhuma chave de API ou credencial SMTP detectada no .env.local. Os e-mails são simulados no console e registrados na auditoria abaixo."}
                   </p>
 
-                  <div className="bg-[#09090B] border border-[#24242F] rounded-xl p-3 space-y-2 text-xs">
+                  <div className="bg-[#1C1C1C] border border-[#414141] rounded-xl p-3 space-y-2 text-xs">
                     <div className="flex justify-between items-center">
                       <span className="text-zinc-500">Remetente (From):</span>
                       <span className="text-zinc-300 font-mono text-[11px] truncate max-w-[180px]">
@@ -2604,9 +2571,9 @@ export default function SuperAdminDashboard() {
               </div>
 
               {/* Card 2: Ferramenta de Disparo de Teste */}
-              <div className="lg:col-span-2 bg-[#14141A]/90 border border-[#24242F] rounded-2xl p-5 shadow-xl">
+              <div className="lg:col-span-2 bg-[#292929]/90 border border-[#414141] rounded-2xl p-5 shadow-xl">
                 <div className="flex items-center space-x-2.5 mb-4">
-                  <div className="w-8 h-8 rounded-lg bg-[#FF2E4D]/20 text-[#FF2E4D] flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-[#FFC107]/20 text-[#FFC107] flex items-center justify-center">
                     <Send className="w-4 h-4" />
                   </div>
                   <div>
@@ -2644,7 +2611,7 @@ export default function SuperAdminDashboard() {
                         onChange={(e) => setTestEmailAddress(e.target.value)}
                         placeholder="seu-email@dominio.com"
                         required
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FF2E4D]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC107]"
                       />
                     </div>
 
@@ -2655,7 +2622,7 @@ export default function SuperAdminDashboard() {
                       <select
                         value={testEmailType}
                         onChange={(e: any) => setTestEmailType(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs focus:outline-none focus:border-[#FF2E4D]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs focus:outline-none focus:border-[#FFC107]"
                       >
                         <option value="application">1. Cadastro de Academia Recebido (Análise)</option>
                         <option value="approved">2. Academia Aprovada e Tatame Ativo</option>
@@ -2670,7 +2637,7 @@ export default function SuperAdminDashboard() {
                     <button
                       type="submit"
                       disabled={isSendingTestEmail}
-                      className="px-5 py-2.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 disabled:opacity-50 text-white text-xs font-bold transition-all flex items-center space-x-2"
+                      className="px-5 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:scale-[0.98] disabled:opacity-50 text-[#191919] text-xs font-black transition-all flex items-center space-x-2"
                     >
                       {isSendingTestEmail ? (
                         <>
@@ -2690,11 +2657,11 @@ export default function SuperAdminDashboard() {
             </div>
 
             {/* Tabela de Histórico de E-mails */}
-            <div className="bg-[#14141A]/90 border border-[#24242F] rounded-2xl overflow-hidden shadow-xl">
-              <div className="p-4 sm:p-5 border-b border-[#24242F] flex items-center justify-between">
+            <div className="bg-[#292929]/90 border border-[#414141] rounded-2xl overflow-hidden shadow-xl">
+              <div className="p-4 sm:p-5 border-b border-[#414141] flex items-center justify-between">
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center space-x-2">
-                    <Mail className="w-4 h-4 text-[#FF2E4D]" />
+                    <Mail className="w-4 h-4 text-[#FFC107]" />
                     <span>Histórico de Notificações Disparadas</span>
                   </h3>
                   <p className="text-xs text-zinc-400 mt-0.5">
@@ -2720,7 +2687,7 @@ export default function SuperAdminDashboard() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-[#24242F] bg-[#09090B]/60 text-zinc-400 font-semibold uppercase text-[10px] tracking-wider">
+                      <tr className="border-b border-[#414141] bg-[#1C1C1C]/60 text-zinc-400 font-semibold uppercase text-[10px] tracking-wider">
                         <th className="py-3 px-4">Destinatário</th>
                         <th className="py-3 px-4">Assunto</th>
                         <th className="py-3 px-4">Provedor</th>
@@ -2748,7 +2715,7 @@ export default function SuperAdminDashboard() {
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                                   isMock
                                     ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                                    : "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                                    : "bg-[#333333] text-[#FFC107] border border-[#414141]"
                                 }`}
                               >
                                 {provider}
@@ -2795,10 +2762,10 @@ export default function SuperAdminDashboard() {
       {/* ============================================================== */}
       {isAddAdminOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center space-x-2.5">
-                <div className="w-10 h-10 rounded-xl bg-red-950/60 border border-red-800/60 flex items-center justify-center text-red-400">
+                <div className="w-10 h-10 rounded-xl bg-[#333333] border border-[#414141] flex items-center justify-center text-[#FFC107]">
                   <UserPlus className="w-5 h-5" />
                 </div>
                 <div>
@@ -2822,12 +2789,12 @@ export default function SuperAdminDashboard() {
 
             <form onSubmit={handleCreateAdmin} className="space-y-4">
               {/* Foto de Perfil do Administrador */}
-              <div className="p-3.5 rounded-2xl bg-[#0D0D11] border border-[#24242F] space-y-3">
+              <div className="p-3.5 rounded-2xl bg-[#191919] border border-[#414141] space-y-3">
                 <label className="block text-xs font-semibold text-zinc-300">
                   Foto de Perfil (Avatar)
                 </label>
                 <div className="flex items-center space-x-3.5">
-                  <div className="w-16 h-16 rounded-2xl bg-[#1A1A22] border border-[#2E2E3C] flex items-center justify-center shrink-0 overflow-hidden shadow-inner relative group">
+                  <div className="w-16 h-16 rounded-2xl bg-[#1A1A22] border border-[#414141] flex items-center justify-center shrink-0 overflow-hidden shadow-inner relative group">
                     {newAdminAvatarUrl ? (
                       <img
                         src={newAdminAvatarUrl}
@@ -2842,8 +2809,8 @@ export default function SuperAdminDashboard() {
                   </div>
                   <div className="flex-1 space-y-1.5">
                     <div className="flex items-center space-x-2">
-                      <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-[#1E1E26] hover:bg-[#2A2A38] text-zinc-200 border border-[#2E2E3C] text-xs font-semibold flex items-center space-x-1.5 transition-colors">
-                        <Camera className="w-3.5 h-3.5 text-red-400" />
+                      <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-[#333333] hover:bg-[#2A2A38] text-zinc-200 border border-[#414141] text-xs font-semibold flex items-center space-x-1.5 transition-colors">
+                        <Camera className="w-3.5 h-3.5 text-[#FFC107]" />
                         <span>Carregar Foto</span>
                         <input
                           type="file"
@@ -2875,7 +2842,7 @@ export default function SuperAdminDashboard() {
                   <input
                     type="url"
                     placeholder="Ou informe a URL direta da imagem (https://...)"
-                    className="w-full bg-[#14141A] border border-[#24242F] rounded-xl px-3 py-1.5 text-[11px] text-zinc-300 placeholder-zinc-600 focus:outline-none focus:border-red-500"
+                    className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-1.5 text-[11px] text-zinc-300 placeholder-zinc-600 focus:outline-none focus:border-[#FFC107]"
                     value={newAdminAvatarUrl}
                     onChange={(e) => setNewAdminAvatarUrl(e.target.value)}
                   />
@@ -2888,7 +2855,7 @@ export default function SuperAdminDashboard() {
                   type="text"
                   required
                   placeholder="Ex: Carlos Gracie"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-red-500"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                   value={newAdminFullName}
                   onChange={(e) => setNewAdminFullName(e.target.value)}
                 />
@@ -2900,7 +2867,7 @@ export default function SuperAdminDashboard() {
                   type="email"
                   required
                   placeholder="carlos@fightcore.com.br"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-red-500"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                   value={newAdminEmail}
                   onChange={(e) => setNewAdminEmail(e.target.value)}
                 />
@@ -2911,7 +2878,7 @@ export default function SuperAdminDashboard() {
                 <input
                   type="text"
                   placeholder="000.000.000-00"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-red-500"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                   value={newAdminCpf}
                   onChange={(e) => setNewAdminCpf(maskCpf(e.target.value))}
                 />
@@ -2924,7 +2891,7 @@ export default function SuperAdminDashboard() {
                     type="password"
                     required
                     placeholder="Mínimo 6 dígitos"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-red-500"
+                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                     value={newAdminPassword}
                     onChange={(e) => setNewAdminPassword(e.target.value)}
                   />
@@ -2935,25 +2902,25 @@ export default function SuperAdminDashboard() {
                     type="password"
                     required
                     placeholder="Repita a senha"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-red-500"
+                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                     value={newAdminPasswordConfirm}
                     onChange={(e) => setNewAdminPasswordConfirm(e.target.value)}
                   />
                 </div>
               </div>
 
-              <div className="pt-4 flex items-center justify-end space-x-3 border-t border-[#24242F]">
+              <div className="pt-4 flex items-center justify-end space-x-3 border-t border-[#414141]">
                 <button
                   type="button"
                   onClick={() => setIsAddAdminOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#2E2E3C] text-xs font-semibold text-zinc-300 hover:bg-slate-800"
+                  className="px-4 py-2.5 rounded-xl border border-[#414141] text-xs font-semibold text-zinc-300 hover:bg-slate-800"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={newAdminLoading}
-                  className="px-5 py-2.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white text-xs font-bold shadow-sm disabled:opacity-50 flex items-center space-x-1.5 transition-all active:scale-[0.98]"
+                  className="px-5 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs font-bold shadow-sm disabled:opacity-50 flex items-center space-x-1.5 transition-all active:scale-[0.98]"
                 >
                   {newAdminLoading ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -2973,7 +2940,7 @@ export default function SuperAdminDashboard() {
       {/* ============================================================== */}
       {isResetPasswordOpen && adminToReset && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center space-x-2.5">
                 <div className="w-10 h-10 rounded-xl bg-amber-950/60 border border-amber-800/60 flex items-center justify-center text-amber-400">
@@ -3019,7 +2986,7 @@ export default function SuperAdminDashboard() {
                   type={showResetPassword ? "text" : "password"}
                   required
                   placeholder="Digite a nova senha (mínimo 6 dígitos)"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white pr-10 focus:outline-none focus:border-amber-400 font-mono"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white pr-10 focus:outline-none focus:border-amber-400 font-mono"
                   value={resetNewPassword}
                   onChange={(e) => setResetNewPassword(e.target.value)}
                 />
@@ -3038,20 +3005,20 @@ export default function SuperAdminDashboard() {
                   type={showResetPassword ? "text" : "password"}
                   required
                   placeholder="Repita a nova senha"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
                   value={resetNewPasswordConfirm}
                   onChange={(e) => setResetNewPasswordConfirm(e.target.value)}
                 />
               </div>
 
-              <div className="pt-4 flex items-center justify-end space-x-3 border-t border-[#24242F]">
+              <div className="pt-4 flex items-center justify-end space-x-3 border-t border-[#414141]">
                 <button
                   type="button"
                   onClick={() => {
                     setIsResetPasswordOpen(false);
                     setAdminToReset(null);
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-[#2E2E3C] text-xs font-semibold text-zinc-300 hover:bg-slate-800"
+                  className="px-4 py-2.5 rounded-xl border border-[#414141] text-xs font-semibold text-zinc-300 hover:bg-slate-800"
                 >
                   Cancelar
                 </button>
@@ -3078,10 +3045,10 @@ export default function SuperAdminDashboard() {
       {/* ============================================================== */}
       {editingTenant && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-[#121217] border border-[#24242F] rounded-3xl max-w-4xl w-full p-5 sm:p-8 shadow-2xl relative my-6 text-left max-h-[92vh] flex flex-col">
+          <div className="bg-[#121217] border border-[#414141] rounded-3xl max-w-4xl w-full p-5 sm:p-8 shadow-2xl relative my-6 text-left max-h-[92vh] flex flex-col">
             
             {/* Header do Modal */}
-            <div className="flex items-center justify-between pb-4 border-b border-[#24242F] shrink-0">
+            <div className="flex items-center justify-between pb-4 border-b border-[#414141] shrink-0">
               <div className="flex items-center space-x-3">
                 <div className="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
                   <ShieldCheck className="w-6 h-6" />
@@ -3089,7 +3056,7 @@ export default function SuperAdminDashboard() {
                 <div>
                   <div className="flex items-center space-x-2">
                     <h3 className="text-lg font-black text-white">Edição Completa da Academia</h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FF2E4D]/20 text-[#FF2E4D] border border-[#FF2E4D]/30 uppercase tracking-wider">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFC107]/20 text-[#FFC107] border border-[#FFC107]/30 uppercase tracking-wider">
                       Super Admin
                     </span>
                   </div>
@@ -3190,7 +3157,7 @@ export default function SuperAdminDashboard() {
 
             {/* Aviso de erro ou carregamento */}
             {isFetchingTenantDetails && (
-              <div className="my-2 p-2.5 rounded-xl bg-blue-950/40 border border-blue-800/40 text-blue-300 text-xs flex items-center space-x-2">
+              <div className="my-2 p-2.5 rounded-xl bg-[#191919] border border-[#FFC107]/40 text-[#FFC107] text-xs flex items-center space-x-2">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                 <span>Sincronizando dados detalhados da academia...</span>
               </div>
@@ -3216,7 +3183,7 @@ export default function SuperAdminDashboard() {
                       <input
                         type="text"
                         required
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.tradeName}
                         onChange={(e) => setEditForm({ ...editForm, tradeName: e.target.value })}
                         placeholder="Ex: Gracie Barra Centro"
@@ -3227,7 +3194,7 @@ export default function SuperAdminDashboard() {
                       <input
                         type="text"
                         required
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.legalName}
                         onChange={(e) => setEditForm({ ...editForm, legalName: e.target.value })}
                         placeholder="Ex: Gracie Barra Centro Treinamento LTDA"
@@ -3239,13 +3206,13 @@ export default function SuperAdminDashboard() {
                     <div className="sm:col-span-2">
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Slug da Landing Page *</label>
                       <div className="flex items-center">
-                        <span className="bg-[#181820] border border-r-0 border-[#24242F] rounded-l-xl px-3 py-2.5 text-xs text-zinc-400 font-mono">
+                        <span className="bg-[#181820] border border-r-0 border-[#414141] rounded-l-xl px-3 py-2.5 text-xs text-zinc-400 font-mono">
                           /academia/
                         </span>
                         <input
                           type="text"
                           required
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-r-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-r-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
                           value={editForm.slug}
                           onChange={(e) => setEditForm({ ...editForm, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") })}
                           placeholder="gracie-barra-centro"
@@ -3257,7 +3224,7 @@ export default function SuperAdminDashboard() {
                     <div>
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Status da Academia *</label>
                       <select
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.status}
                         onChange={(e) => setEditForm({ ...editForm, status: e.target.value as any })}
                       >
@@ -3274,7 +3241,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">CNPJ / CPF da Academia</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.taxId}
                         onChange={(e) => setEditForm({ ...editForm, taxId: e.target.value })}
                         placeholder="00.000.000/0001-00"
@@ -3286,7 +3253,7 @@ export default function SuperAdminDashboard() {
                     <label className="block text-xs font-semibold text-zinc-300 mb-1">Descrição Pública da Academia</label>
                     <textarea
                       rows={3}
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                       value={editForm.description}
                       onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                       placeholder="História da academia, valores, estrutura do tatame, equipe de mestres..."
@@ -3313,7 +3280,7 @@ export default function SuperAdminDashboard() {
                       <input
                         type="text"
                         required
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.ownerFullName}
                         onChange={(e) => setEditForm({ ...editForm, ownerFullName: e.target.value })}
                         placeholder="Mestre Carlos Silva"
@@ -3325,7 +3292,7 @@ export default function SuperAdminDashboard() {
                       <input
                         type="email"
                         required
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.ownerEmail}
                         onChange={(e) => setEditForm({ ...editForm, ownerEmail: e.target.value })}
                         placeholder="proprietario@academia.com.br"
@@ -3338,7 +3305,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Telefone / WhatsApp do Proprietário</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.ownerPhone}
                         onChange={(e) => setEditForm({ ...editForm, ownerPhone: maskPhone(e.target.value) })}
                         placeholder="(61) 98158-0353"
@@ -3350,7 +3317,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">CPF do Proprietário</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.ownerCpf}
                         onChange={(e) => setEditForm({ ...editForm, ownerCpf: maskCpf(e.target.value) })}
                         placeholder="000.000.000-00"
@@ -3360,7 +3327,7 @@ export default function SuperAdminDashboard() {
                     <div>
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Status da Conta do Proprietário</label>
                       <select
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.ownerStatus}
                         onChange={(e) => setEditForm({ ...editForm, ownerStatus: e.target.value })}
                       >
@@ -3371,7 +3338,7 @@ export default function SuperAdminDashboard() {
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0B0B0E] border border-[#24242F] space-y-2">
+                  <div className="p-4 rounded-2xl bg-[#0B0B0E] border border-[#414141] space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-semibold text-zinc-200">
                         Redefinir Senha do Proprietário (Opcional)
@@ -3449,14 +3416,14 @@ export default function SuperAdminDashboard() {
                   </div>
 
                   {/* Adicionar Modalidade Customizada */}
-                  <div className="pt-2 border-t border-[#24242F]">
+                  <div className="pt-2 border-t border-[#414141]">
                     <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
                       Adicionar Modalidade Personalizada
                     </label>
                     <div className="flex items-center space-x-2">
                       <input
                         type="text"
-                        className="flex-1 bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="flex-1 bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         placeholder="Ex: Sambo, Jeet Kune Do, Savate..."
                         value={editForm.customModalityName}
                         onChange={(e) => setEditForm({ ...editForm, customModalityName: e.target.value })}
@@ -3521,8 +3488,8 @@ export default function SuperAdminDashboard() {
                   </div>
 
                   {plans.length === 0 ? (
-                    <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] text-center text-xs text-zinc-400">
-                      Nenhum plano cadastrado na tabela de planos. Crie planos na aba "Planos" do Super Admin.
+                    <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] text-center text-xs text-zinc-400">
+                      Nenhum plano cadastrado na tabela de planos. Crie planos na aba &ldquo;Planos&rdquo; do Super Admin.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -3536,7 +3503,7 @@ export default function SuperAdminDashboard() {
                             className={`p-4 rounded-2xl border cursor-pointer transition-all flex flex-col justify-between ${
                               isCurrentPlan
                                 ? "bg-amber-500/10 border-amber-500/60 shadow-lg shadow-amber-500/10"
-                                : "bg-[#0D0D11] border-[#22222C] hover:border-zinc-700 opacity-80 hover:opacity-100"
+                                : "bg-[#191919] border-[#22222C] hover:border-zinc-700 opacity-80 hover:opacity-100"
                             }`}
                           >
                             <div>
@@ -3582,67 +3549,32 @@ export default function SuperAdminDashboard() {
               )}
 
               {/* ========================================================= */}
-              {/* ABA 5: IDENTIDADE VISUAL & REDES                          */}
+              {/* ABA 5: IDENTIDADE VISUAL & WHITE-LABEL                    */}
               {/* ========================================================= */}
               {editModalTab === "visual" && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-zinc-300 mb-1">Cor Primária da Marca</label>
-                      <div className="flex items-center space-x-3">
-                        <input
-                          type="color"
-                          className="w-10 h-10 rounded-xl border border-[#24242F] bg-transparent cursor-pointer shrink-0"
-                          value={editForm.primaryColor}
-                          onChange={(e) => setEditForm({ ...editForm, primaryColor: e.target.value })}
-                        />
-                        <input
-                          type="text"
-                          className="flex-1 bg-[#0D0D11] border border-[#24242F] rounded-xl px-3 py-2.5 text-xs text-white uppercase focus:outline-none font-mono"
-                          value={editForm.primaryColor}
-                          onChange={(e) => setEditForm({ ...editForm, primaryColor: e.target.value })}
-                        />
-                      </div>
-                    </div>
+                  <VisualIdentityManager
+                    initialPrimaryColor={editForm.primaryColor}
+                    initialSecondaryColor={editForm.secondaryColor}
+                    initialLogoUrl={editForm.logoUrl}
+                    onChange={({ primaryColor, secondaryColor, logoUrl }) => {
+                      setEditForm((prev) => ({
+                        ...prev,
+                        primaryColor,
+                        secondaryColor,
+                        logoUrl,
+                      }));
+                    }}
+                  />
 
-                    <div>
-                      <label className="block text-xs font-semibold text-zinc-300 mb-1">Cor Secundária (Fundo / Detalhes)</label>
-                      <div className="flex items-center space-x-3">
-                        <input
-                          type="color"
-                          className="w-10 h-10 rounded-xl border border-[#24242F] bg-transparent cursor-pointer shrink-0"
-                          value={editForm.secondaryColor}
-                          onChange={(e) => setEditForm({ ...editForm, secondaryColor: e.target.value })}
-                        />
-                        <input
-                          type="text"
-                          className="flex-1 bg-[#0D0D11] border border-[#24242F] rounded-xl px-3 py-2.5 text-xs text-white uppercase focus:outline-none font-mono"
-                          value={editForm.secondaryColor}
-                          onChange={(e) => setEditForm({ ...editForm, secondaryColor: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">URL do Logotipo da Academia</label>
-                    <input
-                      type="url"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
-                      value={editForm.logoUrl}
-                      onChange={(e) => setEditForm({ ...editForm, logoUrl: e.target.value })}
-                      placeholder="https://exemplo.com/logo.png"
-                    />
-                  </div>
-
-                  <div className="pt-2 border-t border-[#24242F] space-y-3">
+                  <div className="pt-2 border-t border-[#414141] space-y-3">
                     <h5 className="text-xs font-bold text-white">Redes Sociais da Academia</h5>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-zinc-400 mb-1">Instagram (@)</label>
                         <input
                           type="text"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                           value={editForm.instagram}
                           onChange={(e) => setEditForm({ ...editForm, instagram: e.target.value })}
                           placeholder="@suaacademia"
@@ -3652,7 +3584,7 @@ export default function SuperAdminDashboard() {
                         <label className="block text-xs font-semibold text-zinc-400 mb-1">Facebook</label>
                         <input
                           type="text"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                           value={editForm.facebook}
                           onChange={(e) => setEditForm({ ...editForm, facebook: e.target.value })}
                           placeholder="facebook.com/academia"
@@ -3662,7 +3594,7 @@ export default function SuperAdminDashboard() {
                         <label className="block text-xs font-semibold text-zinc-400 mb-1">Website Oficial</label>
                         <input
                           type="url"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                           value={editForm.website}
                           onChange={(e) => setEditForm({ ...editForm, website: e.target.value })}
                           placeholder="https://suaacademia.com.br"
@@ -3684,7 +3616,7 @@ export default function SuperAdminDashboard() {
                       <div className="flex items-center space-x-2">
                         <input
                           type="text"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                           value={editForm.zipCode}
                           onChange={(e) => setEditForm({ ...editForm, zipCode: e.target.value })}
                           onBlur={(e) => handleEditSearchCep(e.target.value)}
@@ -3705,7 +3637,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Logradouro / Rua</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.street}
                         onChange={(e) => setEditForm({ ...editForm, street: e.target.value })}
                         placeholder="Av. Principal"
@@ -3718,7 +3650,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Número</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.number}
                         onChange={(e) => setEditForm({ ...editForm, number: e.target.value })}
                         placeholder="123"
@@ -3728,7 +3660,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Complemento</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.complement}
                         onChange={(e) => setEditForm({ ...editForm, complement: e.target.value })}
                         placeholder="Sala 201"
@@ -3738,7 +3670,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Bairro</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.neighborhood}
                         onChange={(e) => setEditForm({ ...editForm, neighborhood: e.target.value })}
                         placeholder="Centro"
@@ -3749,7 +3681,7 @@ export default function SuperAdminDashboard() {
                       <input
                         type="text"
                         maxLength={2}
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white uppercase focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white uppercase focus:outline-none focus:border-amber-400"
                         value={editForm.state}
                         onChange={(e) => setEditForm({ ...editForm, state: e.target.value.toUpperCase() })}
                         placeholder="DF"
@@ -3757,12 +3689,12 @@ export default function SuperAdminDashboard() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#24242F]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#414141]">
                     <div>
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Cidade</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.city}
                         onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
                         placeholder="Brasília"
@@ -3773,7 +3705,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Telefone da Recepção</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.contactPhone}
                         onChange={(e) => setEditForm({ ...editForm, contactPhone: maskPhone(e.target.value) })}
                         placeholder="(61) 3333-0000"
@@ -3784,7 +3716,7 @@ export default function SuperAdminDashboard() {
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">WhatsApp da Recepção</label>
                       <input
                         type="text"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
+                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-400"
                         value={editForm.contactWhatsapp}
                         onChange={(e) => setEditForm({ ...editForm, contactWhatsapp: maskPhone(e.target.value) })}
                         placeholder="(61) 98158-0353"
@@ -3795,7 +3727,7 @@ export default function SuperAdminDashboard() {
               )}
 
               {/* Rodapé com botões de ação */}
-              <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#24242F] shrink-0">
+              <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#414141] shrink-0">
                 <div className="text-[11px] text-zinc-500 flex items-center space-x-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
                   <span>Alterações salvas têm efeito imediato em todas as instâncias da academia.</span>
@@ -3804,7 +3736,7 @@ export default function SuperAdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setEditingTenant(null)}
-                    className="px-5 py-2.5 rounded-xl border border-[#2E2E3C] text-xs font-semibold text-zinc-300 hover:bg-[#1A1A22] transition-colors"
+                    className="px-5 py-2.5 rounded-xl border border-[#414141] text-xs font-semibold text-zinc-300 hover:bg-[#1A1A22] transition-colors"
                   >
                     Cancelar
                   </button>
@@ -3832,10 +3764,10 @@ export default function SuperAdminDashboard() {
       {/* ============================================================== */}
       {isEditAdminOpen && adminToEdit && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-950/60 border border-blue-500/50 flex items-center justify-center text-blue-400">
+                <div className="w-10 h-10 rounded-xl bg-[#333333] border border-[#414141] flex items-center justify-center text-[#FFC107]">
                   <Edit2 className="w-5 h-5" />
                 </div>
                 <div>
@@ -3863,12 +3795,12 @@ export default function SuperAdminDashboard() {
 
             <form onSubmit={handleSaveEditAdmin} className="space-y-4">
               {/* Foto de Perfil do Administrador */}
-              <div className="p-3.5 rounded-2xl bg-[#0D0D11] border border-[#24242F] space-y-3">
+              <div className="p-3.5 rounded-2xl bg-[#191919] border border-[#414141] space-y-3">
                 <label className="block text-xs font-semibold text-zinc-300">
                   Foto de Perfil (Avatar)
                 </label>
                 <div className="flex items-center space-x-3.5">
-                  <div className="w-16 h-16 rounded-2xl bg-[#1A1A22] border border-[#2E2E3C] flex items-center justify-center shrink-0 overflow-hidden shadow-inner relative group">
+                  <div className="w-16 h-16 rounded-2xl bg-[#1A1A22] border border-[#414141] flex items-center justify-center shrink-0 overflow-hidden shadow-inner relative group">
                     {editAdminAvatarUrl ? (
                       <img
                         src={editAdminAvatarUrl}
@@ -3876,15 +3808,15 @@ export default function SuperAdminDashboard() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <span className="text-blue-400 font-black text-sm uppercase">
+                      <span className="text-[#FFC107] font-black text-sm uppercase">
                         {(editAdminFullName || "SA").substring(0, 2)}
                       </span>
                     )}
                   </div>
                   <div className="flex-1 space-y-1.5">
                     <div className="flex items-center space-x-2">
-                      <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-[#1E1E26] hover:bg-[#2A2A38] text-zinc-200 border border-[#2E2E3C] text-xs font-semibold flex items-center space-x-1.5 transition-colors">
-                        <Camera className="w-3.5 h-3.5 text-blue-400" />
+                      <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-[#333333] hover:bg-[#2A2A38] text-zinc-200 border border-[#414141] text-xs font-semibold flex items-center space-x-1.5 transition-colors">
+                        <Camera className="w-3.5 h-3.5 text-[#FFC107]" />
                         <span>Carregar Foto</span>
                         <input
                           type="file"
@@ -3916,7 +3848,7 @@ export default function SuperAdminDashboard() {
                   <input
                     type="url"
                     placeholder="Ou informe a URL direta da imagem (https://...)"
-                    className="w-full bg-[#14141A] border border-[#24242F] rounded-xl px-3 py-1.5 text-[11px] text-zinc-300 placeholder-zinc-600 focus:outline-none focus:border-blue-500"
+                    className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-1.5 text-[11px] text-zinc-300 placeholder-zinc-600 focus:outline-none focus:border-[#FFC107]"
                     value={editAdminAvatarUrl}
                     onChange={(e) => setEditAdminAvatarUrl(e.target.value)}
                   />
@@ -3929,7 +3861,7 @@ export default function SuperAdminDashboard() {
                   type="text"
                   required
                   placeholder="Nome do administrador"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                   value={editAdminFullName}
                   onChange={(e) => setEditAdminFullName(e.target.value)}
                 />
@@ -3941,7 +3873,7 @@ export default function SuperAdminDashboard() {
                   type="email"
                   required
                   placeholder="admin@fightcore.com.br"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                   value={editAdminEmail}
                   onChange={(e) => setEditAdminEmail(e.target.value)}
                 />
@@ -3952,13 +3884,13 @@ export default function SuperAdminDashboard() {
                 <input
                   type="text"
                   placeholder="000.000.000-00"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107] font-mono"
                   value={editAdminCpf}
                   onChange={(e) => setEditAdminCpf(e.target.value)}
                 />
               </div>
 
-              <div className="pt-2 border-t border-[#24242F] space-y-3">
+              <div className="pt-2 border-t border-[#414141] space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-zinc-300">Alterar Senha (Opcional)</label>
                   <span className="text-[10px] text-zinc-500">Deixe em branco para manter a atual</span>
@@ -3969,7 +3901,7 @@ export default function SuperAdminDashboard() {
                     <input
                       type="password"
                       placeholder="Nova senha"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107] font-mono"
                       value={editAdminPassword}
                       onChange={(e) => setEditAdminPassword(e.target.value)}
                     />
@@ -3978,7 +3910,7 @@ export default function SuperAdminDashboard() {
                     <input
                       type="password"
                       placeholder="Confirmar senha"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107] font-mono"
                       value={editAdminPasswordConfirm}
                       onChange={(e) => setEditAdminPasswordConfirm(e.target.value)}
                     />
@@ -3993,16 +3925,16 @@ export default function SuperAdminDashboard() {
                     setIsEditAdminOpen(false);
                     setAdminToEdit(null);
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-[#2E2E3C] text-xs font-semibold text-zinc-300 hover:bg-slate-800 transition-colors"
+                  className="px-4 py-2.5 rounded-xl border border-[#414141] text-xs font-semibold text-zinc-300 hover:bg-slate-800 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={editAdminLoading}
-                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs font-bold shadow-sm transition-all disabled:opacity-50 flex items-center space-x-2"
+                  className="px-5 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs font-bold shadow-sm transition-all disabled:opacity-50 flex items-center space-x-2"
                 >
-                  {editAdminLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                  {editAdminLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#191919]" />}
                   <span>Salvar Alterações</span>
                 </button>
               </div>
@@ -4016,8 +3948,8 @@ export default function SuperAdminDashboard() {
       {/* ============================================================== */}
       {isTenantAdminsModalOpen && selectedTenantForAdmins && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl relative my-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#24242F]">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl relative my-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-[#414141]">
               <div className="flex items-center space-x-3">
                 <div className="w-12 h-12 rounded-2xl bg-purple-950/60 border border-purple-500/50 flex items-center justify-center text-purple-400 shrink-0">
                   <ShieldCheck className="w-6 h-6" />
@@ -4027,7 +3959,7 @@ export default function SuperAdminDashboard() {
                     Administradores: {selectedTenantForAdmins.trade_name}
                   </h3>
                   <p className="text-xs text-zinc-400">
-                    Gestores e administradores com acesso ao painel do dojô (/{selectedTenantForAdmins.slug}/admin)
+                    Gestores e administradores com acesso ao painel do tatame (/{selectedTenantForAdmins.slug}/admin)
                   </p>
                 </div>
               </div>
@@ -4045,7 +3977,7 @@ export default function SuperAdminDashboard() {
                     setIsTenantAdminsModalOpen(false);
                     setSelectedTenantForAdmins(null);
                   }}
-                  className="p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-[#1E1E26]"
+                  className="p-2 text-zinc-400 hover:text-white rounded-lg hover:bg-[#333333]"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -4065,11 +3997,11 @@ export default function SuperAdminDashboard() {
                 <p className="text-xs">Carregando administradores da academia...</p>
               </div>
             ) : tenantAdminsList.length === 0 ? (
-              <div className="py-12 text-center text-zinc-400 bg-[#0D0D11] rounded-2xl border border-[#24242F]">
+              <div className="py-12 text-center text-zinc-400 bg-[#191919] rounded-2xl border border-[#414141]">
                 <ShieldAlert className="w-8 h-8 text-zinc-500 mx-auto mb-2" />
                 <p className="text-sm font-semibold text-white">Nenhum administrador encontrado</p>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Cadastre o primeiro administrador responsável por este dojô.
+                  Cadastre o primeiro administrador responsável por este tatame.
                 </p>
                 <button
                   onClick={handleOpenNewTenantAdmin}
@@ -4084,7 +4016,7 @@ export default function SuperAdminDashboard() {
                 {tenantAdminsList.map((adm) => (
                   <div
                     key={adm.id}
-                    className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#2E2E3C] transition-all"
+                    className="p-4 rounded-2xl bg-[#191919] border border-[#414141] flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#414141] transition-all"
                   >
                     <div className="flex items-center space-x-3.5">
                       <div className="w-10 h-10 rounded-xl bg-purple-950/80 border border-purple-800 text-purple-300 font-bold text-xs flex items-center justify-center shrink-0">
@@ -4114,7 +4046,7 @@ export default function SuperAdminDashboard() {
                     <div className="flex items-center space-x-2 self-end sm:self-auto">
                       <button
                         onClick={() => handleOpenEditTenantAdmin(adm)}
-                        className="px-3 py-1.5 rounded-lg bg-[#1E1E26] hover:bg-[#252530] text-zinc-200 text-xs font-semibold flex items-center space-x-1.5 transition-colors border border-[#24242F]"
+                        className="px-3 py-1.5 rounded-lg bg-[#333333] hover:bg-[#333333] text-zinc-200 text-xs font-semibold flex items-center space-x-1.5 transition-colors border border-[#414141]"
                         title="Editar dados deste administrador da academia"
                       >
                         <Edit2 className="w-3.5 h-3.5 text-amber-400" />
@@ -4144,7 +4076,7 @@ export default function SuperAdminDashboard() {
       {/* ============================================================== */}
       {isTenantAdminFormOpen && selectedTenantForAdmins && (
         <div className="fixed inset-0 z-55 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl relative">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center space-x-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-950/60 border border-purple-500/50 flex items-center justify-center text-purple-400">
@@ -4182,7 +4114,7 @@ export default function SuperAdminDashboard() {
                   type="text"
                   required
                   placeholder="Ex: Mestre Carlos Silva"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"
                   value={tenantAdminFullName}
                   onChange={(e) => setTenantAdminFullName(e.target.value)}
                 />
@@ -4193,8 +4125,8 @@ export default function SuperAdminDashboard() {
                 <input
                   type="email"
                   required
-                  placeholder="admin@dojo.com.br"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"
+                  placeholder="admin@tatame.com.br"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"
                   value={tenantAdminEmail}
                   onChange={(e) => setTenantAdminEmail(e.target.value)}
                 />
@@ -4206,7 +4138,7 @@ export default function SuperAdminDashboard() {
                   <input
                     type="tel"
                     placeholder="(11) 99999-9999"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"
                     value={tenantAdminPhone}
                     onChange={(e) => setTenantAdminPhone(e.target.value)}
                   />
@@ -4216,7 +4148,7 @@ export default function SuperAdminDashboard() {
                   <input
                     type="text"
                     placeholder="000.000.000-00"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
                     value={tenantAdminCpf}
                     onChange={(e) => setTenantAdminCpf(e.target.value)}
                   />
@@ -4228,14 +4160,14 @@ export default function SuperAdminDashboard() {
                 <select
                   value={tenantAdminStatus}
                   onChange={(e) => setTenantAdminStatus(e.target.value)}
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"
+                  className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500"
                 >
                   <option value="active">Ativo (Acesso Liberado)</option>
                   <option value="inactive">Inativo (Acesso Bloqueado)</option>
                 </select>
               </div>
 
-              <div className="pt-2 border-t border-[#24242F] space-y-3">
+              <div className="pt-2 border-t border-[#414141] space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-zinc-300">
                     {tenantAdminEditing ? "Alterar Senha (Opcional)" : "Senha de Acesso *"}
@@ -4251,7 +4183,7 @@ export default function SuperAdminDashboard() {
                       type="password"
                       required={!tenantAdminEditing}
                       placeholder={tenantAdminEditing ? "Nova senha" : "Senha inicial"}
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
                       value={tenantAdminPassword}
                       onChange={(e) => setTenantAdminPassword(e.target.value)}
                     />
@@ -4261,7 +4193,7 @@ export default function SuperAdminDashboard() {
                       type="password"
                       required={!tenantAdminEditing || !!tenantAdminPassword}
                       placeholder="Confirmar senha"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
                       value={tenantAdminPasswordConfirm}
                       onChange={(e) => setTenantAdminPasswordConfirm(e.target.value)}
                     />
@@ -4276,7 +4208,7 @@ export default function SuperAdminDashboard() {
                     setIsTenantAdminFormOpen(false);
                     setTenantAdminEditing(null);
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-[#2E2E3C] text-xs font-semibold text-zinc-300 hover:bg-slate-800 transition-colors"
+                  className="px-4 py-2.5 rounded-xl border border-[#414141] text-xs font-semibold text-zinc-300 hover:bg-slate-800 transition-colors"
                 >
                   Cancelar
                 </button>
@@ -4316,7 +4248,7 @@ export default function SuperAdminDashboard() {
               <button
                 type="button"
                 onClick={() => setDeletingTenant(null)}
-                className="px-4 py-2.5 rounded-xl border border-[#2E2E3C] text-xs font-semibold text-zinc-300 hover:bg-slate-800"
+                className="px-4 py-2.5 rounded-xl border border-[#414141] text-xs font-semibold text-zinc-300 hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -4324,7 +4256,7 @@ export default function SuperAdminDashboard() {
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={isDeleteLoading}
-                className="px-5 py-2.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] text-white text-xs font-black shadow-lg shadow-red-600/30 disabled:opacity-50 flex items-center space-x-1.5"
+                className="px-5 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] text-white text-xs font-black shadow-lg shadow-red-600/30 disabled:opacity-50 flex items-center space-x-1.5"
               >
                 {isDeleteLoading ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -4343,7 +4275,7 @@ export default function SuperAdminDashboard() {
       {/* ============================================================== */}
       {isPlanModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative my-8">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative my-8">
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center space-x-2.5">
                 <div className="w-10 h-10 rounded-xl bg-red-950/60 border border-red-800/60 flex items-center justify-center text-red-400">
@@ -4389,7 +4321,7 @@ export default function SuperAdminDashboard() {
                       }));
                     }}
                     placeholder="Ex: Pro, Champion, Elite"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FF2E4D]"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC107]"
                   />
                 </div>
 
@@ -4403,7 +4335,7 @@ export default function SuperAdminDashboard() {
                     value={planForm.slug}
                     onChange={(e) => setPlanForm({ ...planForm, slug: e.target.value })}
                     placeholder="Ex: pro, champion, elite"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FF2E4D] font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC107] font-mono"
                   />
                 </div>
               </div>
@@ -4416,8 +4348,8 @@ export default function SuperAdminDashboard() {
                   type="text"
                   value={planForm.description}
                   onChange={(e) => setPlanForm({ ...planForm, description: e.target.value })}
-                  placeholder="Ex: A solução completa para academias e dojos em crescimento."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FF2E4D]"
+                  placeholder="Ex: A solução completa para academias e tatames em crescimento."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC107]"
                 />
               </div>
 
@@ -4434,7 +4366,7 @@ export default function SuperAdminDashboard() {
                     value={planForm.monthlyPrice}
                     onChange={(e) => setPlanForm({ ...planForm, monthlyPrice: e.target.value })}
                     placeholder="279.00"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs focus:outline-none focus:border-[#FF2E4D] font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs focus:outline-none focus:border-[#FFC107] font-mono"
                   />
                 </div>
 
@@ -4449,7 +4381,7 @@ export default function SuperAdminDashboard() {
                     value={planForm.maxStudents}
                     onChange={(e) => setPlanForm({ ...planForm, maxStudents: e.target.value })}
                     placeholder="200"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs focus:outline-none focus:border-[#FF2E4D] font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs focus:outline-none focus:border-[#FFC107] font-mono"
                   />
                 </div>
 
@@ -4464,7 +4396,7 @@ export default function SuperAdminDashboard() {
                     value={planForm.maxTeachers}
                     onChange={(e) => setPlanForm({ ...planForm, maxTeachers: e.target.value })}
                     placeholder="8"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs focus:outline-none focus:border-[#FF2E4D] font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs focus:outline-none focus:border-[#FFC107] font-mono"
                   />
                 </div>
 
@@ -4479,7 +4411,7 @@ export default function SuperAdminDashboard() {
                     value={planForm.maxUnits}
                     onChange={(e) => setPlanForm({ ...planForm, maxUnits: e.target.value })}
                     placeholder="1"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs focus:outline-none focus:border-[#FF2E4D] font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs focus:outline-none focus:border-[#FFC107] font-mono"
                   />
                 </div>
               </div>
@@ -4493,11 +4425,11 @@ export default function SuperAdminDashboard() {
                   value={planForm.featuresText}
                   onChange={(e) => setPlanForm({ ...planForm, featuresText: e.target.value })}
                   placeholder="Alunos e Matrículas&#10;Chamada de Tatame&#10;Controle Financeiro & PIX&#10;Landing Page Personalizada"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#24242F] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FF2E4D] font-mono leading-relaxed"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#1C1C1C] border border-[#414141] text-white text-xs placeholder:text-zinc-600 focus:outline-none focus:border-[#FFC107] font-mono leading-relaxed"
                 />
               </div>
 
-              <div className="p-3.5 rounded-xl bg-[#09090B] border border-[#24242F] flex items-center justify-between">
+              <div className="p-3.5 rounded-xl bg-[#1C1C1C] border border-[#414141] flex items-center justify-between">
                 <div>
                   <span className="text-xs font-bold text-white block">Status do Plano</span>
                   <span className="text-[11px] text-zinc-400">
@@ -4511,7 +4443,7 @@ export default function SuperAdminDashboard() {
                     onChange={(e) => setPlanForm({ ...planForm, isActive: e.target.checked })}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FF2E4D]"></div>
+                  <div className="w-11 h-6 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FFC107]"></div>
                 </label>
               </div>
 
@@ -4519,14 +4451,14 @@ export default function SuperAdminDashboard() {
                 <button
                   type="button"
                   onClick={() => setIsPlanModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl border border-[#24242F] text-xs font-semibold text-zinc-300 hover:bg-zinc-800 transition-colors"
+                  className="px-4 py-2.5 rounded-xl border border-[#414141] text-xs font-semibold text-zinc-300 hover:bg-zinc-800 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingPlan}
-                  className="px-5 py-2.5 rounded-xl bg-[#FF2E4D] hover:bg-[#E02442] active:bg-red-700 text-white text-xs font-bold transition-all disabled:opacity-50 flex items-center space-x-2"
+                  className="px-5 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs font-bold transition-all disabled:opacity-50 flex items-center space-x-2"
                 >
                   {isSavingPlan ? (
                     <>
@@ -4545,6 +4477,7 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

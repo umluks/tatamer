@@ -166,7 +166,7 @@ export async function POST(
     // REGRA 4: ALUNO NÃO ENTRA NO PAINEL DE GESTÃO
     if (isStudent) {
       return NextResponse.json(
-        { error: "Acesso restrito. Alunos possuem acesso exclusivo através do Portal do Aluno." },
+        { error: "Acesso restrito. Alunos possuem acesso exclusivo através do Minha Jornada." },
         { status: 403 }
       );
     }

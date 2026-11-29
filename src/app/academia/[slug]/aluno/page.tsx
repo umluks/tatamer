@@ -52,6 +52,11 @@ import { formatCurrency, maskCpf, maskPhone, getContrastTextColor } from "@/lib/
 import { QRCodeDisplay } from "@/components/ui/QRCodeDisplay";
 import { CBJJService } from "@/core/services/cbjjService";
 import { PushNotificationToggle } from "@/components/pwa/PushNotificationToggle";
+import { AppSidebar } from "@/components/layout/AppSidebar";
+import { AppHeader } from "@/components/layout/AppHeader";
+import { MetricCard } from "@/components/ui/MetricCard";
+import { TouchSignatureModal } from "@/components/tatame/TouchSignatureModal";
+import { GamificationBadgesWidget } from "@/components/tatame/GamificationBadgesWidget";
 
 interface StudentPortalProps {
   params: Promise<{ slug: string }>;
@@ -229,6 +234,13 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
   const [isExternalModalOpen, setIsExternalModalOpen] = useState(false);
   const [checkinReceipt, setCheckinReceipt] = useState<any>(null);
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  const [isTouchSignatureModalOpen, setIsTouchSignatureModalOpen] = useState(false);
+
+  // Estados para Edição / Exclusão de Treino
+  const [editingAttendance, setEditingAttendance] = useState<any>(null);
+  const [isEditAttendanceOpen, setIsEditAttendanceOpen] = useState(false);
+  const [isUpdatingAttendance, setIsUpdatingAttendance] = useState(false);
+  const [isDeletingAttendanceId, setIsDeletingAttendanceId] = useState<string | null>(null);
 
   // Formulário Nova Graduação (Jornada CBJJ / IBJJF)
   const [journeyForm, setJourneyForm] = useState({
@@ -409,6 +421,16 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
     e.preventDefault();
     setIsSavingProfile(true);
     setProfileError("");
+
+    // Menor de idade é obrigado a ter contato de emergência
+    const calculatedAge = profileForm.birthDate ? CBJJService.calculateCBJJAge(profileForm.birthDate) : 20;
+    if (calculatedAge < 18) {
+      if (!profileForm.emergencyContact?.trim() || !profileForm.emergencyPhone?.trim()) {
+        setProfileError("Para atletas menores de 18 anos, é obrigatório preencher o Nome e o Telefone do Contato de Emergência.");
+        setIsSavingProfile(false);
+        return;
+      }
+    }
 
     const targetId = loggedStudent?.id || data?.student?.id;
     try {
@@ -678,6 +700,75 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
     }
   };
 
+  // Funções de Gestão (Edição e Exclusão) de Registro de Treino / Aula Avulsa
+  const handleOpenEditAttendance = (att: any) => {
+    setEditingAttendance({
+      id: att.id,
+      sessionDate: att.session_date,
+      isExternal: !!att.is_external,
+      externalAcademyName: att.external_academy_name || "",
+      externalInstructor: att.external_instructor || "",
+      externalLocation: att.external_location || "",
+      notes: att.teacher_notes || "",
+    });
+    setIsEditAttendanceOpen(true);
+  };
+
+  const handleSaveEditAttendance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingAttendance?.id) return;
+    setIsUpdatingAttendance(true);
+
+    try {
+      const res = await fetch(`/api/tenants/${slug}/attendances/${editingAttendance.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionDate: editingAttendance.sessionDate,
+          notes: editingAttendance.notes,
+          externalAcademyName: editingAttendance.externalAcademyName,
+          externalInstructor: editingAttendance.externalInstructor,
+          externalLocation: editingAttendance.externalLocation,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao atualizar registro de treino.");
+
+      setActionFeedback("Registro de treino atualizado com sucesso!");
+      setIsEditAttendanceOpen(false);
+      setEditingAttendance(null);
+      loadStudentData(loggedStudent?.id);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setIsUpdatingAttendance(false);
+    }
+  };
+
+  const handleDeleteAttendance = async (attId: string) => {
+    if (!confirm("Tem certeza que deseja excluir este registro de treino do tatame? Esta ação não poderá ser desfeita.")) {
+      return;
+    }
+
+    setIsDeletingAttendanceId(attId);
+    try {
+      const res = await fetch(`/api/tenants/${slug}/attendances/${attId}`, {
+        method: "DELETE",
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao excluir treino.");
+
+      setActionFeedback("Registro de treino excluído com sucesso.");
+      loadStudentData(loggedStudent?.id);
+    } catch (err: any) {
+      alert(err.message);
+    } finally {
+      setIsDeletingAttendanceId(null);
+    }
+  };
+
   // Cálculo da Janela de Check-in (24h antes até 3h após o término da aula)
   const getCheckinWindowStatus = (schedules: any[]) => {
     if (!schedules || schedules.length === 0) {
@@ -750,7 +841,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
   const secondaryColor = data?.tenant?.visual_identity?.secondaryColor || "#FFFFFF";
   const textColorOnPrimary = getContrastTextColor(primaryColor);
   const textColorOnSecondary = getContrastTextColor(secondaryColor);
-  const logoUrl = data?.tenant?.visual_identity?.logoUrl || (slug === "lucas-dos-anjos-bjj" ? "/tenants/lucas-dos-anjos-bjj/logo.png" : "");
+  const logoUrl = data?.tenant?.visual_identity?.logoUrl || "";
   const currentGraduation = data?.graduations?.[0];
   const daysOfWeek = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
@@ -828,8 +919,8 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
   // Tela de Login do Aluno caso não esteja logado
   if (!loggedStudent) {
     return (
-      <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md bg-[#14141A] border border-[#24242F] rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+      <div className="min-h-screen bg-[#191919] text-zinc-100 flex flex-col justify-center items-center p-4">
+        <div className="w-full max-w-md bg-[#292929] border border-[#414141] rounded-3xl p-8 shadow-2xl relative overflow-hidden">
           <div
             className="absolute top-0 right-0 w-48 h-48 opacity-10 rounded-full blur-3xl pointer-events-none"
             style={{ backgroundColor: primaryColor }}
@@ -882,7 +973,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     type="text"
                     required
                     placeholder="Ex: Carlos Eduardo Gracie"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                     value={registerForm.fullName}
                     onChange={(e) => setRegisterForm({ ...registerForm, fullName: e.target.value })}
                   />
@@ -894,7 +985,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     <input
                       type="date"
                       required
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                       value={registerForm.birthDate}
                       onChange={(e) => setRegisterForm({ ...registerForm, birthDate: e.target.value })}
                     />
@@ -904,7 +995,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     <input
                       type="tel"
                       placeholder="(11) 99999-9999"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500"
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107]"
                       value={registerForm.phone}
                       onChange={(e) => setRegisterForm({ ...registerForm, phone: e.target.value })}
                     />
@@ -932,7 +1023,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                         type="text"
                         required
                         placeholder="Ex: Maria Aparecida Gracie"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                        className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
                         value={registerForm.guardianName}
                         onChange={(e) => setRegisterForm({ ...registerForm, guardianName: e.target.value })}
                       />
@@ -947,7 +1038,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                           type="tel"
                           required
                           placeholder="(11) 98765-4321"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                          className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
                           value={registerForm.guardianPhone}
                           onChange={(e) => setRegisterForm({ ...registerForm, guardianPhone: e.target.value })}
                         />
@@ -960,7 +1051,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                           type="text"
                           required
                           placeholder="000.000.000-00"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                          className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
                           value={registerForm.guardianCpf}
                           onChange={(e) => setRegisterForm({ ...registerForm, guardianCpf: e.target.value })}
                         />
@@ -973,20 +1064,27 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
 
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1">
-                {isRegistering ? "E-mail ou CPF para Login *" : "E-mail ou CPF do Aluno *"}
+                {isRegistering ? "CPF do Aluno (Login Oficial e Único) *" : "CPF do Aluno (Login Oficial) *"}
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ex: aluno@email.com ou 123.456.789-00"
-                className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500 placeholder-zinc-500"
+                maxLength={14}
+                placeholder="000.000.000-00"
+                className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-3 text-sm font-mono text-white focus:outline-none focus:border-[#FFC107] placeholder-zinc-500"
                 value={isRegistering ? registerForm.identifier : loginIdentifier}
-                onChange={(e) =>
-                  isRegistering
-                    ? setRegisterForm({ ...registerForm, identifier: e.target.value })
-                    : setLoginIdentifier(e.target.value)
-                }
+                onChange={(e) => {
+                  const formatted = maskCpf(e.target.value);
+                  if (isRegistering) {
+                    setRegisterForm({ ...registerForm, identifier: formatted });
+                  } else {
+                    setLoginIdentifier(formatted);
+                  }
+                }}
               />
+              <span className="text-[10px] text-zinc-400 mt-1 block">
+                O acesso à sua jornada no tatame é realizado exclusivamente através do seu CPF.
+              </span>
             </div>
 
             {/* Senha no Cadastro de Novo Aluno */}
@@ -1003,7 +1101,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                         required
                         minLength={6}
                         placeholder="Mínimo 6 caracteres"
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-red-500 placeholder-zinc-500"
+                        className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] placeholder-zinc-500"
                         value={registerForm.password}
                         onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
                       />
@@ -1027,7 +1125,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       required
                       minLength={6}
                       placeholder="Repita a senha"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500 placeholder-zinc-500"
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] placeholder-zinc-500"
                       value={registerForm.confirmPassword}
                       onChange={(e) => setRegisterForm({ ...registerForm, confirmPassword: e.target.value })}
                     />
@@ -1055,7 +1153,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       setForgotSuccess(false);
                       setIsForgotModalOpen(true);
                     }}
-                    className="text-xs text-rose-400 hover:text-rose-300 font-semibold transition-colors cursor-pointer"
+                    className="text-xs text-[#FFC107] hover:text-[#E5A900] font-semibold transition-colors cursor-pointer"
                   >
                     Esqueceu sua senha?
                   </button>
@@ -1065,7 +1163,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     type={showLoginPassword ? "text" : "password"}
                     required
                     placeholder="Digite sua senha cadastrada"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-red-500 placeholder-zinc-500"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] placeholder-zinc-500"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                   />
@@ -1098,7 +1196,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#24242F] flex items-center justify-between text-xs text-zinc-400">
+          <div className="mt-6 pt-4 border-t border-[#414141] flex items-center justify-between text-xs text-zinc-400">
             <button
               type="button"
               onClick={() => {
@@ -1118,7 +1216,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
           {/* Modal Completo de Redefinição de Senha do Aluno */}
           {isForgotModalOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in">
-              <div className="bg-[#14141A] border border-[#24242F] w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+              <div className="bg-[#292929] border border-[#414141] w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
                 <button
                   onClick={() => setIsForgotModalOpen(false)}
                   className="absolute top-4 right-4 text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors cursor-pointer"
@@ -1127,7 +1225,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 </button>
 
                 <div className="flex items-center space-x-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-rose-950/60 border border-rose-500/40 flex items-center justify-center text-rose-400">
+                  <div className="w-10 h-10 rounded-xl bg-[#191919] border border-[#414141] flex items-center justify-center text-[#FFC107]">
                     <KeyRound className="w-5 h-5" />
                   </div>
                   <div>
@@ -1155,7 +1253,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       </div>
                     </div>
 
-                    <div className="p-3 bg-[#0D0D11] border border-[#24242F] rounded-xl text-xs space-y-2">
+                    <div className="p-3 bg-[#1C1C1C] border border-[#414141] rounded-xl text-xs space-y-2">
                       <div className="flex items-center space-x-2 text-zinc-300">
                         <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                         <span className="font-semibold text-white">Segurança FightCore Ativa</span>
@@ -1193,7 +1291,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                           value={forgotIdentifier}
                           onChange={(e) => setForgotIdentifier(e.target.value)}
                           placeholder="aluno@email.com ou 000.000.000-00"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-rose-400"
+                          className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFC107]"
                         />
                       </div>
                     </div>
@@ -1209,7 +1307,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                           required
                           value={forgotBirthDate}
                           onChange={(e) => setForgotBirthDate(e.target.value)}
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-rose-400"
+                          className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFC107]"
                         />
                       </div>
                     </div>
@@ -1227,7 +1325,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                             value={forgotNewPassword}
                             onChange={(e) => setForgotNewPassword(e.target.value)}
                             placeholder="Mín. 6 dígitos"
-                            className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl pl-3.5 pr-8 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-rose-400"
+                            className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl pl-3.5 pr-8 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFC107]"
                           />
                           <button
                             type="button"
@@ -1250,7 +1348,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                           value={forgotConfirmPassword}
                           onChange={(e) => setForgotConfirmPassword(e.target.value)}
                           placeholder="Repita a senha"
-                          className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-rose-400"
+                          className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#FFC107]"
                         />
                       </div>
                     </div>
@@ -1259,7 +1357,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       <button
                         type="button"
                         onClick={() => setIsForgotModalOpen(false)}
-                        className="flex-1 py-2.5 rounded-xl border border-[#24242F] bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 font-semibold text-xs transition-colors cursor-pointer"
+                        className="flex-1 py-2.5 rounded-xl border border-[#414141] bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 font-semibold text-xs transition-colors cursor-pointer"
                       >
                         Cancelar
                       </button>
@@ -1288,7 +1386,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
           {/* Modal de Cadastro Aguardando Aprovação do Administrador */}
           {pendingApprovalData && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in">
-              <div className="bg-[#14141A] border border-amber-500/40 w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl relative">
+              <div className="bg-[#292929] border border-amber-500/40 w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl relative">
                 <div className="w-16 h-16 rounded-2xl bg-amber-950/60 border border-amber-500/40 flex items-center justify-center text-amber-400 mx-auto mb-4 shadow-lg shadow-amber-950/40">
                   <Clock className="w-8 h-8 animate-pulse" />
                 </div>
@@ -1305,7 +1403,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] space-y-2.5 mb-6 text-xs">
+                <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141] space-y-2.5 mb-6 text-xs">
                   <div className="flex items-center space-x-2 text-zinc-200 font-bold">
                     <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span>Próximos Passos no Tatame:</span>
@@ -1333,7 +1431,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
           {/* Modal Bloqueante de Primeiro Acesso: Redefinição Obrigatória de Senha */}
           {isFirstAccessModalOpen && firstAccessStudent && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in">
-              <div className="bg-[#14141A] border-2 border-rose-500/60 w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl relative text-left">
+              <div className="bg-[#292929] border-2 border-rose-500/60 w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl relative text-left">
                 <div className="w-14 h-14 rounded-2xl bg-rose-950/60 border border-rose-500/40 flex items-center justify-center text-rose-400 mx-auto mb-4 shadow-lg shadow-rose-950/40">
                   <KeyRound className="w-7 h-7" />
                 </div>
@@ -1373,7 +1471,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                         placeholder="Mínimo 6 caracteres"
                         value={firstAccessNewPassword}
                         onChange={(e) => setFirstAccessNewPassword(e.target.value)}
-                        className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-rose-400 placeholder-zinc-500"
+                        className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl pl-4 pr-10 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] placeholder-zinc-500"
                         autoFocus
                       />
                       <button
@@ -1398,7 +1496,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       placeholder="Repita sua nova senha"
                       value={firstAccessConfirmPassword}
                       onChange={(e) => setFirstAccessConfirmPassword(e.target.value)}
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-rose-400 placeholder-zinc-500"
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] placeholder-zinc-500"
                     />
                   </div>
 
@@ -1406,7 +1504,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     <p className="text-[11px] text-rose-400 font-medium">As senhas informadas não coincidem.</p>
                   )}
 
-                  <div className="p-3 bg-[#0D0D11] rounded-xl border border-[#24242F] text-[11px] text-zinc-400 space-y-1">
+                  <div className="p-3 bg-[#1C1C1C] rounded-xl border border-[#414141] text-[11px] text-zinc-400 space-y-1">
                     <p className="flex items-center space-x-1.5 text-zinc-300 font-bold">
                       <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                       <span>Proteção do Atleta:</span>
@@ -1436,43 +1534,74 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col">
-      {/* Top Header do Aluno */}
-      <header className="border-b border-[#24242F] bg-[#09090B]/90 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
-          {/* Esquerda: Voltar e Identidade da Academia */}
-          <div className="flex items-center space-x-2 sm:space-x-3 shrink-0">
-            <Link
-              href={`/academia/${slug}`}
-              className="flex items-center space-x-1.5 text-xs font-semibold text-zinc-400 hover:text-white transition-colors p-1.5 rounded-lg hover:bg-zinc-800/60"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Voltar à Academia</span>
-            </Link>
+  const studentSidebarCategories = [
+    {
+      title: "Tatame & Treinos",
+      items: [
+        { id: "dashboard", label: "Visão Geral", icon: <Home className="w-4 h-4 text-[#FFC107]" /> },
+        { id: "checkin", label: "Check-in Tatame", icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" /> },
+        { id: "attendance", label: `Frequência (${data?.attendances?.length || 0})`, icon: <Calendar className="w-4 h-4 text-[#A5A5A5]" /> },
+        { id: "techniques", label: `Técnicas (${techniques.length})`, icon: <BookOpen className="w-4 h-4 text-cyan-400" /> },
+      ],
+    },
+    {
+      title: "Evolução & Saúde",
+      items: [
+        { id: "journey", label: "Minha Jornada", icon: <Award className="w-4 h-4 text-[#FFC107]" /> },
+        { id: "anamnese", label: "Anamnese & Peso", icon: <Scale className="w-4 h-4 text-emerald-400" /> },
+      ],
+    },
+    {
+      title: "Financeiro & Comunicação",
+      items: [
+        { id: "financial", label: "Faturas & PIX", icon: <CreditCard className="w-4 h-4 text-emerald-400" /> },
+        { id: "announcements", label: `Mural de Avisos (${announcements.length})`, icon: <Bell className="w-4 h-4 text-[#FFC107]" /> },
+      ],
+    },
+    {
+      title: "Conta & Atleta",
+      items: [
+        { id: "profile", label: "Meus Dados", icon: <UserCheck className="w-4 h-4 text-[#A5A5A5]" /> },
+      ],
+    },
+  ];
 
-            <div className="flex items-center space-x-2 pl-2 border-l border-[#24242F]">
-              {logoUrl ? (
-                <div
-                  style={{ borderColor: primaryColor }}
-                  className="w-8 h-8 rounded-full p-0.5 border bg-black flex items-center justify-center shrink-0 shadow-sm"
-                >
-                  <img
-                    src={logoUrl}
-                    alt="Logo Academia"
-                    className="w-full h-full rounded-full object-contain"
-                  />
-                </div>
-              ) : (
-                <Flame className="w-4 h-4 text-rose-500 shrink-0" />
-              )}
-              <span className="font-black text-white text-xs hidden md:inline truncate max-w-[120px]">
-                {data?.tenant?.trade_name || "FightCore"}
-              </span>
-            </div>
+  return (
+    <div className="min-h-screen bg-[#1C1C1C] text-[#F5F5F5] flex flex-col lg:flex-row selection:bg-[#FFC107] selection:text-[#191919]">
+      {/* Sidebar Lateral SaaS Fixa */}
+      <AppSidebar
+        activeId={activeTab}
+        categories={studentSidebarCategories}
+        onSelect={(id: string) => setActiveTab(id as any)}
+        academyName={data?.tenant?.trade_name || "Portal do Atleta"}
+        academyLogoUrl={logoUrl}
+        academyInitials={data?.tenant?.trade_name?.substring(0, 2).toUpperCase() || "AL"}
+        primaryColor={primaryColor}
+        user={{
+          name: data?.student?.app_users?.full_name || loggedStudent?.fullName || "Aluno",
+          roleLabel: currentGraduation?.ranks_config?.rank_name || "Atleta Oficial",
+          email: loggedStudent?.email || data?.student?.app_users?.email,
+          avatarUrl: studentPhotoUrl,
+        }}
+        onLogout={handleStudentLogout}
+        backToHref={`/academia/${slug}`}
+        backToLabel="Página Pública"
+      />
+
+      {/* Container de Conteúdo à Direita */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#1C1C1C]">
+        {/* Top Header Discreto */}
+        <header className="h-16 px-4 sm:px-8 border-b border-[#414141] bg-[#191919]/90 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#A5A5A5] truncate">
+              Tatame Digital
+            </span>
+            <span className="text-xs text-[#414141]">&bull;</span>
+            <span className="text-xs sm:text-sm font-black text-white truncate">
+              {studentSidebarCategories.flatMap(c => c.items).find(i => i.id === activeTab)?.label.split(" (")[0] || "Visão Geral"}
+            </span>
           </div>
 
-          {/* Direita: Perfil do Aluno Ativo + Push Toggle + Foto + Logout */}
           <div className="flex items-center space-x-2 sm:space-x-3">
             {(loggedStudent?.userId || data?.student?.user_id) && (
               <div className="hidden sm:block">
@@ -1489,112 +1618,33 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               type="button"
               onClick={handleOpenEditProfile}
               title="Clique para ver ou editar seus dados e foto"
-              className="flex items-center space-x-2 sm:space-x-2.5 p-1 sm:p-1.5 pr-2.5 sm:pr-3 rounded-2xl bg-[#14141A] hover:bg-[#1E1E26] border border-[#24242F] hover:border-zinc-700 transition-all cursor-pointer group shadow-md"
+              className="flex items-center space-x-2 p-1.5 pr-3 rounded-xl bg-[#292929] hover:bg-[#333333] border border-[#414141] transition-all cursor-pointer group shadow-sm"
             >
-              {studentPhotoUrl ? (
-                <div
-                  style={{ borderColor: currentGraduation?.ranks_config?.belt_color || primaryColor }}
-                  className="w-8 h-8 rounded-full overflow-hidden border-2 shadow-sm bg-black shrink-0 relative"
-                >
-                  <img
-                    src={studentPhotoUrl}
-                    alt={data?.student?.app_users?.full_name || "Foto Aluno"}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ) : (
-                <div
-                  style={{
-                    backgroundColor: currentGraduation?.ranks_config?.belt_color || primaryColor,
-                    color: getContrastTextColor(currentGraduation?.ranks_config?.belt_color || primaryColor),
-                  }}
-                  className="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 shadow-sm border border-zinc-700/60"
-                >
-                  {(data?.student?.app_users?.full_name || loggedStudent?.fullName || "AL").substring(0, 2).toUpperCase()}
-                </div>
-              )}
-
-              <div className="text-left">
-                <div className="flex items-center space-x-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                  <p className="text-xs font-black text-white group-hover:text-rose-400 transition-colors truncate max-w-[100px] sm:max-w-[160px]">
-                    {data?.student?.app_users?.full_name || loggedStudent?.fullName || "Aluno"}
-                  </p>
-                </div>
-                <p
-                  style={{ color: secondaryColor }}
-                  className="text-[10px] font-semibold leading-tight opacity-90 truncate max-w-[100px] sm:max-w-[160px]"
-                >
-                  {currentGraduation?.ranks_config?.rank_name || "Atleta Oficial"}
-                </p>
+              <div className="w-7 h-7 rounded-full bg-[#FFC107] text-[#191919] flex items-center justify-center font-black text-xs shrink-0 overflow-hidden">
+                {studentPhotoUrl ? (
+                  <img src={studentPhotoUrl} alt="Foto" className="w-full h-full object-cover" />
+                ) : (
+                  (data?.student?.app_users?.full_name || loggedStudent?.fullName || "AL").substring(0, 2).toUpperCase()
+                )}
               </div>
-            </button>
-
-            {/* Botão Sair */}
-            <button
-              onClick={handleStudentLogout}
-              className="p-2 sm:px-3 sm:py-2 rounded-xl bg-[#14141A] border border-[#24242F] hover:bg-red-950/40 hover:border-red-800/50 text-zinc-400 hover:text-red-300 text-xs flex items-center space-x-1.5 transition-colors cursor-pointer shrink-0"
-              title="Trocar de Aluno / Sair"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline font-semibold">Sair</span>
+              <span className="text-xs font-bold text-white group-hover:text-[#FFC107] transition-colors truncate max-w-[120px] hidden sm:inline">
+                {data?.student?.app_users?.full_name || loggedStudent?.fullName || "Meu Perfil"}
+              </span>
             </button>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-6 sm:py-8 flex-1 w-full space-y-6 pb-28 md:pb-12">
-        {actionFeedback && (
-          <div className="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 text-xs flex items-center justify-between shadow-lg">
-            <span>{actionFeedback}</span>
-            <button onClick={() => setActionFeedback(null)} className="text-zinc-400 hover:text-white font-bold ml-2">
-              ✕
-            </button>
-          </div>
-        )}
+        <main className="max-w-7xl mx-auto px-4 py-6 sm:py-8 flex-1 w-full space-y-6 min-w-0 pb-28 md:pb-12">
+          {actionFeedback && (
+            <div className="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 text-xs flex items-center justify-between shadow-lg">
+              <span>{actionFeedback}</span>
+              <button onClick={() => setActionFeedback(null)} className="text-zinc-400 hover:text-white font-bold ml-2">
+                ✕
+              </button>
+            </div>
+          )}
 
-        {/* Barra de Navegação Desktop & Tablet (Estilo Cápsula Moderna) */}
-        <div className="hidden md:flex items-center justify-between bg-[#121217] p-1.5 rounded-2xl border border-[#24242F] shadow-xl overflow-x-auto no-scrollbar">
-          <div className="flex items-center space-x-1">
-            {[
-              { id: "dashboard", label: "Dashboard", icon: <Home className="w-4 h-4" /> },
-              { id: "checkin", label: "Check-in Tatame", icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" /> },
-              { id: "journey", label: "Minha Jornada", icon: <Award className="w-4 h-4 text-amber-400" /> },
-              { id: "attendance", label: `Frequência (${data?.attendances?.length || 0})`, icon: <Calendar className="w-4 h-4" /> },
-              { id: "financial", label: "Faturas & PIX", icon: <CreditCard className="w-4 h-4 text-emerald-400" /> },
-              { id: "anamnese", label: "Anamnese & Peso", icon: <Scale className="w-4 h-4 text-cyan-400" /> },
-              { id: "techniques", label: `Técnicas (${techniques.length})`, icon: <BookOpen className="w-4 h-4 text-cyan-400" /> },
-              { id: "announcements", label: `Mural (${announcements.length})`, icon: <Bell className="w-4 h-4 text-amber-400" /> },
-              { id: "profile", label: "Meus Dados", icon: <UserCheck className="w-4 h-4 text-rose-400" /> },
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  style={
-                    isActive
-                      ? {
-                          backgroundColor: primaryColor,
-                          color: textColorOnPrimary,
-                        }
-                      : undefined
-                  }
-                  className={`flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? "shadow-md shadow-[#FF2E4D]/20 scale-[1.02]"
-                      : "text-zinc-400 hover:text-white hover:bg-zinc-800/50"
-                  }`}
-                >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Barra de Sub-Navegação Mobile (Pills Rápidas para Seções Complementares) */}
+          {/* Barra de Sub-Navegação Mobile (Pills Rápidas para Seções Complementares) */}
         <div className="md:hidden flex items-center space-x-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-1">
           {[
             { id: "dashboard", label: "Visão Geral", icon: <Home className="w-3.5 h-3.5" /> },
@@ -1622,8 +1672,8 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 }
                 className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer border ${
                   isActive
-                    ? "border-transparent shadow-md shadow-[#FF2E4D]/25"
-                    : "bg-[#14141A] text-zinc-400 hover:text-white border-[#24242F]"
+                    ? "border-transparent shadow-md shadow-[#FFC107]/25"
+                    : "bg-[#292929] text-zinc-400 hover:text-white border-[#414141]"
                 }`}
               >
                 {tab.icon}
@@ -1639,13 +1689,13 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
         {activeTab === "dashboard" && (
           <div className="space-y-6">
             {/* Card Principal: Perfil do Atleta & Graduação Atual */}
-            <div className="p-6 sm:p-8 rounded-3xl bg-[#14141A] border border-[#24242F] relative overflow-hidden shadow-xl">
+            <div className="p-6 sm:p-8 rounded-3xl bg-[#292929] border border-[#414141] relative overflow-hidden shadow-xl">
               <div className="flex flex-col sm:flex-row items-center sm:items-start space-y-4 sm:space-y-0 sm:space-x-6 text-center sm:text-left">
                 <div className="relative group shrink-0">
                   {studentPhotoUrl ? (
                     <div
                       style={{ borderColor: currentGraduation?.ranks_config?.belt_color || primaryColor }}
-                      className="w-20 h-20 rounded-3xl overflow-hidden border-2 shadow-xl bg-[#0D0D11] relative"
+                      className="w-20 h-20 rounded-3xl overflow-hidden border-2 shadow-xl bg-[#1C1C1C] relative"
                     >
                       <img
                         src={studentPhotoUrl}
@@ -1668,7 +1718,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     type="button"
                     onClick={handleOpenEditProfile}
                     title="Alterar Foto de Perfil"
-                    className="absolute -bottom-1 -right-1 p-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-lg border border-[#09090B] cursor-pointer transition-transform group-hover:scale-110"
+                    className="absolute -bottom-1 -right-1 p-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-lg border border-[#191919] cursor-pointer transition-transform group-hover:scale-110"
                   >
                     <Camera className="w-3.5 h-3.5" />
                   </button>
@@ -1710,7 +1760,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                         </span>
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-500 bg-[#14141A] px-3 py-1.5 rounded-xl border border-[#24242F]">
+                      <span className="text-xs text-slate-500 bg-[#292929] px-3 py-1.5 rounded-xl border border-[#414141]">
                         Graduação em avaliação
                       </span>
                     )}
@@ -1720,7 +1770,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       <span>{cbjjCategory.weightCategory} &bull; {studentWeight} kg</span>
                     </span>
 
-                    <span className="text-xs text-zinc-300 bg-[#14141A] px-3 py-1.5 rounded-xl border border-[#24242F]">
+                    <span className="text-xs text-zinc-300 bg-[#292929] px-3 py-1.5 rounded-xl border border-[#414141]">
                       <strong>{studentAge}</strong> anos ({cbjjCategory.division})
                     </span>
 
@@ -1731,23 +1781,14 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       </span>
                     )}
 
-                    <span className="text-xs text-zinc-300 bg-[#14141A] px-3 py-1.5 rounded-xl border border-[#24242F] flex items-center space-x-1">
+                    <span className="text-xs text-zinc-300 bg-[#292929] px-3 py-1.5 rounded-xl border border-[#414141] flex items-center space-x-1">
                       <Flame className="w-3.5 h-3.5 text-rose-500" />
                       <span><strong>{data?.attendances?.length || 0}</strong> treinos</span>
                     </span>
 
                     <button
-                      onClick={() => setIsJourneyModalOpen(true)}
-                      style={{ borderColor: `${primaryColor}60`, color: primaryColor }}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-[#14141A]/60 hover:bg-[#1E1E26] transition-all flex items-center space-x-1 cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Atualizar Faixa</span>
-                    </button>
-
-                    <button
                       onClick={handleOpenEditProfile}
-                      className="px-3.5 py-1.5 rounded-xl text-xs font-bold border border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 transition-all flex items-center space-x-1.5 cursor-pointer shadow-md"
+                      className="px-4 py-1.5 rounded-xl text-xs font-bold border border-rose-500/50 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 transition-all flex items-center space-x-1.5 cursor-pointer shadow-md hover:scale-105"
                     >
                       <Edit2 className="w-3.5 h-3.5 text-rose-400" />
                       <span>Editar Meus Dados</span>
@@ -1765,7 +1806,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               return (
                 <div
                   style={{ borderColor: `${primaryColor}80` }}
-                  className="p-6 rounded-3xl bg-[#14141A] border-2 shadow-2xl relative overflow-hidden"
+                  className="p-6 rounded-3xl bg-[#292929] border-2 shadow-2xl relative overflow-hidden"
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-1">
@@ -1830,19 +1871,19 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               {/* Card 1: Frequência & Assiduidade */}
               <div
                 onClick={() => setActiveTab("attendance")}
-                className="p-5 rounded-2xl bg-[#14141A] border border-[#24242F] hover:border-zinc-700 transition-all cursor-pointer group shadow-lg flex flex-col justify-between"
+                className="p-5 rounded-2xl bg-[#292929] border border-[#414141] hover:border-zinc-700 transition-all cursor-pointer group shadow-lg flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Presenças</span>
-                    <div className="w-8 h-8 rounded-xl bg-blue-950/60 border border-blue-800/50 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <div className="w-8 h-8 rounded-xl bg-[#333333] border border-[#414141] text-[#FFC107] flex items-center justify-center group-hover:scale-110 transition-transform">
                       <Calendar className="w-4 h-4" />
                     </div>
                   </div>
                   <h4 className="text-2xl font-black text-white">{data?.attendances?.length || 0}</h4>
                   <p className="text-[11px] text-zinc-400 mt-1">Treinos confirmados no tatame</p>
                 </div>
-                <div className="pt-4 border-t border-[#24242F]/60 flex items-center justify-between text-xs font-semibold text-cyan-400 group-hover:translate-x-1 transition-transform">
+                <div className="pt-4 border-t border-[#414141]/60 flex items-center justify-between text-xs font-semibold text-[#FFC107] group-hover:translate-x-1 transition-transform">
                   <span>Ver Frequência</span>
                   <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
                 </div>
@@ -1856,7 +1897,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 return (
                   <div
                     onClick={() => setActiveTab("financial")}
-                    className="p-5 rounded-2xl bg-[#14141A] border border-[#24242F] hover:border-zinc-700 transition-all cursor-pointer group shadow-lg flex flex-col justify-between"
+                    className="p-5 rounded-2xl bg-[#292929] border border-[#414141] hover:border-zinc-700 transition-all cursor-pointer group shadow-lg flex flex-col justify-between"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-3">
@@ -1876,7 +1917,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                         {pendingInvoices.length > 0 ? `${pendingInvoices.length} fatura(s) pendente(s)` : "Mensalidade regularizada"}
                       </p>
                     </div>
-                    <div className="pt-4 border-t border-[#24242F]/60 flex items-center justify-between text-xs font-semibold text-emerald-400 group-hover:translate-x-1 transition-transform">
+                    <div className="pt-4 border-t border-[#414141]/60 flex items-center justify-between text-xs font-semibold text-emerald-400 group-hover:translate-x-1 transition-transform">
                       <span>{pendingInvoices.length > 0 ? "Pagar com PIX" : "Ver Faturas"}</span>
                       <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
                     </div>
@@ -1887,7 +1928,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               {/* Card 3: Minha Graduação */}
               <div
                 onClick={() => setActiveTab("journey")}
-                className="p-5 rounded-2xl bg-[#14141A] border border-[#24242F] hover:border-zinc-700 transition-all cursor-pointer group shadow-lg flex flex-col justify-between"
+                className="p-5 rounded-2xl bg-[#292929] border border-[#414141] hover:border-zinc-700 transition-all cursor-pointer group shadow-lg flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
@@ -1903,7 +1944,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     {currentGraduation?.stripes ? `${currentGraduation.stripes}º Grau registrado` : "Evolução regulamentar"}
                   </p>
                 </div>
-                <div className="pt-4 border-t border-[#24242F]/60 flex items-center justify-between text-xs font-semibold text-amber-400 group-hover:translate-x-1 transition-transform">
+                <div className="pt-4 border-t border-[#414141]/60 flex items-center justify-between text-xs font-semibold text-amber-400 group-hover:translate-x-1 transition-transform">
                   <span>Minha Jornada</span>
                   <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
                 </div>
@@ -1912,7 +1953,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               {/* Card 4: Anamnese & Peso */}
               <div
                 onClick={() => setActiveTab("anamnese")}
-                className="p-5 rounded-2xl bg-[#14141A] border border-[#24242F] hover:border-zinc-700 transition-all cursor-pointer group shadow-lg flex flex-col justify-between"
+                className="p-5 rounded-2xl bg-[#292929] border border-[#414141] hover:border-zinc-700 transition-all cursor-pointer group shadow-lg flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between mb-3">
@@ -1924,7 +1965,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   <h4 className="text-xl font-black text-white">{studentWeight} kg</h4>
                   <p className="text-[11px] text-zinc-400 mt-1 truncate">{cbjjCategory.weightCategory}</p>
                 </div>
-                <div className="pt-4 border-t border-[#24242F]/60 flex items-center justify-between text-xs font-semibold text-rose-400 group-hover:translate-x-1 transition-transform">
+                <div className="pt-4 border-t border-[#414141]/60 flex items-center justify-between text-xs font-semibold text-rose-400 group-hover:translate-x-1 transition-transform">
                   <span>Anamnese & Peso</span>
                   <ArrowLeft className="w-3.5 h-3.5 rotate-180" />
                 </div>
@@ -1932,7 +1973,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
             </div>
 
             {/* SEÇÃO: GRADE DE TURMAS DISPONÍVEIS HOJE (CHECK-IN RÁPIDO) */}
-            <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-4 shadow-xl">
+            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4 shadow-xl">
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2 text-emerald-400">
                   <Clock className="w-5 h-5" />
@@ -1962,11 +2003,11 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     return (
                       <div
                         key={cls.id}
-                        className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] flex flex-col justify-between gap-3 hover:border-[#2E2E3C] transition-all"
+                        className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141] flex flex-col justify-between gap-3 hover:border-[#2E2E3C] transition-all"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-950 text-cyan-400 border border-blue-900">
+                            <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#191919] text-[#FFC107] border border-[#414141]">
                               {cls.age_group} &bull; {cls.skill_level}
                             </span>
                             {alreadyCheckedIn ? (
@@ -1984,7 +2025,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                             {(cls.class_schedules || []).slice(0, 2).map((sch: any, sIdx: number) => (
                               <span
                                 key={sIdx}
-                                className="text-[10px] text-zinc-400 bg-[#14141A] px-2 py-0.5 rounded border border-[#24242F]"
+                                className="text-[10px] text-zinc-400 bg-[#292929] px-2 py-0.5 rounded border border-[#414141]"
                               >
                                 {daysOfWeek[sch.day_of_week]}: {sch.start_time.substring(0, 5)} - {sch.end_time.substring(0, 5)}
                               </span>
@@ -2030,7 +2071,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
             {/* SEÇÃO: MURAL DE COMUNICADOS & TÉCNICAS RECENTES */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {/* Mural de Avisos da Academia */}
-              <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-3 shadow-xl flex flex-col justify-between">
+              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-3 shadow-xl flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2 text-amber-400">
@@ -2050,7 +2091,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   ) : (
                     <div className="space-y-3">
                       {announcements.slice(0, 2).map((item) => (
-                        <div key={item.id} className="p-3.5 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                        <div key={item.id} className="p-3.5 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                           <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-800">
                             {item.category || "Geral"}
                           </span>
@@ -2064,7 +2105,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               </div>
 
               {/* Técnicas de Estudo Cadastradas */}
-              <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-3 shadow-xl flex flex-col justify-between">
+              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-3 shadow-xl flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2 text-cyan-400">
@@ -2084,9 +2125,9 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   ) : (
                     <div className="space-y-3">
                       {techniques.slice(0, 2).map((tech) => (
-                        <div key={tech.id} className="p-3.5 rounded-2xl bg-[#0D0D11] border border-[#24242F] flex items-center justify-between gap-3">
+                        <div key={tech.id} className="p-3.5 rounded-2xl bg-[#1C1C1C] border border-[#414141] flex items-center justify-between gap-3">
                           <div>
-                            <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-blue-950 text-cyan-400 border border-blue-900">
+                            <span className="text-[9px] font-bold uppercase px-2 py-0.5 rounded bg-[#191919] text-[#FFC107] border border-[#414141]">
                               {tech.difficulty || "Fundamental"}
                             </span>
                             <h4 className="text-xs font-bold text-white mt-1.5">{tech.title}</h4>
@@ -2094,7 +2135,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                           </div>
                           <button
                             onClick={() => setActiveTab("techniques")}
-                            className="px-3 py-1.5 rounded-xl text-[10px] font-bold bg-[#14141A] text-zinc-300 border border-[#2E2E3C] hover:text-white transition-all shrink-0 cursor-pointer"
+                            className="px-3 py-1.5 rounded-xl text-[10px] font-bold bg-[#292929] text-zinc-300 border border-[#2E2E3C] hover:text-white transition-all shrink-0 cursor-pointer"
                           >
                             Estudar
                           </button>
@@ -2121,7 +2162,14 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
         {/* ABA 1: MINHA JORNADA CBJJ / IBJJF */}
         {activeTab === "journey" && (
           <div className="space-y-6">
-            <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-6">
+            {/* Conquistas & Foco de Tatame Automáticos do Sistema */}
+            <GamificationBadgesWidget
+              slug={slug}
+              studentId={loggedStudent?.id || data?.student?.id}
+              academyName={data?.tenant?.trade_name || "Tatame Oficial"}
+            />
+
+            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="font-bold text-white text-base">Evolução Técnica & Graduações Oficiais</h3>
@@ -2142,7 +2190,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               </div>
 
               {beltHistory.length === 0 ? (
-                <div className="p-8 text-center text-slate-500 bg-[#0D0D11] rounded-2xl border border-[#24242F]">
+                <div className="p-8 text-center text-slate-500 bg-[#1C1C1C] rounded-2xl border border-[#414141]">
                   <Award className="w-8 h-8 text-slate-600 mx-auto mb-2" />
                   <p className="text-xs">Nenhuma graduação registrada ainda.</p>
                   <button
@@ -2160,14 +2208,14 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                         style={{ backgroundColor: g.ranks_config?.belt_color || "#FFF" }}
                         className="absolute -left-[31px] top-1.5 w-4 h-4 rounded-full border-2 border-slate-900 shadow-md"
                       />
-                      <div className="p-5 rounded-2xl bg-[#0D0D11] border border-[#24242F] space-y-3">
+                      <div className="p-5 rounded-2xl bg-[#1C1C1C] border border-[#414141] space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               <h4 className="font-bold text-sm text-white flex items-center space-x-2">
                                 <span>{g.ranks_config?.rank_name}</span>
                                 {g.stripes > 0 && (
-                                  <span className="text-[10px] bg-[#14141A] text-zinc-300 px-2 py-0.5 rounded-full border border-[#2E2E3C]">
+                                  <span className="text-[10px] bg-[#292929] text-zinc-300 px-2 py-0.5 rounded-full border border-[#2E2E3C]">
                                     {g.stripes}º Grau
                                   </span>
                                 )}
@@ -2177,7 +2225,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                                   Faixa Atual
                                 </span>
                               ) : (
-                                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#14141A] text-zinc-400 border border-[#24242F]">
+                                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[#292929] text-zinc-400 border border-[#414141]">
                                   Faixa Anterior
                                 </span>
                               )}
@@ -2231,25 +2279,25 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
 
             {/* Guia Oficial CBJJ - Exclusivo para Jiu-Jitsu */}
             {isJiuJitsuModality && (
-              <div className="p-6 rounded-3xl bg-[#14141A]/60 border border-[#24242F] space-y-3 text-xs text-zinc-300">
+              <div className="p-6 rounded-3xl bg-[#292929]/60 border border-[#414141] space-y-3 text-xs text-zinc-300">
                 <div className="flex items-center space-x-2 text-amber-400 font-bold">
                   <Compass className="w-4 h-4" />
                   <span>Requisitos de Carência Oficial CBJJ / IBJJF</span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2">
-                  <div className="p-3 bg-[#0D0D11] rounded-xl border border-[#24242F]">
+                  <div className="p-3 bg-[#1C1C1C] rounded-xl border border-[#414141]">
                     <p className="font-bold text-white">Faixa Azul</p>
                     <p className="text-[11px] text-zinc-400 mt-1">Idade mín: 16 anos &bull; Carência: 2 anos</p>
                   </div>
-                  <div className="p-3 bg-[#0D0D11] rounded-xl border border-[#24242F]">
+                  <div className="p-3 bg-[#1C1C1C] rounded-xl border border-[#414141]">
                     <p className="font-bold text-white">Faixa Roxa</p>
                     <p className="text-[11px] text-zinc-400 mt-1">Idade mín: 17 anos &bull; Carência: 1 ano e meio</p>
                   </div>
-                  <div className="p-3 bg-[#0D0D11] rounded-xl border border-[#24242F]">
+                  <div className="p-3 bg-[#1C1C1C] rounded-xl border border-[#414141]">
                     <p className="font-bold text-white">Faixa Marrom</p>
                     <p className="text-[11px] text-zinc-400 mt-1">Idade mín: 18 anos &bull; Carência: 1 ano</p>
                   </div>
-                  <div className="p-3 bg-[#0D0D11] rounded-xl border border-[#24242F]">
+                  <div className="p-3 bg-[#1C1C1C] rounded-xl border border-[#414141]">
                     <p className="font-bold text-white">Faixa Preta</p>
                     <p className="text-[11px] text-zinc-400 mt-1">Idade mín: 19 anos &bull; Graus: 3 anos p/ grau</p>
                   </div>
@@ -2263,7 +2311,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
         {activeTab === "anamnese" && (
           <div className="space-y-6">
             {/* Header da Aba */}
-            <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <div className="flex items-center space-x-2 text-rose-400">
                   <Scale className="w-5 h-5" />
@@ -2293,7 +2341,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
             {/* Painel de Biometria & Categoria Oficial CBJJ */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Card 1: Peso Atual & Edição */}
-              <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] flex flex-col justify-between">
+              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">Peso do Atleta (com Kimono)</span>
@@ -2316,7 +2364,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                             max="200"
                             value={weightInputValue}
                             onChange={(e) => setWeightInputValue(e.target.value)}
-                            className="w-full bg-[#0D0D11] border border-rose-500 rounded-xl px-4 py-2.5 text-lg font-black text-white focus:outline-none"
+                            className="w-full bg-[#1C1C1C] border border-rose-500 rounded-xl px-4 py-2.5 text-lg font-black text-white focus:outline-none"
                             autoFocus
                           />
                           <span className="absolute right-4 top-3 text-xs text-zinc-400 font-bold">KG</span>
@@ -2361,7 +2409,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   )}
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-[#24242F]/80 text-[11px] text-zinc-400">
+                <div className="pt-4 mt-4 border-t border-[#414141]/80 text-[11px] text-zinc-400">
                   {isJiuJitsuModality
                     ? "Regra CBJJ: A pesagem oficial ocorre com Kimono completo e faixa devidamente amarrada."
                     : "Pesagem de referência do atleta para acompanhamento e graduação no tatame."}
@@ -2369,7 +2417,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               </div>
 
               {/* Card 2: Categoria Oficial CBJJ / IBJJF */}
-              <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] md:col-span-2 flex flex-col justify-between">
+              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] md:col-span-2 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center space-x-2">
@@ -2384,7 +2432,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                    <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                       <span className="text-[10px] uppercase font-bold text-slate-500">Categoria de Peso</span>
                       <h4 className="text-xl font-black text-emerald-400 mt-0.5">{cbjjCategory.weightCategory}</h4>
                       <p className="text-xs text-zinc-400 mt-1">
@@ -2392,7 +2440,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       </p>
                     </div>
 
-                    <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                    <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                       <span className="text-[10px] uppercase font-bold text-slate-500">Divisão de Idade</span>
                       <h4 className="text-xl font-black text-white mt-0.5">{cbjjCategory.division}</h4>
                       <p className="text-xs text-zinc-400 mt-1">
@@ -2401,7 +2449,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     </div>
                   </div>
 
-                  <div className="mt-4 p-3.5 rounded-2xl bg-[#0D0D11]/60 border border-[#24242F] flex items-center justify-between">
+                  <div className="mt-4 p-3.5 rounded-2xl bg-[#1C1C1C]/60 border border-[#414141] flex items-center justify-between">
                     <div className="flex items-center space-x-2">
                       <Activity className="w-4 h-4 text-emerald-400 shrink-0" />
                       <span className="text-xs text-zinc-300">
@@ -2419,7 +2467,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   </div>
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-[#24242F]/80 text-[11px] text-zinc-400">
+                <div className="pt-4 mt-4 border-t border-[#414141]/80 text-[11px] text-zinc-400">
                   {isJiuJitsuModality
                     ? "Cálculo realizado de acordo com o Livro de Regras da CBJJ / IBJJF por ano de nascimento do atleta."
                     : "Enquadramento etário por ano civil de nascimento do praticante."}
@@ -2429,7 +2477,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
 
             {/* Card de Responsável Legal (Para Menores de 18 Anos / Kids) */}
             {isMinorAthlete && (
-              <div className="p-6 rounded-3xl bg-[#14141A] border-2 border-amber-500/30">
+              <div className="p-6 rounded-3xl bg-[#292929] border-2 border-amber-500/30">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center space-x-2 text-amber-400">
                     <Baby className="w-5 h-5" />
@@ -2445,7 +2493,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="p-3.5 bg-[#0D0D11] rounded-2xl border border-[#24242F]">
+                  <div className="p-3.5 bg-[#1C1C1C] rounded-2xl border border-[#414141]">
                     <span className="text-[10px] font-bold uppercase text-slate-500">Nome do Responsável</span>
                     <p className="text-sm font-bold text-white mt-1">
                       {data?.student?.guardian_name || loggedStudent?.guardianName || "Maria Aparecida Gracie"}
@@ -2455,7 +2503,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     </span>
                   </div>
 
-                  <div className="p-3.5 bg-[#0D0D11] rounded-2xl border border-[#24242F]">
+                  <div className="p-3.5 bg-[#1C1C1C] rounded-2xl border border-[#414141]">
                     <span className="text-[10px] font-bold uppercase text-slate-500">Telefone de Emergência</span>
                     <p className="text-sm font-bold text-white mt-1">
                       {data?.student?.guardian_phone || loggedStudent?.guardianPhone || "(11) 98765-4321"}
@@ -2463,7 +2511,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     <span className="text-[10px] text-emerald-400 font-semibold">Contato Direto WhatsApp</span>
                   </div>
 
-                  <div className="p-3.5 bg-[#0D0D11] rounded-2xl border border-[#24242F]">
+                  <div className="p-3.5 bg-[#1C1C1C] rounded-2xl border border-[#414141]">
                     <span className="text-[10px] font-bold uppercase text-slate-500">Documento / CPF</span>
                     <p className="text-sm font-bold text-white mt-1">
                       {data?.student?.guardian_cpf || loggedStudent?.guardianCpf || "987.654.321-00"}
@@ -2475,7 +2523,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
             )}
 
             {/* Ficha Médica e Restrições Físicas */}
-            <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-4">
+            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4">
               <div className="flex items-center space-x-2 text-rose-400">
                 <HeartPulse className="w-5 h-5" />
                 <h4 className="font-bold text-white text-base">Ficha Médica & Restrições Físicas</h4>
@@ -2487,7 +2535,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   <select
                     value={bloodType}
                     onChange={(e) => setBloodType(e.target.value)}
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-rose-500 font-bold"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107] font-bold"
                   >
                     <option value="O+">O Positivo (O+)</option>
                     <option value="O-">O Negativo (O-)</option>
@@ -2509,7 +2557,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     value={medicalConditions}
                     onChange={(e) => setMedicalConditions(e.target.value)}
                     placeholder="Ex: Cirurgia de menisco no joelho direito em 2023. Asma leve controlada."
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-rose-500"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                   />
                 </div>
               </div>
@@ -2527,12 +2575,33 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 </button>
               </div>
             </div>
+
+            {/* Termo de Responsabilidade & Anamnese Touch */}
+            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xl">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2 text-rose-400 font-bold text-sm">
+                  <FileText className="w-4 h-4" />
+                  <span className="text-white">Termo de Responsabilidade & Anamnese Touch</span>
+                </div>
+                <p className="text-xs text-zinc-400">
+                  Assine digitalmente na tela do seu dispositivo o termo oficial de ciência de riscos e responsabilidade desportiva no tatame.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsTouchSignatureModalOpen(true)}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-600/25 flex items-center space-x-2 cursor-pointer transition-all shrink-0 hover:scale-105"
+              >
+                <Edit2 className="w-4 h-4" />
+                <span>Assinar Termo Touch</span>
+              </button>
+            </div>
           </div>
         )}
 
         {/* ABA: CHECK-IN TATAME (Realizado pelo Próprio Aluno) */}
         {activeTab === "checkin" && (
-          <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-6">
+          <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-6">
             <div>
               <div className="flex items-center space-x-2 text-emerald-400">
                 <CheckCircle2 className="w-5 h-5" />
@@ -2557,11 +2626,11 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   return (
                     <div
                       key={cls.id}
-                      className="p-5 rounded-2xl bg-[#0D0D11] border border-[#24242F] flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#2E2E3C] transition-all"
+                      className="p-5 rounded-2xl bg-[#1C1C1C] border border-[#414141] flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#2E2E3C] transition-all"
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-950 text-cyan-400 border border-blue-900">
+                          <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#191919] text-[#FFC107] border border-[#414141]">
                             {cls.age_group} &bull; {cls.skill_level}
                           </span>
                           {alreadyCheckedIn ? (
@@ -2581,7 +2650,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                           {(cls.class_schedules || []).map((sch: any, sIdx: number) => (
                             <span
                               key={sIdx}
-                              className="text-[11px] font-medium text-zinc-300 bg-[#14141A] px-2.5 py-1 rounded-lg border border-[#24242F] flex items-center space-x-1"
+                              className="text-[11px] font-medium text-zinc-300 bg-[#292929] px-2.5 py-1 rounded-lg border border-[#414141] flex items-center space-x-1"
                             >
                               <Calendar className="w-3 h-3 text-zinc-400" />
                               <span>{daysOfWeek[sch.day_of_week]}: {sch.start_time.substring(0, 5)} às {sch.end_time.substring(0, 5)}</span>
@@ -2637,13 +2706,13 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
         {/* ABA: MEUS DADOS CADASTRAIS (PERFIL DO ALUNO) */}
         {activeTab === "profile" && (
           <div className="space-y-6">
-            <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#24242F] pb-6">
+            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#414141] pb-6">
                 <div className="flex items-center space-x-3">
                   {studentPhotoUrl ? (
                     <div
                       style={{ borderColor: currentGraduation?.ranks_config?.belt_color || primaryColor }}
-                      className="w-14 h-14 rounded-2xl overflow-hidden border-2 shadow-lg bg-[#0D0D11] shrink-0"
+                      className="w-14 h-14 rounded-2xl overflow-hidden border-2 shadow-lg bg-[#1C1C1C] shrink-0"
                     >
                       <img
                         src={studentPhotoUrl}
@@ -2682,49 +2751,49 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">Nome Completo</span>
                     <strong className="text-sm text-white font-bold block truncate">
                       {data?.student?.app_users?.full_name || loggedStudent?.fullName || "Não informado"}
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">E-mail Cadastrado</span>
                     <strong className="text-sm text-white font-bold block truncate">
                       {data?.student?.app_users?.email || loggedStudent?.email || "Não informado"}
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">Telefone / WhatsApp</span>
                     <strong className="text-sm text-white font-bold block">
                       {maskPhone(data?.student?.app_users?.phone || loggedStudent?.phone || "") || "Não informado"}
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">Data de Nascimento</span>
                     <strong className="text-sm text-white font-bold block">
                       {studentBirthDate ? new Date(`${studentBirthDate}T12:00:00Z`).toLocaleDateString("pt-BR") : "Não informada"}
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">Idade Oficial & Divisão CBJJ</span>
                     <strong className="text-sm text-cyan-300 font-bold block">
                       {studentAge} anos ({cbjjCategory.division})
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">CPF do Aluno</span>
                     <strong className="text-sm text-white font-mono block">
                       {maskCpf(data?.student?.app_users?.cpf || loggedStudent?.cpf || "") || "Não informado"}
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">Gênero / Sexo</span>
                     <strong className="text-sm text-white font-bold block capitalize">
                       {data?.student?.gender === "female"
@@ -2735,7 +2804,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     </strong>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">Status da Matrícula</span>
                     <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
                       <Check className="w-3 h-3" />
@@ -2746,14 +2815,14 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               </div>
 
               {/* Contatos de Emergência & Saúde */}
-              <div className="pt-4 border-t border-[#24242F]">
+              <div className="pt-4 border-t border-[#414141]">
                 <h4 className="text-xs font-black uppercase tracking-wider text-zinc-400 mb-3 flex items-center space-x-2">
                   <ShieldAlert className="w-4 h-4 text-amber-400" />
                   <span>Segurança, Emergência & Ficha Médica</span>
                 </h4>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">Contato de Emergência</span>
                     <strong className="text-sm text-white font-bold block">
                       {data?.student?.emergency_contact || "Não informado"}
@@ -2763,7 +2832,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     </span>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <span className="text-[11px] text-zinc-500 block mb-1">Observações Médicas / Restrições</span>
                     <p className="text-xs text-zinc-300 leading-relaxed">
                       {data?.student?.medical_notes || "Nenhuma restrição médica cadastrada."}
@@ -2771,25 +2840,13 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   </div>
                 </div>
               </div>
-
-              <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-400">
-                <span>Deseja retificar ou completar qualquer informação cadastral?</span>
-                <button
-                  type="button"
-                  onClick={handleOpenEditProfile}
-                  className="px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold flex items-center space-x-1.5 transition-colors"
-                >
-                  <Edit2 className="w-3.5 h-3.5" />
-                  <span>Abrir Editor de Cadastro</span>
-                </button>
-              </div>
             </div>
           </div>
         )}
 
         {/* ABA 3: HISTÓRICO DE FREQUÊNCIA & AULAS AVULSAS EXTERNAS */}
         {activeTab === "attendance" && (
-          <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-6">
+          <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="font-bold text-white text-base">Histórico de Presenças & Aulas no Tatame</h3>
@@ -2814,7 +2871,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 {data.attendances.map((att: any) => (
                   <div
                     key={att.id}
-                    className="p-3.5 rounded-xl bg-[#0D0D11] border border-[#24242F] flex items-center justify-between"
+                    className="p-3.5 rounded-xl bg-[#1C1C1C] border border-[#414141] flex items-center justify-between"
                   >
                     <div className="flex items-center space-x-3">
                       <CheckCircle2
@@ -2840,9 +2897,28 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs text-zinc-300 font-medium">
-                      {new Date(att.session_date).toLocaleDateString("pt-BR")}
-                    </span>
+                    <div className="flex items-center space-x-2 shrink-0">
+                      <span className="text-xs text-zinc-300 font-medium mr-1">
+                        {new Date(att.session_date).toLocaleDateString("pt-BR")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditAttendance(att)}
+                        title="Editar registro de treino"
+                        className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAttendance(att.id)}
+                        disabled={isDeletingAttendanceId === att.id}
+                        title="Excluir treino"
+                        className="p-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900 border border-rose-800/60 text-rose-300 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -2852,47 +2928,56 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
 
         {/* ABA 4: FATURAS & PIX */}
         {activeTab === "financial" && (
-          <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-4">
-            <h3 className="font-bold text-white text-base">Minhas Faturas & Mensalidades</h3>
+          <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4">
+            <div>
+              <h3 className="font-bold text-white text-base">Minhas Faturas & Histórico de Mensalidades</h3>
+              <p className="text-xs text-zinc-400 mt-0.5">
+                Consulte suas mensalidades, histórico financeiro e o QR Code oficial da chave PIX cadastrada pela academia.
+              </p>
+            </div>
 
             {(data?.invoices || []).length === 0 ? (
-              <p className="text-xs text-slate-500 py-6 text-center">Nenhuma fatura pendente para você.</p>
+              <p className="text-xs text-slate-500 py-6 text-center">Nenhuma mensalidade registrada para você.</p>
             ) : (
               <div className="space-y-3">
                 {data.invoices.map((inv: any) => (
                   <div
                     key={inv.id}
-                    className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div>
                       <div className="flex items-center space-x-2">
                         <span className="font-bold text-sm text-white">{formatCurrency(Number(inv.amount))}</span>
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
                             inv.status === "paid"
                               ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                              : inv.status === "overdue"
+                              ? "bg-rose-950 text-rose-400 border border-rose-800"
                               : "bg-amber-950 text-amber-400 border border-amber-800"
                           }`}
                         >
-                          {inv.status === "paid" ? "Pago" : "Pendente"}
+                          {inv.status === "paid" ? "Pago / Quitado" : inv.status === "overdue" ? "Vencida" : "Pendente"}
                         </span>
                       </div>
                       <p className="text-xs text-zinc-400 mt-1">
                         Vencimento: {new Date(inv.due_date).toLocaleDateString("pt-BR")}{" "}
-                        {inv.notes && `&bull; ${inv.notes}`}
+                        {inv.paid_at && `• Quitado em ${new Date(inv.paid_at).toLocaleDateString("pt-BR")}`}
+                        {inv.notes && ` • ${inv.notes}`}
                       </p>
                     </div>
 
-                    {inv.status !== "paid" && (
-                      <button
-                        onClick={() => handleOpenPixModal(inv.id)}
-                        style={{ backgroundColor: primaryColor, color: textColorOnPrimary }}
-                        className="px-4 py-2 rounded-xl text-xs font-bold shadow-lg flex items-center space-x-1.5 hover:scale-105 transition-all self-end sm:self-center"
-                      >
-                        <QrCode className="w-3.5 h-3.5" />
-                        <span>Pagar via PIX</span>
-                      </button>
-                    )}
+                    <button
+                      onClick={() => handleOpenPixModal(inv.id)}
+                      style={{
+                        backgroundColor: inv.status === "paid" ? "#1F1F27" : primaryColor,
+                        color: inv.status === "paid" ? "#A5A5A5" : textColorOnPrimary,
+                      }}
+                      className="px-4 py-2 rounded-xl text-xs font-bold shadow-lg flex items-center space-x-1.5 hover:scale-105 transition-all self-end sm:self-center border border-[#414141] cursor-pointer"
+                    >
+                      <QrCode className="w-3.5 h-3.5" />
+                      <span>{inv.status === "paid" ? "Ver QR Code PIX" : "Pagar via PIX"}</span>
+                    </button>
                   </div>
                 ))}
               </div>
@@ -2902,15 +2987,15 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
 
         {/* ABA 5: TÉCNICAS */}
         {activeTab === "techniques" && (
-          <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-4">
+          <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4">
             <h3 className="font-bold text-white text-base">Biblioteca Técnica do Dojo</h3>
             {techniques.length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center">Nenhuma técnica cadastrada no currículo ainda.</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {techniques.map((tech) => (
-                  <div key={tech.id} className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-950 text-cyan-400 border border-blue-900">
+                  <div key={tech.id} className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#191919] text-[#FFC107] border border-[#414141]">
                       {tech.category}
                     </span>
                     <h4 className="font-bold text-sm text-white mt-2">{tech.title}</h4>
@@ -2935,14 +3020,14 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
 
         {/* ABA 6: MURAL */}
         {activeTab === "announcements" && (
-          <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] space-y-4">
+          <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4">
             <h3 className="font-bold text-white text-base">Mural de Avisos & Seminários</h3>
             {announcements.length === 0 ? (
               <p className="text-xs text-slate-500 py-6 text-center">Nenhum aviso no momento.</p>
             ) : (
               <div className="space-y-3">
                 {announcements.map((ann) => (
-                  <div key={ann.id} className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F]">
+                  <div key={ann.id} className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141]">
                     <h4 className="font-bold text-sm text-white">{ann.title}</h4>
                     <p className="text-xs text-zinc-300 mt-1 whitespace-pre-line">{ann.content}</p>
                     <span className="text-[10px] text-slate-500 mt-2 block">
@@ -2957,7 +3042,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
       </main>
 
       {/* Barra de Navegação Inferior Nativa do PWA (Mobile Bottom Navigation) */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0C0C0F]/95 backdrop-blur-xl border-t border-[#24242F] px-2 py-1.5 shadow-2xl">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0C0C0F]/95 backdrop-blur-xl border-t border-[#414141] px-2 py-1.5 shadow-2xl">
         <div className="grid grid-cols-5 items-center justify-around text-center">
           {[
             { id: "dashboard", label: "Início", icon: <Home className="w-5 h-5 mx-auto" /> },
@@ -2973,20 +3058,20 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 type="button"
                 onClick={() => setActiveTab(item.id as any)}
                 className={`py-1 px-1 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer relative ${
-                  isActive ? "text-[#FF2E4D] font-black" : "text-zinc-400 hover:text-zinc-200"
+                  isActive ? "text-[#FFC107] font-black" : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
                 <div className="relative">
                   {item.icon}
                   {item.badge && (
-                    <span className="absolute -top-1 -right-2 px-1.5 py-0.2 rounded-full text-[9px] font-black bg-[#FF2E4D] text-white">
+                    <span className="absolute -top-1 -right-2 px-1.5 py-0.2 rounded-full text-[9px] font-black bg-[#FFC107] text-white">
                       {item.badge}
                     </span>
                   )}
                 </div>
                 <span className="text-[10px] mt-0.5 tracking-tight font-medium">{item.label}</span>
                 {isActive && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#FF2E4D] mt-0.5"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#FFC107] mt-0.5"></span>
                 )}
               </button>
             );
@@ -2997,7 +3082,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
       {/* MODAL: CADASTRAR GRADUAÇÃO (JORNADA CBJJ) */}
       {isJourneyModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-xl font-black text-white mb-1">Cadastrar Minha Graduação</h3>
             <p className="text-xs text-zinc-400 mb-4">
               Informe sua faixa atual conforme as diretrizes oficiais da CBJJ / IBJJF.
@@ -3008,7 +3093,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">Faixa Oficial *</label>
                 <select
                   required
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                   value={journeyForm.rankId}
                   onChange={(e) => setJourneyForm({ ...journeyForm, rankId: e.target.value })}
                 >
@@ -3023,7 +3108,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               <div>
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">Graus na Faixa (0 a 4)</label>
                 <select
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                   value={journeyForm.stripes}
                   onChange={(e) => setJourneyForm({ ...journeyForm, stripes: Number(e.target.value) })}
                 >
@@ -3039,7 +3124,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">Data da Graduação</label>
                 <input
                   type="date"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                   value={journeyForm.graduationDate}
                   onChange={(e) => setJourneyForm({ ...journeyForm, graduationDate: e.target.value })}
                 />
@@ -3049,8 +3134,8 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">Mestre / Professor Responsável</label>
                 <input
                   type="text"
-                  placeholder="Ex: Professor Lucas dos Anjos"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                  placeholder="Ex: Professor Responsável"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                   value={journeyForm.instructorName}
                   onChange={(e) => setJourneyForm({ ...journeyForm, instructorName: e.target.value })}
                 />
@@ -3081,7 +3166,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
       {/* MODAL: REGISTRAR TREINO EXTERNO / AULA AVULSA */}
       {isExternalModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-xl font-black text-white mb-1">Registrar Treino em Outra Academia</h3>
             <p className="text-xs text-zinc-400 mb-4">
               Contabilize aulas avulsas, Open Mats e intercâmbios em seu tempo de tatame.
@@ -3094,7 +3179,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   type="text"
                   required
                   placeholder="Ex: Alliance BJJ, Gracie Barra, etc."
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                   value={externalForm.externalAcademyName}
                   onChange={(e) => setExternalForm({ ...externalForm, externalAcademyName: e.target.value })}
                 />
@@ -3106,7 +3191,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   <input
                     type="text"
                     placeholder="Faixa Preta do treino"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={externalForm.externalInstructor}
                     onChange={(e) => setExternalForm({ ...externalForm, externalInstructor: e.target.value })}
                   />
@@ -3116,7 +3201,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   <input
                     type="text"
                     placeholder="Ex: Santos / SP"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={externalForm.externalLocation}
                     onChange={(e) => setExternalForm({ ...externalForm, externalLocation: e.target.value })}
                   />
@@ -3127,7 +3212,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">Data do Treino</label>
                 <input
                   type="date"
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                   value={externalForm.sessionDate}
                   onChange={(e) => setExternalForm({ ...externalForm, sessionDate: e.target.value })}
                 />
@@ -3138,7 +3223,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 <textarea
                   rows={2}
                   placeholder="Ex: Treino de passagens de guarda emborcando e 5 rounds de rola."
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
                   value={externalForm.notes}
                   onChange={(e) => setExternalForm({ ...externalForm, notes: e.target.value })}
                 />
@@ -3169,7 +3254,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
       {/* MODAL: PIX */}
       {isPixModalOpen && currentPixData && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl text-center max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl text-center max-h-[90vh] overflow-y-auto">
             <QrCode className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
             <h3 className="text-xl font-black text-white">Pagamento via PIX Direto</h3>
             <p className="text-xs text-zinc-400 mb-4">
@@ -3194,7 +3279,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               )}
             </div>
 
-            <div className="text-left bg-[#0D0D11] p-4 rounded-xl border border-[#24242F] text-xs text-zinc-300 space-y-1 mb-4">
+            <div className="text-left bg-[#1C1C1C] p-4 rounded-xl border border-[#414141] text-xs text-zinc-300 space-y-1 mb-4">
               <p>Favorecido: <strong className="text-white">{currentPixData.receiverName}</strong></p>
               <p>Chave PIX: <strong className="text-emerald-400">{currentPixData.pixKey}</strong></p>
             </div>
@@ -3223,7 +3308,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
       {/* MODAL: COMPROVANTE DIGITAL DE CHECK-IN PELO ATLETA */}
       {checkinReceipt && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#14141A] border-2 border-emerald-500 rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl text-center relative overflow-hidden max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#292929] border-2 border-emerald-500 rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl text-center relative overflow-hidden max-h-[90vh] overflow-y-auto">
             <div className="w-16 h-16 rounded-full bg-emerald-950 border-2 border-emerald-500 mx-auto flex items-center justify-center mb-4 text-emerald-400 shadow-lg">
               <CheckCircle2 className="w-9 h-9" />
             </div>
@@ -3237,7 +3322,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
               Registro oficial de tatame regido pelas normas CBJJ / IBJJF
             </p>
 
-            <div className="my-6 p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] text-left text-xs space-y-2">
+            <div className="my-6 p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141] text-left text-xs space-y-2">
               <div className="flex justify-between border-b border-slate-900 pb-1.5">
                 <span className="text-zinc-400">Atleta:</span>
                 <strong className="text-white">{data?.student?.app_users?.full_name || loggedStudent?.fullName}</strong>
@@ -3279,8 +3364,8 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
       {/* MODAL: EDITAR MEUS DADOS CADASTRAIS (PERFIL DO ALUNO) */}
       {isEditProfileOpen && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-[#14141A] border border-[#24242F] rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative my-6 text-left max-h-[92vh] flex flex-col">
-            <div className="flex items-center justify-between pb-4 border-b border-[#24242F] shrink-0">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative my-6 text-left max-h-[92vh] flex flex-col">
+            <div className="flex items-center justify-between pb-4 border-b border-[#414141] shrink-0">
               <div className="flex items-center space-x-3">
                 <div className="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
                   <UserCheck className="w-5 h-5" />
@@ -3307,7 +3392,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
 
             <form onSubmit={handleSaveProfile} className="overflow-y-auto pr-1 flex-1 py-4 space-y-4">
               {/* Foto de Perfil do Aluno com Upload */}
-              <div className="p-4 rounded-2xl bg-[#0D0D11] border border-[#24242F] flex flex-col sm:flex-row items-center gap-4">
+              <div className="p-4 rounded-2xl bg-[#1C1C1C] border border-[#414141] flex flex-col sm:flex-row items-center gap-4">
                 <div className="relative group shrink-0">
                   {profileForm.photoUrl ? (
                     <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-rose-500 shadow-md bg-black">
@@ -3318,7 +3403,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                       />
                     </div>
                   ) : (
-                    <div className="w-20 h-20 rounded-2xl bg-[#14141A] border-2 border-dashed border-[#2E2E3C] flex flex-col items-center justify-center text-zinc-500">
+                    <div className="w-20 h-20 rounded-2xl bg-[#292929] border-2 border-dashed border-[#2E2E3C] flex flex-col items-center justify-center text-zinc-500">
                       <User className="w-8 h-8 text-zinc-600 mb-0.5" />
                       <span className="text-[10px]">Sem foto</span>
                     </div>
@@ -3370,7 +3455,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 <input
                   type="text"
                   required
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rose-400"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                   value={profileForm.fullName}
                   onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
                   placeholder="Seu nome completo"
@@ -3383,7 +3468,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   <input
                     type="email"
                     required
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rose-400"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                     value={profileForm.email}
                     onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
                     placeholder="seuemail@exemplo.com"
@@ -3394,7 +3479,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Telefone / WhatsApp</label>
                   <input
                     type="text"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-rose-400"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                     value={profileForm.phone}
                     onChange={(e) => setProfileForm({ ...profileForm, phone: maskPhone(e.target.value) })}
                     placeholder="(00) 00000-0000"
@@ -3408,7 +3493,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   <input
                     type="date"
                     required
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-400"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                     value={profileForm.birthDate}
                     onChange={(e) => setProfileForm({ ...profileForm, birthDate: e.target.value })}
                   />
@@ -3423,7 +3508,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">CPF</label>
                   <input
                     type="text"
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-400"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                     value={profileForm.cpf}
                     onChange={(e) => setProfileForm({ ...profileForm, cpf: maskCpf(e.target.value) })}
                     placeholder="000.000.000-00"
@@ -3433,7 +3518,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Gênero / Sexo</label>
                   <select
-                    className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-400"
+                    className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                     value={profileForm.gender}
                     onChange={(e) => setProfileForm({ ...profileForm, gender: e.target.value })}
                   >
@@ -3445,7 +3530,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#24242F] space-y-3">
+              <div className="pt-2 border-t border-[#414141] space-y-3">
                 <h4 className="text-xs font-bold text-zinc-300 flex items-center space-x-1.5">
                   <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
                   <span>Contato de Emergência</span>
@@ -3456,7 +3541,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     <label className="block text-xs font-semibold text-zinc-400 mb-1">Nome do Contato</label>
                     <input
                       type="text"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-400"
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                       value={profileForm.emergencyContact}
                       onChange={(e) => setProfileForm({ ...profileForm, emergencyContact: e.target.value })}
                       placeholder="Ex: Mãe, Pai, Cônjuge"
@@ -3467,7 +3552,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     <label className="block text-xs font-semibold text-zinc-400 mb-1">Telefone de Emergência</label>
                     <input
                       type="text"
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-400"
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                       value={profileForm.emergencyPhone}
                       onChange={(e) => setProfileForm({ ...profileForm, emergencyPhone: maskPhone(e.target.value) })}
                       placeholder="(00) 00000-0000"
@@ -3476,7 +3561,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#24242F] space-y-2">
+              <div className="pt-2 border-t border-[#414141] space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold text-zinc-300 flex items-center space-x-1.5">
                     <Lock className="w-3.5 h-3.5 text-rose-400" />
@@ -3492,7 +3577,7 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                     <input
                       type={showEditProfilePassword ? "text" : "password"}
                       minLength={6}
-                      className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl pl-3.5 pr-10 py-2 text-xs text-white focus:outline-none focus:border-rose-400 placeholder-zinc-500"
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl pl-3.5 pr-10 py-2 text-xs text-white focus:outline-none focus:border-[#FFC107] placeholder-zinc-500"
                       value={profileForm.newPassword}
                       onChange={(e) => setProfileForm({ ...profileForm, newPassword: e.target.value })}
                       placeholder="Mínimo 6 caracteres para trocar sua senha"
@@ -3509,20 +3594,20 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#24242F]">
+              <div className="pt-2 border-t border-[#414141]">
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">
                   Observações Médicas / Restrições ou Alergias
                 </label>
                 <textarea
                   rows={2}
-                  className="w-full bg-[#0D0D11] border border-[#24242F] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-rose-400"
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-[#FFC107]"
                   value={profileForm.medicalNotes}
                   onChange={(e) => setProfileForm({ ...profileForm, medicalNotes: e.target.value })}
                   placeholder="Ex: Alergia a medicamentos, asma, cirurgia anterior no ombro..."
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-end space-x-3 border-t border-[#24242F]">
+              <div className="pt-3 flex items-center justify-end space-x-3 border-t border-[#414141]">
                 <button
                   type="button"
                   onClick={() => setIsEditProfileOpen(false)}
@@ -3548,6 +3633,108 @@ export default function StudentPortalPage({ params }: StudentPortalProps) {
           </div>
         </div>
       )}
+
+      {/* MODAL: ASSINATURA TOUCH DO TERMO DE RESPONSABILIDADE */}
+      <TouchSignatureModal
+        isOpen={isTouchSignatureModalOpen}
+        onClose={() => setIsTouchSignatureModalOpen(false)}
+        slug={slug}
+        studentId={loggedStudent?.id || data?.student?.id || "demo"}
+        studentName={data?.student?.app_users?.full_name || loggedStudent?.fullName || "Atleta do Tatame"}
+        academyName={data?.tenant?.trade_name || "Academia"}
+        onSuccess={() => {
+          setActionFeedback("Termo de responsabilidade assinado digitalmente com sucesso!");
+          loadStudentData(loggedStudent?.id);
+        }}
+      />
+
+      {/* MODAL: EDITAR REGISTRO DE TREINO / AULA */}
+      {isEditAttendanceOpen && editingAttendance && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-[#414141] mb-4">
+              <h3 className="text-base font-bold text-white flex items-center space-x-2">
+                <Edit2 className="w-4 h-4 text-cyan-400" />
+                <span>Editar Registro de Treino</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsEditAttendanceOpen(false)}
+                className="text-zinc-400 hover:text-white p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditAttendance} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">Data da Aula *</label>
+                <input
+                  type="date"
+                  required
+                  value={editingAttendance.sessionDate}
+                  onChange={(e) => setEditingAttendance({ ...editingAttendance, sessionDate: e.target.value })}
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              {editingAttendance.isExternal && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 mb-1">Academia Visitada *</label>
+                    <input
+                      type="text"
+                      required
+                      value={editingAttendance.externalAcademyName}
+                      onChange={(e) => setEditingAttendance({ ...editingAttendance, externalAcademyName: e.target.value })}
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 mb-1">Professor Responsável</label>
+                    <input
+                      type="text"
+                      value={editingAttendance.externalInstructor}
+                      onChange={(e) => setEditingAttendance({ ...editingAttendance, externalInstructor: e.target.value })}
+                      className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">Anotações do Treino / Técnicas</label>
+                <textarea
+                  rows={3}
+                  value={editingAttendance.notes}
+                  onChange={(e) => setEditingAttendance({ ...editingAttendance, notes: e.target.value })}
+                  className="w-full bg-[#1C1C1C] border border-[#414141] rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                  placeholder="Ex: Treino de passagem de guarda e 4 rolas de 6 min."
+                />
+              </div>
+
+              <div className="flex space-x-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEditAttendanceOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-[#414141] bg-zinc-800 text-zinc-300 font-semibold text-xs"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdatingAttendance}
+                  style={{ backgroundColor: primaryColor, color: textColorOnPrimary }}
+                  className="flex-1 py-2.5 rounded-xl font-bold text-xs shadow-lg hover:brightness-110 disabled:opacity-50"
+                >
+                  {isUpdatingAttendance ? "Salvando..." : "Salvar Alterações"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      </div>
     </div>
   );
 }

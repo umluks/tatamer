@@ -12,18 +12,43 @@ export async function GET(
 
     const { data: tenant, error } = await supabase
       .from("tenants")
-      .select("id, slug, trade_name, legal_name, description, visual_identity")
+      .select("id, slug, trade_name, legal_name, description, slogan, contact_info, social_links, visual_identity")
       .eq("slug", slug)
       .maybeSingle();
 
     if (error || !tenant) {
-      if (slug === "lucas-dos-anjos-bjj") {
+      if (slug === "distrito-61") {
         return NextResponse.json({
           success: true,
           tenant: {
-            trade_name: "Lucas dos Anjos BJJ",
-            legal_name: "Lucas dos Anjos BJJ Ltda",
-            description: "Fundada com o propósito inegociável de transformar vidas através da nobre arte marcial, a Lucas dos Anjos BJJ é um centro de excelência técnica, desenvolvimento físico e formação de caráter em São Paulo.",
+            trade_name: "DISTRITO 61",
+            legal_name: "DISTRITO 61 — Academia de Lutas",
+            slogan: "Disciplina, Técnica e Rendimento no Tatame",
+            description: "A DISTRITO 61 — Academia de Lutas é um centro de excelência em artes marciais no Distrito Federal, dedicado à formação técnica de alto nível, disciplina e evolução pessoal através do Jiu-Jitsu Brasileiro.",
+            contact_info: {
+              phone: "(61) 99999-6161",
+              whatsapp: "(61) 99999-6161",
+              email: "contato@distrito61.com.br",
+              address: {
+                street: "SCLN 306 Bloco B",
+                number: "Loja 12",
+                neighborhood: "Asa Norte",
+                city: "Brasília",
+                state: "DF",
+                zip: "70745-520",
+              },
+            },
+            social_links: {
+              instagram: "@distrito61bjj",
+            },
+            visual_identity: {
+              primaryColor: "#C62828",
+              secondaryColor: "#111111",
+              backgroundColor: "#111111",
+              textColor: "#F5F5F5",
+              mutedColor: "#777777",
+              logoUrl: "/tenants/distrito-61/logo.svg",
+            },
           },
         });
       }
@@ -47,12 +72,23 @@ export async function POST(
     const access = checkTenantAccess(request, slug);
     if (!access.allowed || access.role === "teacher") {
       return NextResponse.json(
-        { success: false, error: access.error || "Apenas administradores podem atualizar a descrição institucional do dojô." },
+        { success: false, error: access.error || "Apenas administradores podem atualizar os dados institucionais do tatame." },
         { status: 403 }
       );
     }
 
     const body = await request.json();
+    const {
+      tradeName,
+      legalName,
+      slogan,
+      phone,
+      whatsapp,
+      email,
+      address,
+      socialLinks,
+      visualIdentity,
+    } = body;
     let { description } = body;
 
     // 2. Sanitização estrita do input
@@ -67,23 +103,61 @@ export async function POST(
           { status: 400 }
         );
       }
-    } else {
-      description = null;
     }
 
     const supabase = createAdminClient();
-    const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
+    const { data: tenant } = await supabase
+      .from("tenants")
+      .select("id, contact_info, social_links, visual_identity")
+      .eq("slug", slug)
+      .maybeSingle();
 
     if (!tenant) {
       return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
     }
 
+    const updates: Record<string, any> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (tradeName !== undefined) updates.trade_name = tradeName.trim();
+    if (legalName !== undefined) updates.legal_name = legalName.trim();
+    if (slogan !== undefined) updates.slogan = slogan.trim();
+    if (description !== undefined) updates.description = description || null;
+
+    // Atualiza contact_info preservando campos existentes como pix_settings
+    const currentContact = (tenant.contact_info as any) || {};
+    const updatedContact = {
+      ...currentContact,
+      ...(phone !== undefined && { phone }),
+      ...(whatsapp !== undefined && { whatsapp }),
+      ...(email !== undefined && { email }),
+      ...(address !== undefined && { address }),
+    };
+    updates.contact_info = updatedContact;
+
+    // Atualiza social_links
+    if (socialLinks !== undefined) {
+      updates.social_links = {
+        ...((tenant.social_links as any) || {}),
+        ...socialLinks,
+      };
+    }
+
+    // Atualiza visual_identity
+    if (visualIdentity && typeof visualIdentity === "object") {
+      const currentVisual = (tenant.visual_identity as any) || {};
+      updates.visual_identity = {
+        ...currentVisual,
+        ...visualIdentity,
+        primaryColor: visualIdentity.primaryColor ? visualIdentity.primaryColor.toUpperCase() : currentVisual.primaryColor,
+        secondaryColor: visualIdentity.secondaryColor ? visualIdentity.secondaryColor.toUpperCase() : currentVisual.secondaryColor,
+      };
+    }
+
     const { error: updateError } = await supabase
       .from("tenants")
-      .update({
-        description: description || null,
-        updated_at: new Date().toISOString(),
-      })
+      .update(updates)
       .eq("id", tenant.id);
 
     if (updateError) {
@@ -92,7 +166,7 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      message: "Descrição Institucional da academia atualizada com sucesso!",
+      message: "Dados da academia atualizados com sucesso!",
     });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });

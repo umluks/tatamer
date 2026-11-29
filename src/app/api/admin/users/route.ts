@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
       insertPayload.avatar_url = finalAvatarUrl;
     }
 
-    let { data: newAdmin, error } = await supabase
+    const { data: newAdmin, error } = await supabase
       .from("platform_admins")
       .insert(insertPayload)
       .select("id, email, full_name, created_at, mfa_enabled, avatar_url")

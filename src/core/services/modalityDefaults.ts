@@ -20,25 +20,25 @@ export interface DefaultModality {
 
 export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
   "jiu-jitsu": {
-    name: "Jiu-Jitsu Brasileiro (BJJ)",
+    name: "Jiu-Jitsu",
     description: "Arte suave focada em luta de chão, alavancas, transições e finalizações com quimono.",
     summary:
-      "O Jiu-Jitsu Brasileiro (BJJ) é uma arte marcial e sistema de defesa pessoal baseado na física, biomecânica e alavancas. Sua premissa fundamental permite que um indivíduo menor ou fisicamente menos favorecido consiga se defender e neutralizar um adversário mais forte e pesado por meio do controle posicional e estrangulamentos ou chaves articulares. O treinamento tradicional com quimono (Gi) estimula o raciocínio estratégico, paciência, antecipação e disciplina sob as normas oficiais da CBJJ / IBJJF.",
+      "O Jiu-Jitsu é a arte marcial e sistema de defesa pessoal fundamentado na física, biomecânica e alavancas. Sua premissa clássica permite neutralizar e finalizar adversários por meio do controle posicional, estrangulamentos e chaves articulares sob o rigor técnico e ético das normas oficiais da CBJJ e IBJJF.",
     focus: [
-      "Defesa pessoal e gerenciamento de distância em combate real",
-      "Fundamentos de quedas (judo / wrestling adaptado)",
+      "Defesa pessoal e gerenciamento de distância em combate",
+      "Fundamentos clássicos de quedas e desequilíbrios",
       "Passagem e retenção de guarda",
       "Controle posicional e estabilização (montada, costas, 100kg)",
       "Finalizações técnicas com alavancas articulares e estrangulamentos",
     ],
     benefits: [
-      "Alto gasto calórico e condicionamento cardiorrespiratório de elite",
-      "Fortalecimento muscular funcional e flexibilidade articular",
-      "Desenvolvimento de resiliência mental e controle emocional",
-      "Comunidade acolhedora, respeito mútuo e disciplina pedagógica",
+      "Condicionamento físico funcional e cardiorrespiratório de elite",
+      "Fortalecimento muscular, flexibilidade e mobilidade articular",
+      "Desenvolvimento de resiliência mental e paciência estratégica",
+      "Tradição de respeito mútuo, hierarquia e disciplina no tatame",
     ],
     governingBody: "CBJJ (Confederação Brasileira de Jiu-Jitsu) & IBJJF (International Brazilian Jiu-Jitsu Federation)",
-    uniformRules: "Quimono (Gi) 100% algodão nas cores oficiais permitidas: Branco, Azul Royal ou Preto, com faixa oficial regulamentar.",
+    uniformRules: "Quimono (Gi) 100% algodão nas cores regulamentares: Branco, Azul Royal ou Preto, com faixa oficial.",
     ranks: [
       { rankName: "Faixa Branca", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 60, minMonthsRequired: 6, maxStripes: 4 },
       { rankName: "Faixa Azul", beltColor: "#0052FF", orderIndex: 2, minClassesRequired: 120, minMonthsRequired: 24, maxStripes: 4 },
@@ -47,91 +47,8 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
       { rankName: "Faixa Preta", beltColor: "#000000", orderIndex: 5, minClassesRequired: 300, minMonthsRequired: 36, maxStripes: 6 },
     ],
   },
-  "no-gi": {
-    name: "No-Gi (Submission Grappling)",
-    description: "Luta agarrada dinâmica sem quimono focada em velocidade, wrestling e chaves de perna.",
-    summary:
-      "O No-Gi (Submission Grappling) é a evolução moderna da luta agarrada sem o uso do quimono tradicional. Praticado com rashguard e bermuda de compressão, o combate ganha velocidade exponencial devido ao menor atrito e ausência de pegadas no tecido. A modalidade integra profundamente técnicas de Wrestling olímpico, Luta Livre esportiva e chaves de perna modernas (Leg Locks / Heel Hooks), sendo essencial tanto para atletas de Jiu-Jitsu competitivo quanto para praticantes de MMA.",
-    focus: [
-      "Wrestling de alta intensidade e domínio de quedas",
-      "Controle por underhooks, head-control e pegadas de punho",
-      "Sistema moderno de ataques e defesas de perna (Leg Locks)",
-      "Transições explosivas, scrambles e contra-ataques velozes",
-    ],
-    benefits: [
-      "Velocidade de reação e reflexos de combate apurados",
-      "Condicionamento físico cardiovascular extremo",
-      "Domínio técnico aplicável diretamente ao MMA e grappling esportivo",
-    ],
-    governingBody: "ADCC & Divisão No-Gi Oficial da IBJJF / CBJJ",
-    uniformRules: "Rashguard justa de manga curta ou longa com bermuda esportiva sem bolsos ou zíperes.",
-    ranks: [
-      { rankName: "Iniciante (White Rank)", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 40, minMonthsRequired: 4, maxStripes: 4 },
-      { rankName: "Intermediário (Blue Rank)", beltColor: "#0052FF", orderIndex: 2, minClassesRequired: 100, minMonthsRequired: 18, maxStripes: 4 },
-      { rankName: "Avançado (Purple Rank)", beltColor: "#8A2BE2", orderIndex: 3, minClassesRequired: 140, minMonthsRequired: 18, maxStripes: 4 },
-      { rankName: "Elite (Brown Rank)", beltColor: "#8B4513", orderIndex: 4, minClassesRequired: 160, minMonthsRequired: 12, maxStripes: 4 },
-      { rankName: "Master (Black Rank)", beltColor: "#000000", orderIndex: 5, minClassesRequired: 250, minMonthsRequired: 36, maxStripes: 6 },
-    ],
-  },
-  "kids": {
-    name: "Jiu-Jitsu Kids & Juvenil",
-    description: "Metodologia lúdica e disciplinar para crianças de 4 a 15 anos com sistema oficial de faixas infantis.",
-    summary:
-      "O programa Kids & Juvenil é especialmente estruturado para o desenvolvimento psicomotor, cognitivo e emocional de crianças e adolescentes. Utilizando jogos educativos e técnicas não violentas de controle corporal, os jovens atletas aprendem a lidar com frustrações, defender-se de situações de bullying sem agressividade desnecessária, e desenvolver respeito por professores, colegas e pais. Segue rigorosamente a tabela de idades e faixas da CBJJ (Cinza, Amarela, Laranja e Verde).",
-    focus: [
-      "Coordenação motora global, equilíbrio e agilidade",
-      "Defesa pessoal anti-bullying e postura de autoconfiança",
-      "Disciplina no tatame, respeito às regras e espírito esportivo",
-      "Técnicas de amortecimento de quedas e mobilidade no solo",
-    ],
-    benefits: [
-      "Aumento comprovado da concentração e rendimento escolar",
-      "Socialização saudável e afastamento do excesso de telas",
-      "Canalização positiva de energia e alívio de ansiedade infantil",
-    ],
-    governingBody: "Regulamento Infantojuvenil da CBJJ / IBJJF",
-    uniformRules: "Quimono oficial nas cores Branco, Azul Royal ou Preto, com faixa infantil correspondente à faixa etária do atleta.",
-    ranks: [
-      { rankName: "Faixa Branca Kids", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 30, minMonthsRequired: 3, maxStripes: 4 },
-      { rankName: "Faixa Cinza e Branca", beltColor: "#9CA3AF", orderIndex: 2, minClassesRequired: 40, minMonthsRequired: 4, maxStripes: 4 },
-      { rankName: "Faixa Cinza", beltColor: "#6B7280", orderIndex: 3, minClassesRequired: 50, minMonthsRequired: 4, maxStripes: 4 },
-      { rankName: "Faixa Cinza e Preta", beltColor: "#4B5563", orderIndex: 4, minClassesRequired: 50, minMonthsRequired: 4, maxStripes: 4 },
-      { rankName: "Faixa Amarela e Branca", beltColor: "#FEF08A", orderIndex: 5, minClassesRequired: 60, minMonthsRequired: 6, maxStripes: 4 },
-      { rankName: "Faixa Amarela", beltColor: "#EAB308", orderIndex: 6, minClassesRequired: 60, minMonthsRequired: 6, maxStripes: 4 },
-      { rankName: "Faixa Laranja", beltColor: "#F97316", orderIndex: 7, minClassesRequired: 70, minMonthsRequired: 8, maxStripes: 4 },
-      { rankName: "Faixa Verde", beltColor: "#22C55E", orderIndex: 8, minClassesRequired: 80, minMonthsRequired: 10, maxStripes: 4 },
-    ],
-  },
-  "muay-thai": {
-    name: "Muay Thai Tradicional",
-    description: "Arte das oito armas: punhos, cotovelos, joelhos, canelas e clinch tailandês.",
-    summary:
-      "Originário da Tailândia, o Muay Thai é uma das artes marciais de trocação (striking) mais completas e contundentes do mundo. Conhecido como a 'Arte das Oito Armas', combina o uso eficiente de socos, cotoveladas cirúrgicas, joelhadas e chutes potentes com a tíbia, além de um rico arsenal de projeções a partir do clinch. As aulas combinam trabalho de aparadores (paos), saco de pancadas e drills técnicos que promovem condicionamento físico ímpar.",
-    focus: [
-      "Golpes traumáticos de pernas, joelhos, cotovelos e punhos",
-      "Controle de clinch e desequilíbrios em curta distância",
-      "Defesas com bloqueios de canela e esquivas de tronco",
-      "Combinações rítmicas e explosivas de combate",
-    ],
-    benefits: [
-      "Queima calórica intensa (até 800 kcal por treino)",
-      "Fortalecimento da densidade óssea e musculatura de core e pernas",
-      "Aumento expressivo do fôlego e potência aeróbica",
-    ],
-    governingBody: "CBKB & WMC (World Muaythai Council)",
-    uniformRules: "Short tradicional de Muay Thai, bandagens elásticas de punho, luvas de boxe e caneleiras de proteção.",
-    ranks: [
-      { rankName: "Prajied Branco", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 30, minMonthsRequired: 3, maxStripes: 0 },
-      { rankName: "Prajied Amarelo", beltColor: "#FFD700", orderIndex: 2, minClassesRequired: 40, minMonthsRequired: 4, maxStripes: 0 },
-      { rankName: "Prajied Laranja", beltColor: "#FFA500", orderIndex: 3, minClassesRequired: 50, minMonthsRequired: 5, maxStripes: 0 },
-      { rankName: "Prajied Verde", beltColor: "#008000", orderIndex: 4, minClassesRequired: 60, minMonthsRequired: 6, maxStripes: 0 },
-      { rankName: "Prajied Azul", beltColor: "#0000FF", orderIndex: 5, minClassesRequired: 80, minMonthsRequired: 8, maxStripes: 0 },
-      { rankName: "Prajied Vermelho", beltColor: "#FF0000", orderIndex: 6, minClassesRequired: 120, minMonthsRequired: 12, maxStripes: 0 },
-      { rankName: "Prajied Preto (Kru)", beltColor: "#000000", orderIndex: 7, minClassesRequired: 200, minMonthsRequired: 24, maxStripes: 0 },
-    ],
-  },
   "judo": {
-    name: "Judô Olímpico",
+    name: "Judô",
     description: "Caminho suave: máxima eficiência com o mínimo de esforço através de projeções e imobilizações.",
     summary:
       "Criado pelo mestre Jigoro Kano em 1882, o Judô é uma arte marcial japonesa tradicional e esporte olímpico fundamentado no princípio do 'Ju' (suavidade e cessão diante da força adversária). Focado em arremessos espetaculares (Nage-waza), desequilíbrios precisos (Kuzushi) e controle no solo (Katame-waza), ensina a utilizar o peso e a inércia do oponente contra ele mesmo, forjando caráter nobre, respeito e disciplina ética.",
@@ -161,7 +78,7 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
     ],
   },
   "boxe": {
-    name: "Boxe Tradicional",
+    name: "Boxe",
     description: "Nobre arte: controle de distância, jogo de pernas, timing e golpes precisos com os punhos.",
     summary:
       "A Nobre Arte é um dos esportes de combate mais antigos e refinados da história humana. Baseado exclusivamente no uso dos punhos com luvas almofadadas, o Boxe exige maestria no controle milimétrico de distância, movimentação de pés (footwork), pêndulos defensivos, esquivas e combinações letais de jabs, diretos, cruzados e ganchos. Desenvolve reflexos fulminantes e capacidade de tomada de decisão sob pressão.",
@@ -185,8 +102,87 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
       { rankName: "Competidor / Elite", beltColor: "#000000", orderIndex: 4, minClassesRequired: 180, minMonthsRequired: 18, maxStripes: 0 },
     ],
   },
+  "muay-thai": {
+    name: "Muay Thai",
+    description: "Arte das Oito Armas: golpes de punho, cotovelo, joelho, chutes de canela e clinch tailandês.",
+    summary:
+      "Originário da Tailândia, o Muay Thai é uma das artes marciais de trocação mais contundentes e respeitadas do mundo. Conhecida como a 'Arte das Oito Armas', combina sinergicamente socos em linha e angulares, cotoveladas cirúrgicas (Sok), joelhadas devastadoras (Khao) e chutes potentes com a tíbia (Teip), integrados ao trabalho de combate no clinch (Chap Kho) e desequilíbrios. Forja condicionamento físico de aço, velocidade de reação e respeito inegociável às tradições e mestres.",
+    focus: [
+      "Domínio de socos e cotoveladas em trajetórias curtas e contundentes (Sok)",
+      "Chutes circulares de tíbia (Teip) e chutes frontais de retenção (Teep)",
+      "Joelhadas explosivas no tronco e cabeça (Khao)",
+      "Técnicas de clinch tailandês com controle cervical e desequilíbrios (Plum)",
+      "Defesa ativa com bloqueio de canela e esquivas de tronco",
+    ],
+    benefits: [
+      "Aumento drástico da potência muscular, densidade óssea e elasticidade",
+      "Gasto calórico elevado e condicionamento cardiorrespiratório de elite",
+      "Autoconfiança inabalável, foco sob pressão e alívio do estresse",
+    ],
+    governingBody: "CBKB & WMC (World Muaythai Council) / IFMA",
+    uniformRules: "Shorts tradicional de Muay Thai, bandagens de 4 a 5 metros, luvas de 10 a 16 oz, caneleiras para sparring e Prajied no braço.",
+    ranks: [
+      { rankName: "Prajied Branco", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 30, minMonthsRequired: 3, maxStripes: 0 },
+      { rankName: "Prajied Amarelo / Laranja", beltColor: "#FFA500", orderIndex: 2, minClassesRequired: 50, minMonthsRequired: 5, maxStripes: 0 },
+      { rankName: "Prajied Verde / Azul", beltColor: "#0052FF", orderIndex: 3, minClassesRequired: 80, minMonthsRequired: 8, maxStripes: 0 },
+      { rankName: "Prajied Vermelho", beltColor: "#DC2626", orderIndex: 4, minClassesRequired: 120, minMonthsRequired: 12, maxStripes: 0 },
+      { rankName: "Prajied Preto (Kru / Instrutor)", beltColor: "#000000", orderIndex: 5, minClassesRequired: 200, minMonthsRequired: 24, maxStripes: 0 },
+    ],
+  },
+  "mma": {
+    name: "MMA (Mixed Martial Arts)",
+    description: "Artes Marciais Mistas: integração fluida de trocação, wrestling de grade, quedas e finalizações no solo.",
+    summary:
+      "O MMA é a consagração moderna do combate desportivo integral. Regulamentado pelas Regras Unificadas mundiais (CABMMA e IMMAF), integra as técnicas mais eficazes de striking (Boxe, Muay Thai, Kickboxing), takedowns e controle na grade (Wrestling) e transições no solo com Ground and Pound e submissões (Jiu-Jitsu e Luta Livre). Prepara atletas completos para transitar com fluidez em qualquer distância de luta corporal sob rigoroso controle desportivo.",
+    focus: [
+      "Transições instantâneas de trocação em pé para quedas explosivas",
+      "Wrestling de grade e controle posicional na parede do cage",
+      "Ground and Pound técnico com controle de postura e distância",
+      "Finalizações no solo adaptadas para a dinâmica sem quimono com luvas de 4 oz",
+      "Defesa de quedas agressiva (Sprawl) com contra-ataques imediatos",
+    ],
+    benefits: [
+      "Condicionamento físico integral (força, potência, resistência anaeróbica e agilidade)",
+      "Capacidade de lidar com qualquer situação de combate corporal real",
+      "Disciplina tática, inteligência estratégica e leitura do ritmo de luta",
+    ],
+    governingBody: "CABMMA (Comissão Atlética Brasileira de MMA) & IMMAF (International MMA Federation)",
+    uniformRules: "Bermuda de combate reforçada sem bolsos/zíperes, luvas de MMA de 4 oz (dedos livres), protetor bucal e coquilha anatômica.",
+    ranks: [
+      { rankName: "Nível 1 - Fundamentos", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 40, minMonthsRequired: 4, maxStripes: 0 },
+      { rankName: "Nível 2 - Transição e Grade", beltColor: "#0052FF", orderIndex: 2, minClassesRequired: 80, minMonthsRequired: 8, maxStripes: 0 },
+      { rankName: "Nível 3 - Avançado", beltColor: "#8B4513", orderIndex: 3, minClassesRequired: 120, minMonthsRequired: 12, maxStripes: 0 },
+      { rankName: "Nível 4 - Profissional / Elite", beltColor: "#000000", orderIndex: 4, minClassesRequired: 200, minMonthsRequired: 24, maxStripes: 0 },
+    ],
+  },
+  "no-gi": {
+    name: "No-Gi (Submission Grappling)",
+    description: "Luta agarrada moderna sem quimono: velocidade, wrestling explosivo e sistema de ataques de pernas (Leg Locks).",
+    summary:
+      "O Submission Grappling (No-Gi) é a versão moderna e acelerada da luta agarrada, popularizada em escala mundial pelo torneio do ADCC. Praticado exclusivamente com bermudas de combate e rashguards de compressão, elimina as pegadas de pano do quimono, exigindo controle corporal firme de punhos, nuca e alavancas mecânicas. Destaca-se pelo jogo sofisticado de ataques e defesas de perna (Heel Hooks, Kneebars) e transições explosivas para as costas.",
+    focus: [
+      "Controle de pegadas sem pano (Collar tie, Underhooks, Wrist control)",
+      "Quedas rápidas de wrestling aplicadas ao tatame (Double leg, Single leg)",
+      "Sistema moderno de pernas (Ashi Garami, Inside/Outside Heel Hook)",
+      "Passagens de guarda dinâmicas e transições acrobáticas para as costas",
+      "Defesa de finalizações e scrambles em alta velocidade",
+    ],
+    benefits: [
+      "Aceleração extrema do tempo de reação e agilidade dinâmica no solo",
+      "Desenvolvimento de força isométrica profunda nas pegadas corporais e core",
+      "Adaptação tática direta para o cenário competitivo de submission e MMA",
+    ],
+    governingBody: "ADCC World Federation & CBJJ / IBJJF (Divisão No-Gi)",
+    uniformRules: "Rashguard de compressão ajustada ao corpo, bermuda esportiva de combate sem bolsos ou zíperes.",
+    ranks: [
+      { rankName: "Iniciante (White Rank)", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 40, minMonthsRequired: 4, maxStripes: 0 },
+      { rankName: "Intermediário (Blue Rank)", beltColor: "#0052FF", orderIndex: 2, minClassesRequired: 100, minMonthsRequired: 18, maxStripes: 0 },
+      { rankName: "Avançado (Purple Rank)", beltColor: "#8A2BE2", orderIndex: 3, minClassesRequired: 140, minMonthsRequired: 18, maxStripes: 0 },
+      { rankName: "Elite / Master (Black Rank)", beltColor: "#000000", orderIndex: 4, minClassesRequired: 250, minMonthsRequired: 36, maxStripes: 0 },
+    ],
+  },
   "karate": {
-    name: "Karatê Tradicional",
+    name: "Karatê",
     description: "Caminho das mãos vazias: golpes rápidos e secos, katas rigorosos e integridade moral.",
     summary:
       "Desenvolvido na ilha de Okinawa, o Karatê é uma arte marcial japonesa que transcende a luta corporal para se tornar um caminho de vida ('Do'). Caracterizado por posturas sólidas, golpes retilíneos e secos de socos (Tsuki), chutes contundentes (Geri) e bloqueios precisos (Uke), o treinamento alia o rigor formal das formas (Kata) à aplicação prática do combate com controle de impacto (Kumite), cultivando humildade, honra e autocontrole.",
@@ -214,33 +210,8 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
       { rankName: "Faixa Preta (1º Dan)", beltColor: "#000000", orderIndex: 8, minClassesRequired: 200, minMonthsRequired: 24, maxStripes: 5 },
     ],
   },
-  "mma": {
-    name: "MMA (Mixed Martial Arts)",
-    description: "Artes marciais mistas: integração fluida de striking, wrestling na grade e grappling no solo.",
-    summary:
-      "As Artes Marciais Mistas (MMA) representam a convergência e evolução dos esportes de combate no século XXI. Ao combinar as armas mais eficazes da luta em pé (Muay Thai e Boxe), do controle de quedas e grade (Wrestling e Judô) e da finalização no chão (Jiu-Jitsu e Luta Livre), o atleta de MMA treina para ser completo em todas as distâncias de um combate real, desenvolvendo a máxima capacidade de adaptação tática.",
-    focus: [
-      "Transições dinâmicas entre trocação e tentativas de queda",
-      "Wrestling de grade (Cage work e quedas contra a parede)",
-      "Ground and pound técnico com controle e finalizações",
-      "Adaptação de Jiu-Jitsu sem quimono sob regras esportivas unificadas",
-    ],
-    benefits: [
-      "Capacidade atlética total: força, potência, flexibilidade e resistência",
-      "Eficácia máxima e comprovada em cenários reais de defesa pessoal",
-      "Pensamento estratégico sob estresse fisiológico elevado",
-    ],
-    governingBody: "CABMMA (Comissão Atlética Brasileira de MMA) & IMMAF",
-    uniformRules: "Luvas de 4 a 7 oz com dedos livres, short de compressão ou bermuda esportiva reforçada e protetor bucal.",
-    ranks: [
-      { rankName: "Nível 1 - Básico", beltColor: "#FFFFFF", orderIndex: 1, minClassesRequired: 40, minMonthsRequired: 4, maxStripes: 0 },
-      { rankName: "Nível 2 - Transição", beltColor: "#0052FF", orderIndex: 2, minClassesRequired: 80, minMonthsRequired: 8, maxStripes: 0 },
-      { rankName: "Nível 3 - Avançado", beltColor: "#8B4513", orderIndex: 3, minClassesRequired: 120, minMonthsRequired: 12, maxStripes: 0 },
-      { rankName: "Nível 4 - Profissional", beltColor: "#000000", orderIndex: 4, minClassesRequired: 200, minMonthsRequired: 24, maxStripes: 0 },
-    ],
-  },
   "taekwondo": {
-    name: "Taekwondo Olímpico (WT)",
+    name: "Taekwondo",
     description: "Caminho dos pés e das mãos: velocidade sobre-humana de chutes giratórios, pontuação eletrônica e agilidade.",
     summary:
       "Originário da Coreia, o Taekwondo é uma arte marcial milenar e esporte olímpico célebre pela plasticidade, altura e velocidade estonteante de seus chutes (Chagi). Focado no desenvolvimento da flexibilidade extrema, controle corporal aéreo e precisão cirúrgica de impacto, o Taekwondo integra o treinamento de combate com coletes e capacetes eletrônicos (Kyorugi), formas tradicionais coreanas (Poomsae) e os cinco princípios fundamentais: Cortesia, Integridade, Perseverança, Autocontrole e Espírito Indomável.",
@@ -296,7 +267,7 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
     ],
   },
   "wrestling": {
-    name: "Wrestling (Luta Olímpica)",
+    name: "Wrestling",
     description: "A arte original do combate corpo a corpo: domínio absoluto de quedas, takedowns, postura e controle físico.",
     summary:
       "Presente desde a Grécia Antiga nos Jogos Olímpicos originais, a Luta Olímpica (Wrestling) é a base de todo esporte de combate moderno. Subdividida em Estilo Livre (onde são permitidos ataques às pernas) e Greco-Romana (exclusiva para ataques da cintura para cima), ensina a impor domínio físico e gravitacional através de takedowns explosivos (Double Leg, Single Leg, Suplex), controle cervical e imobilização de costas no tapete (encostamento/touché).",
@@ -321,7 +292,7 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
     ],
   },
   "capoeira": {
-    name: "Capoeira Tradicional (Regional & Angola)",
+    name: "Capoeira",
     description: "Arte, luta, música e patrimônio cultural: ginga contínua, golpes circulares imprevisíveis e jogo de roda.",
     summary:
       "Patrimônio Cultural Imaterial da Humanidade pela UNESCO, a Capoeira é uma expressão marcial genuinamente afro-brasileira desenvolvida como ferramenta de libertação e resistência pelos povos escravizados. Une combate contundente, acrobacias no solo e aéreas, musicalidade rítmica de berimbaus e atabaques e a tradicional 'Ginga'. Seus golpes giratórios (Armadas, Meias-Luas, Queixadas) e rasteiras furtivas usam a gravidade e o engano como forças letais.",
@@ -350,7 +321,7 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
     ],
   },
   "kung-fu": {
-    name: "Kung Fu / Wushu Tradicional & Sanda",
+    name: "Kung Fu",
     description: "Caminho da sabedoria milenar: formas animais, armas tradicionais e combate de contato chinês (Sanda).",
     summary:
       "Com milhares de anos de história na China, o Kung Fu (Gongfu / Wushu) é a mãe de incontáveis sistemas marciais asiáticos. Compreende estilos internos focados em energia e respiração (como Tai Chi Chuan) e estilos externos rápidos inspirados na natureza e nos animais (Tigre, Garça, Serpente, Leopardo e Louva-a-Deus). Sua vertente moderna de combate, o Sanda (Boxe Chinês), mescla trocação pesada com projeções dinâmicas de perna e quedas aceleradas.",
@@ -379,7 +350,7 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
     ],
   },
   "luta-livre": {
-    name: "Luta Livre Esportiva Brasileira",
+    name: "Luta Livre",
     description: "Grappling brasileiro tradicional sem quimono: agressividade técnica, torções cervicais e chaves de perna.",
     summary:
       "Criada no Rio de Janeiro na década de 1920 por Euclydes Hatem (o lendário Mestre Tatu), a Luta Livre Esportiva é um sistema brasileiro de combate puro de solo e quedas, sem quimono. Com raízes no Catch Wrestling britânico, foca na busca incessante pela finalização rápida e dominante, empregando posições de pressão implacável, estrangulamentos inovadores (como a Guilhotina e o Anaconda Choke) e um pioneiro repertório de ataques de perna e cervical.",
@@ -407,7 +378,7 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
     ],
   },
   "krav-maga": {
-    name: "Krav Maga & Defesa Pessoal Tática",
+    name: "Krav Maga",
     description: "Sobrevivência real: respostas instintivas e diretas contra agressões, armas e múltiplos oponentes.",
     summary:
       "Desenvolvido por Imi Lichtenfeld para as Forças de Defesa de Israel (IDF), o Krav Maga não é um esporte de ringue com árbitro, mas sim um sistema prático e pragmático de sobrevivência urbana. Seu princípio central baseia-se em neutralizar a ameaça o mais rápido possível e sair da zona de perigo em segurança. Emprega ataques a pontos vitais sensíveis (olhos, garganta, virilha), desarmes de facas e armas de fogo e defesa contra agressões em ambientes confinados.",
@@ -423,7 +394,7 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
       "Condicionamento físico funcional voltado à resposta imediata",
     ],
     governingBody: "Federações Oficiais de Krav Maga e Associações Internacionais",
-    uniformRules: "Calça preta tática ou dojo, camiseta oficial da federação/escola e protetor genital.",
+    uniformRules: "Calça preta tática ou tatame, camiseta oficial da federação/escola e protetor genital.",
     ranks: [
       { rankName: "Faixa Amarela (Iniciante)", beltColor: "#FFD700", orderIndex: 1, minClassesRequired: 30, minMonthsRequired: 4, maxStripes: 0 },
       { rankName: "Faixa Laranja", beltColor: "#FFA500", orderIndex: 2, minClassesRequired: 50, minMonthsRequired: 6, maxStripes: 0 },
@@ -434,7 +405,7 @@ export const DEFAULT_MODALITIES: Record<string, DefaultModality> = {
     ],
   },
   "aikido": {
-    name: "Aikido Tradicional (Aikikai)",
+    name: "Aikido",
     description: "Harmonia da energia vital: torções articulares suaves, projeções circulares e neutralização da agressividade.",
     summary:
       "Fundado por Morihei Ueshiba (O-Sensei) no Japão, o Aikido é a arte de harmonizar a energia em movimento. Sem foco em competição esportiva, ensina a fundir-se ao fluxo de força do atacante, redirecionando o vetor da agressão por meio de movimentos circulares graciosos, desequilíbrios sutis e chaves de punho e braço (Ikkyo, Nikyo, Kotegaeshi). Desenvolve calma interior imperturbável, postura elegante e resolução pacífica de conflitos.",

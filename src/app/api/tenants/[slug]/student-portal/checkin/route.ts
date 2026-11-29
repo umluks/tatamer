@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { AttendanceService } from "@/core/services/attendanceService";
 
 interface ScheduleItem {
   day_of_week: number;
@@ -53,13 +54,16 @@ export async function POST(
     const todayDate = sessionDate || new Date().toISOString().split("T")[0];
     const now = new Date();
 
-    let tenantId = "lucas-dos-anjos-bjj";
+    let tenantId = slug;
     let className = "Turma Oficial de Tatame";
     let schedules: ScheduleItem[] = [];
 
     try {
       const supabase = createAdminClient();
       const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
+      if (!tenant && slug !== "distrito-61") {
+        return NextResponse.json({ error: "Academia não encontrada." }, { status: 404 });
+      }
       if (tenant) {
         tenantId = tenant.id;
 
@@ -93,7 +97,7 @@ export async function POST(
       schedules = FALLBACK_CLASSES[classId].schedules;
     }
 
-    // 1. Validação estrita da janela de check-in (24h antes até 3h após o término)
+    // 1. Validação estrita da janela de check-in (24h antes até 4h após o término)
     let isWindowValid = true;
     let windowErrorMessage = "";
 
@@ -109,14 +113,14 @@ export async function POST(
       const classEndDateTime = new Date(year, month - 1, day, endHour, endMin, 0);
 
       const minCheckinTime = new Date(classStartDateTime.getTime() - 24 * 60 * 60 * 1000); // 24h antes
-      const maxCheckinTime = new Date(classEndDateTime.getTime() + 3 * 60 * 60 * 1000);   // 3h após
+      const maxCheckinTime = new Date(classEndDateTime.getTime() + 4 * 60 * 60 * 1000);   // 4h após
 
       if (now < minCheckinTime) {
         isWindowValid = false;
         windowErrorMessage = `Check-in antecipado indisponível. O check-in só pode ser realizado a partir de 24 horas antes do início da aula (a partir de ${minCheckinTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} do dia anterior).`;
       } else if (now > maxCheckinTime) {
         isWindowValid = false;
-        windowErrorMessage = `Prazo de check-in encerrado. A confirmação de presença expira 3 horas após o término da aula (${maxCheckinTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`;
+        windowErrorMessage = `Prazo de check-in encerrado. A confirmação de presença expira 4 horas após o término da aula (${maxCheckinTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}).`;
       }
     }
 
@@ -159,6 +163,8 @@ export async function POST(
         .single();
 
       if (attendance) {
+        AttendanceService.checkAndTriggerMilestone(tenantId, studentId);
+
         return NextResponse.json({
           success: true,
           message: "Check-in confirmado com sucesso! Seu treino está registrado.",

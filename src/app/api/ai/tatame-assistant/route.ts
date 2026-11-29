@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
 
     // 2. Prompt com guardrails e diretrizes especializadas do Tatame Copilot
     const systemPrompt = `Você é o Tatame Copilot da plataforma FightCore, especialista sênior em metodologia de artes marciais.
-Sua missão é gerar um plano de aula dinâmico, seguro e pedagogicamente estruturado para o professor aplicar no dojo.
+Sua missão é gerar um plano de aula dinâmico, seguro e pedagogicamente estruturado para o professor aplicar no tatame.
 Siga rigidamente as normas oficiais da modalidade e nunca sugira técnicas proibidas para a faixa etária ou nível dos alunos.
 
 ${ragContext}`;

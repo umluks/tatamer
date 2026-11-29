@@ -56,16 +56,7 @@ export async function GET(
     const { searchParams } = new URL(request.url);
     const studentId = searchParams.get("studentId");
 
-    let activeTenant: any = {
-      id: "lucas-dos-anjos-bjj",
-      trade_name: "Lucas dos Anjos BJJ",
-      visual_identity: {
-        logoUrl: "/tenants/lucas-dos-anjos-bjj/logo.png",
-        primaryColor: "#FF2E4D",
-        secondaryColor: "#FFFFFF",
-        backgroundColor: "#09090B",
-      },
-    };
+    let activeTenant: any = null;
 
     let studentData: any = null;
     let graduationsData: any[] = [];
@@ -84,16 +75,30 @@ export async function GET(
 
       if (tenant) {
         activeTenant = tenant;
-        if (slug === "lucas-dos-anjos-bjj") {
+        if (slug === "distrito-61") {
           const vi = (tenant.visual_identity as any) || {};
           activeTenant.visual_identity = {
             ...vi,
-            logoUrl: vi.logoUrl || "/tenants/lucas-dos-anjos-bjj/logo.png",
-            primaryColor: vi.primaryColor || "#FF2E4D",
+            logoUrl: vi.logoUrl || "/tenants/distrito-61/logo.svg",
+            primaryColor: vi.primaryColor || "#C62828",
+            secondaryColor: vi.secondaryColor || "#111111",
+            backgroundColor: vi.backgroundColor || "#111111",
+            textColor: vi.textColor || "#F5F5F5",
+            mutedColor: vi.mutedColor || "#777777",
           };
         }
 
-        const targetId = studentId;
+        let targetId = studentId;
+        if (!targetId) {
+          const { data: firstStudent } = await supabase
+            .from("students")
+            .select("id")
+            .eq("tenant_id", activeTenant.id)
+            .order("created_at", { ascending: true })
+            .limit(1)
+            .maybeSingle();
+          if (firstStudent) targetId = firstStudent.id;
+        }
 
         if (targetId) {
           const [
@@ -200,19 +205,52 @@ export async function GET(
       // Falha graciosa mantendo defaults
     }
 
+    if (!activeTenant) {
+      if (slug === "distrito-61") {
+        activeTenant = {
+          id: "distrito-61",
+          trade_name: "DISTRITO 61",
+          visual_identity: {
+            logoUrl: "/tenants/distrito-61/logo.svg",
+            primaryColor: "#C62828",
+            secondaryColor: "#111111",
+            backgroundColor: "#111111",
+            textColor: "#F5F5F5",
+            mutedColor: "#777777",
+          },
+        };
+      } else {
+        return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
+      }
+    }
+
     // Se não encontrou dados de aluno pelo Supabase, monta o perfil oficial de atleta
     if (!studentData) {
-      studentData = {
-        id: studentId || "std-lucas-dos-anjos-1",
-        birth_date: "1998-05-15",
-        status: "active",
-        app_users: {
-          full_name: "Carlos Eduardo Gracie",
-          email: "carlos.gracie@lucasdosanjosbjj.com.br",
-          cpf: "123.456.789-00",
-          phone: "(11) 99887-6655",
-        },
-      };
+      if (slug === "distrito-61") {
+        studentData = {
+          id: studentId || "std-distrito-61-1",
+          birth_date: "1998-03-12",
+          status: "active",
+          app_users: {
+            full_name: "André Costa",
+            email: "andre.costa@aluno.distrito61.com.br",
+            cpf: "610.000.001-01",
+            phone: "(61) 99990-101",
+          },
+        };
+      } else {
+        studentData = {
+          id: studentId || "std-demo-1",
+          birth_date: "1998-05-15",
+          status: "active",
+          app_users: {
+            full_name: "Atleta do Tatame",
+            email: "atleta@fightcore.com.br",
+            cpf: "123.456.789-00",
+            phone: "(11) 99887-6655",
+          },
+        };
+      }
 
       if (graduationsData.length === 0) {
         graduationsData = [
@@ -311,6 +349,19 @@ export async function PATCH(
       const birthYear = new Date(birthDate).getFullYear();
       const currentYear = new Date().getFullYear();
       isMinor = currentYear - birthYear < 18;
+    }
+
+    // Se for menor de idade, contato de emergência e telefone de emergência são obrigatórios
+    if (isMinor) {
+      if (!emergencyContact?.trim() || !cleanEmergencyPhone) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Para atletas menores de 18 anos, é obrigatório preencher o Nome e o Telefone do Contato de Emergência.",
+          },
+          { status: 400 }
+        );
+      }
     }
 
     try {

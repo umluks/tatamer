@@ -5,8 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "typecheck": "tsc --noEmit",
     "start": "next start",
     "lint": "eslint",
+    "db:sanitize": "node scripts/sanitize-database.mjs",
     "fluxo:completo": "node scripts/executar-fluxo-completo.mjs",
     "harness:gate": "node scripts/harness/run-quality-gate.mjs",
     "harness:eval": "node scripts/harness/eval-ai-agent.mjs",

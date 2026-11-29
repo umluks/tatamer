@@ -13,7 +13,7 @@ export async function GET(
     const access = checkFinancialAccess(request, slug);
     if (!access.allowed) {
       return NextResponse.json(
-        { success: false, error: access.error || "Acesso negado aos leads comerciais do dojo." },
+        { success: false, error: access.error || "Acesso negado aos leads comerciais do tatame." },
         { status: 403 }
       );
     }

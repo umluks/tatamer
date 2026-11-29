@@ -24,7 +24,7 @@ export async function POST(
     } = await req.json();
 
     if (!identifier || !identifier.trim()) {
-      return NextResponse.json({ error: "E-mail ou CPF é obrigatório." }, { status: 400 });
+      return NextResponse.json({ error: "O CPF do aluno é obrigatório para entrar." }, { status: 400 });
     }
 
     if (!password || !password.trim()) {
@@ -38,6 +38,14 @@ export async function POST(
     const cleanInput = identifier.trim();
     const isEmail = cleanInput.includes("@");
     const cleanCpf = cleanInput.replace(/\D/g, "");
+
+    // Para login ou cadastro do aluno, exige CPF válido de 11 dígitos
+    if (!cleanCpf || cleanCpf.length !== 11) {
+      return NextResponse.json(
+        { error: "Informe um CPF válido com 11 dígitos para acessar ou se cadastrar." },
+        { status: 400 }
+      );
+    }
 
     try {
       const supabase = createAdminClient();
@@ -54,33 +62,48 @@ export async function POST(
             return NextResponse.json({ error: "Nome completo é obrigatório para cadastro." }, { status: 400 });
           }
 
-          const email = isEmail ? cleanInput.toLowerCase() : `aluno_${cleanCpf || Date.now()}@fightcore.internal`;
+          if (!birthDate) {
+            return NextResponse.json({ error: "Data de nascimento é obrigatória para cadastro." }, { status: 400 });
+          }
+
+          const studentAge = CBJJService.calculateCBJJAge(birthDate);
+          const isMinor = studentAge < 18;
+
+          // Validação obrigatória para menores de idade
+          if (isMinor) {
+            if (!guardianName?.trim() || !guardianPhone?.trim()) {
+              return NextResponse.json(
+                {
+                  error: "Para atletas menores de 18 anos, é obrigatório informar o nome e o telefone do contato de emergência / responsável legal.",
+                },
+                { status: 400 }
+              );
+            }
+          }
+
+          const email = `aluno_${cleanCpf}@fightcore.internal`;
           const passwordHash = hashPassword(password);
 
-          // Verifica se já existe usuário com esse email ou cpf
-          let existingUserQuery = supabase
+          // Verifica se já existe aluno cadastrado com esse CPF nesta academia
+          const { data: existingUser } = await supabase
             .from("app_users")
             .select("id, email, cpf, status")
-            .eq("tenant_id", tenant.id);
-          if (isEmail) {
-            existingUserQuery = existingUserQuery.ilike("email", email);
-          } else if (cleanCpf) {
-            existingUserQuery = existingUserQuery.eq("cpf", cleanCpf);
-          }
-          const { data: existingUser } = await existingUserQuery.maybeSingle();
+            .eq("tenant_id", tenant.id)
+            .eq("cpf", cleanCpf)
+            .maybeSingle();
 
           if (existingUser) {
             if (existingUser.status === "pending") {
               return NextResponse.json(
                 {
                   pendingApproval: true,
-                  error: "Já existe um cadastro com estes dados aguardando aprovação da administração da academia.",
+                  error: "Já existe um cadastro com este CPF aguardando aprovação da administração da academia.",
                 },
                 { status: 400 }
               );
             }
             return NextResponse.json(
-              { error: "Já existe um aluno cadastrado com este e-mail ou CPF nesta academia. Faça login com sua senha." },
+              { error: "Já existe um aluno cadastrado com este CPF nesta academia. Cada aluno pode ter apenas um cadastro. Faça login com seu CPF e senha." },
               { status: 400 }
             );
           }
@@ -92,7 +115,7 @@ export async function POST(
               tenant_id: tenant.id,
               email,
               full_name: fullName.trim(),
-              cpf: cleanCpf || null,
+              cpf: cleanCpf,
               phone: phone || null,
               password_hash: passwordHash,
               status: "pending",
@@ -108,17 +131,16 @@ export async function POST(
               role: "student",
             });
 
-            const studentAge = birthDate ? CBJJService.calculateCBJJAge(birthDate) : 20;
-            const isMinor = studentAge < 18;
-
-            // Cria o estudante com status 'pending'
+            // Cria o estudante com status 'pending' e contato de emergência obrigatório para menores
             const { data: newStudent } = await supabase
               .from("students")
               .insert({
                 tenant_id: tenant.id,
                 user_id: newUser.id,
-                birth_date: birthDate || "2000-01-01",
+                birth_date: birthDate,
                 is_minor: isMinor,
+                emergency_contact: isMinor ? guardianName.trim() : null,
+                emergency_phone: isMinor ? guardianPhone.trim() : null,
                 status: "pending",
               })
               .select()
@@ -134,7 +156,7 @@ export async function POST(
                     tenant_id: tenant.id,
                     email: guardianEmail,
                     full_name: guardianName.trim(),
-                    cpf: (guardianCpf || "").replace(/\D/g, ""),
+                    cpf: (guardianCpf || "").replace(/\D/g, "") || null,
                     phone: guardianPhone || null,
                     status: "active",
                   })
@@ -153,7 +175,7 @@ export async function POST(
                     .insert({
                       tenant_id: tenant.id,
                       user_id: newGuardianUser.id,
-                      relationship_type: guardianRelationship || "Pai / Mãe",
+                      relationship_type: guardianRelationship || "Responsável Legal",
                     })
                     .select()
                     .single();
@@ -168,21 +190,6 @@ export async function POST(
                     });
                   }
                 }
-              }
-
-              // Disparo assíncrono de e-mail de notificação de cadastro recebido em análise
-              try {
-                if (isEmail && newUser.email) {
-                  await EmailService.sendStudentRegistrationPendingEmail({
-                    studentName: newUser.full_name,
-                    studentEmail: newUser.email,
-                    academyName: tenant.trade_name || slug,
-                    slug: tenant.slug,
-                    tenantId: tenant.id,
-                  });
-                }
-              } catch (mailErr) {
-                console.warn("Falha não-bloqueante ao despachar e-mail no auto-cadastro:", mailErr);
               }
 
               return NextResponse.json({
@@ -202,8 +209,8 @@ export async function POST(
             }
           }
         } else {
-          // 2. Busca aluno existente por e-mail ou CPF
-          let userQuery = supabase
+          // 2. Busca aluno existente ESTRITAMENTE por CPF
+          const userQuery = supabase
             .from("app_users")
             .select(`
               id,
@@ -215,13 +222,8 @@ export async function POST(
               must_change_password,
               students!inner(id, birth_date, status, photo_url)
             `)
-            .eq("tenant_id", tenant.id);
-
-          if (isEmail) {
-            userQuery = userQuery.ilike("email", cleanInput);
-          } else {
-            userQuery = userQuery.eq("cpf", cleanCpf);
-          }
+            .eq("tenant_id", tenant.id)
+            .eq("cpf", cleanCpf);
 
           const { data: user } = await userQuery.maybeSingle();
 
@@ -262,7 +264,7 @@ export async function POST(
             if (studentRecord.status === "rejected" || user.status === "rejected") {
               return NextResponse.json(
                 {
-                  error: "Sua solicitação de matrícula foi recusada pela administração da academia. Entre em contato com a recepção do dojo para mais esclarecimentos.",
+                  error: "Sua solicitação de matrícula foi recusada pela administração da academia. Entre em contato com a recepção do tatame para mais esclarecimentos.",
                 },
                 { status: 403 }
               );
@@ -285,7 +287,7 @@ export async function POST(
             });
           } else {
             return NextResponse.json(
-              { error: "Nenhum aluno encontrado com este e-mail ou CPF nesta academia." },
+              { error: "Nenhum aluno encontrado com este CPF nesta academia." },
               { status: 404 }
             );
           }
@@ -313,14 +315,14 @@ export async function POST(
       });
     }
 
-    const demoStudentName = fullName || (cleanInput.includes("@") ? cleanInput.split("@")[0].replace(".", " ") : "Carlos Eduardo Gracie");
-    const demoEmail = isEmail ? cleanInput : `aluno@lucasdosanjosbjj.com.br`;
+    const demoStudentName = fullName || (cleanInput.includes("@") ? cleanInput.split("@")[0].replace(".", " ") : "Atleta Oficial");
+    const demoEmail = isEmail ? cleanInput : `aluno@fightcore.com.br`;
 
     return NextResponse.json({
       success: true,
       student: {
-        id: "std-lucas-dos-anjos-1",
-        userId: "usr-lucas-dos-anjos-1",
+        id: "std-demo-1",
+        userId: "usr-demo-1",
         fullName: demoStudentName.replace(/\b\w/g, (l: string) => l.toUpperCase()),
         email: demoEmail,
         cpf: cleanCpf || "123.456.789-00",

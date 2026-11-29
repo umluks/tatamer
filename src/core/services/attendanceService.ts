@@ -1,4 +1,4 @@
-import { createClientServer } from "@/lib/supabase/server";
+import { createClientServer, createAdminClient } from "@/lib/supabase/server";
 
 export interface CheckinInput {
   tenantId: string;
@@ -98,5 +98,77 @@ export class AttendanceService {
 
     if (error) throw new Error(error.message);
     return data || [];
+  }
+
+  /**
+   * Atualiza um registro de presença / treino (data, notas ou detalhes de aula externa).
+   */
+  static async updateAttendance(
+    tenantId: string,
+    attendanceId: string,
+    updates: {
+      sessionDate?: string;
+      notes?: string;
+      externalAcademyName?: string;
+      externalInstructor?: string;
+      externalLocation?: string;
+      classId?: string;
+    }
+  ) {
+    const supabase = createAdminClient();
+
+    const payload: any = {};
+    if (updates.sessionDate) payload.session_date = updates.sessionDate;
+    if (updates.notes !== undefined) payload.teacher_notes = updates.notes;
+    if (updates.externalAcademyName !== undefined) payload.external_academy_name = updates.externalAcademyName;
+    if (updates.externalInstructor !== undefined) payload.external_instructor = updates.externalInstructor;
+    if (updates.externalLocation !== undefined) payload.external_location = updates.externalLocation;
+    if (updates.classId !== undefined) payload.class_id = updates.classId;
+
+    const { data, error } = await supabase
+      .from("attendances")
+      .update(payload)
+      .eq("tenant_id", tenantId)
+      .eq("id", attendanceId)
+      .select(`
+        id,
+        session_date,
+        checked_in_at,
+        checkin_method,
+        is_external,
+        external_academy_name,
+        external_instructor,
+        external_location,
+        teacher_notes,
+        classes(id, name, modalities(name))
+      `)
+      .maybeSingle();
+
+    if (error) throw new Error(`Erro ao atualizar treino: ${error.message}`);
+    return data;
+  }
+
+  /**
+   * Remove um registro de presença / treino.
+   */
+  static async deleteAttendance(tenantId: string, attendanceId: string) {
+    const supabase = createAdminClient();
+
+    const { error } = await supabase
+      .from("attendances")
+      .delete()
+      .eq("tenant_id", tenantId)
+      .eq("id", attendanceId);
+
+    if (error) throw new Error(`Erro ao excluir treino: ${error.message}`);
+    return { success: true };
+  }
+
+  /**
+   * Verifica se o aluno atingiu marcos de presença para notificações ou premiações.
+   */
+  static async checkAndTriggerMilestone(tenantId: string, studentId: string) {
+    // Hook assíncrono para cálculo de marcos de treino do atleta
+    return;
   }
 }

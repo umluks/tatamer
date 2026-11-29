@@ -83,7 +83,7 @@ export interface ModalityRuleProfile {
 export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = {
   "jiu-jitsu": {
     id: "jiu-jitsu",
-    name: "Jiu-Jitsu Brasileiro (BJJ)",
+    name: "Jiu-Jitsu",
     badge: "Padrão Oficial CBJJ / IBJJF",
     governingBody: "CBJJ & IBJJF",
     officialLinks: [
@@ -191,7 +191,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
 
   "judo": {
     id: "judo",
-    name: "Judô Olímpico",
+    name: "Judô",
     badge: "Padrão Oficial CBJ / IJF",
     governingBody: "CBJ & FIJ (Federação Internacional de Judô)",
     officialLinks: [
@@ -304,7 +304,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
 
   "boxe": {
     id: "boxe",
-    name: "Boxe Tradicional (Nobre Arte)",
+    name: "Boxe",
     badge: "Padrão Oficial CBBoxe / IBA / COI",
     governingBody: "CBBoxe & IBA (International Boxing Association)",
     officialLinks: [
@@ -408,7 +408,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
 
   "muay-thai": {
     id: "muay-thai",
-    name: "Muay Thai Tradicional",
+    name: "Muay Thai",
     badge: "Padrão Oficial CBKB / WMC / IFMA",
     governingBody: "CBKB & WMC (World Muaythai Council)",
     officialLinks: [
@@ -511,7 +511,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
 
   "karate": {
     id: "karate",
-    name: "Karatê Tradicional (WKF / Shotokan)",
+    name: "Karatê",
     badge: "Padrão Oficial CBK / WKF",
     governingBody: "CBK & WKF (World Karate Federation)",
     officialLinks: [
@@ -703,7 +703,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
 
   "taekwondo": {
     id: "taekwondo",
-    name: "Taekwondo Olímpico (WT)",
+    name: "Taekwondo",
     badge: "Padrão Oficial CBTKD / World Taekwondo",
     governingBody: "CBTKD & World Taekwondo (WT / COI)",
     officialLinks: [
@@ -799,7 +799,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
 
   "wrestling": {
     id: "wrestling",
-    name: "Wrestling (Luta Olímpica)",
+    name: "Wrestling",
     badge: "Padrão Oficial CBW / UWW / COI",
     governingBody: "CBW & United World Wrestling (UWW)",
     officialLinks: [

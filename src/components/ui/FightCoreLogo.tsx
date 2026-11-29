@@ -37,38 +37,38 @@ export function FightCoreLogo({
     xl: "text-sm tracking-wide",
   };
 
-  // Brasão Marcial Oficial: Tatame Octogonal, Golpe em F + Guarda em C com Nó de Faixa Preta
+  // Brasão Marcial Oficial FightCore: Tatame Octogonal, Golpe em F + Guarda em C com Nó de Faixa
   const CrestElement = (
     <svg
       viewBox="0 0 512 512"
-      className={`${iconSizes[size]} shrink-0 transition-transform duration-300 hover:scale-105 drop-shadow-[0_4px_16px_rgba(255,46,77,0.3)]`}
+      className={`${iconSizes[size]} shrink-0 transition-transform duration-300 hover:scale-105 drop-shadow-[0_4px_16px_rgba(255,193,7,0.25)]`}
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        {/* Gradiente de fundo do Tatame */}
+        {/* Fundo Grafite */}
         <radialGradient id="fcTatamiBg" cx="50%" cy="35%" r="70%">
-          <stop offset="0%" stopColor="#1E1A24" />
-          <stop offset="60%" stopColor="#121017" />
-          <stop offset="100%" stopColor="#08070A" />
+          <stop offset="0%" stopColor="#292929" />
+          <stop offset="60%" stopColor="#191919" />
+          <stop offset="100%" stopColor="#1C1C1C" />
         </radialGradient>
 
-        {/* Gradiente Vermelho Marcial */}
-        <linearGradient id="fcRedGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#FF415B" />
-          <stop offset="50%" stopColor="#FF2E4D" />
-          <stop offset="100%" stopColor="#B3092B" />
+        {/* Gradiente Amarelo Ouro Oficial */}
+        <linearGradient id="fcGoldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#FFE082" />
+          <stop offset="50%" stopColor="#FFC107" />
+          <stop offset="100%" stopColor="#E5A900" />
         </linearGradient>
 
-        {/* Gradiente Branco / Prata */}
+        {/* Gradiente Branco */}
         <linearGradient id="fcWhiteGrad" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="100%" stopColor="#E2E8F0" />
+          <stop offset="100%" stopColor="#F5F5F5" />
         </linearGradient>
 
-        {/* Filtro de Brilho Dinâmico */}
+        {/* Filtro de Brilho Dinâmico Amarelo */}
         <filter id="fcCoreGlow" x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="6" stdDeviation="10" floodColor="#FF2E4D" floodOpacity="0.45" />
+          <feDropShadow dx="0" dy="4" stdDeviation="8" floodColor="#FFC107" floodOpacity="0.35" />
         </filter>
       </defs>
 
@@ -76,24 +76,24 @@ export function FightCoreLogo({
       <polygon
         points="152,24 360,24 488,152 488,360 360,488 152,488 24,360 24,152"
         fill="url(#fcTatamiBg)"
-        stroke="#2E2838"
+        stroke="#414141"
         strokeWidth="6"
       />
 
-      {/* Anel de Precisão Interior em Vermelho */}
+      {/* Anel de Precisão Interior em Amarelo */}
       <polygon
         points="158,36 354,36 476,158 476,354 354,476 158,476 36,354 36,158"
         fill="none"
-        stroke="url(#fcRedGrad)"
+        stroke="url(#fcGoldGrad)"
         strokeWidth="3.5"
         strokeOpacity="0.9"
       />
 
       {/* Detalhes de Cantoneiras Marciais */}
-      <line x1="152" y1="24" x2="158" y2="36" stroke="#FF2E4D" strokeWidth="2" opacity="0.6" />
-      <line x1="360" y1="24" x2="354" y2="36" stroke="#FF2E4D" strokeWidth="2" opacity="0.6" />
-      <line x1="488" y1="152" x2="476" y2="158" stroke="#FF2E4D" strokeWidth="2" opacity="0.6" />
-      <line x1="488" y1="360" x2="476" y2="354" stroke="#FF2E4D" strokeWidth="2" opacity="0.6" />
+      <line x1="152" y1="24" x2="158" y2="36" stroke="#FFC107" strokeWidth="2" opacity="0.6" />
+      <line x1="360" y1="24" x2="354" y2="36" stroke="#FFC107" strokeWidth="2" opacity="0.6" />
+      <line x1="488" y1="152" x2="476" y2="158" stroke="#FFC107" strokeWidth="2" opacity="0.6" />
+      <line x1="488" y1="360" x2="476" y2="354" stroke="#FFC107" strokeWidth="2" opacity="0.6" />
 
       {/* Monograma Central: O 'F' (Força/Luta) e o 'C' (Core/Guarda) */}
       <g transform="translate(256, 246) scale(1.36)">
@@ -118,12 +118,12 @@ export function FightCoreLogo({
         {/* O 'C' do Core (Arco Dinâmico de Defesa e Impacto) */}
         <path
           d="M 68 -46 L 98 -46 L 78 -20 L 68 -20 C 84 -2 84 36 64 50 L -8 50 L -24 74 L 74 74 C 114 74 124 18 106 -18 Z"
-          fill="url(#fcRedGrad)"
+          fill="url(#fcGoldGrad)"
           filter="url(#fcCoreGlow)"
         />
 
-        {/* Nó Central da Faixa Preta com Ponta Vermelha */}
-        <polygon points="-20,20 22,20 38,40 -6,40" fill="url(#fcRedGrad)" />
+        {/* Nó Central da Faixa com Ponta Amarela */}
+        <polygon points="-20,20 22,20 38,40 -6,40" fill="url(#fcGoldGrad)" />
         {/* Graus da Faixa */}
         <rect x="-16" y="24" width="3" height="12" fill="#FFFFFF" rx="0.5" />
         <rect x="-9" y="24" width="3" height="12" fill="#FFFFFF" rx="0.5" />
@@ -143,7 +143,7 @@ export function FightCoreLogo({
         textAnchor="middle"
         fill="#FFFFFF"
       >
-        FIGHT<tspan fill="#FF2E4D">CORE</tspan>
+        FIGHT<tspan fill="#FFC107">CORE</tspan>
       </text>
     </svg>
   );
@@ -165,15 +165,15 @@ export function FightCoreLogo({
         <div className="mt-4">
           <div className={`font-black italic tracking-wider leading-none ${textSizes[size]}`}>
             <span className="text-white">FIGHT</span>
-            <span className="text-[#FF2E4D]">CORE</span>
+            <span className="text-[#FFC107]">CORE</span>
           </div>
           {showTagline && (
             <div className="mt-2.5 flex items-center justify-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF2E4D]"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FFC107]"></span>
               <span className={`font-medium text-zinc-300 ${taglineSizes[size]}`}>
-                A essência da luta. <span className="text-[#FF2E4D] font-bold">A gestão da sua academia.</span>
+                A essência da luta. <span className="text-[#FFC107] font-bold">A gestão da sua academia.</span>
               </span>
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF2E4D]"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FFC107]"></span>
             </div>
           )}
         </div>
@@ -188,12 +188,12 @@ export function FightCoreLogo({
       <div className="flex flex-col justify-center">
         <div className={`font-black italic tracking-wider leading-none ${textSizes[size]}`}>
           <span className="text-white">FIGHT</span>
-          <span className="text-[#FF2E4D]">CORE</span>
+          <span className="text-[#FFC107]">CORE</span>
         </div>
         {showTagline && (
           <div className="mt-1 flex items-center gap-1.5">
-            <span className="w-1 h-1 rounded-full bg-[#FF2E4D] shrink-0"></span>
-            <span className={`font-medium text-zinc-400 leading-none ${taglineSizes[size]}`}>
+            <span className="w-1 h-1 rounded-full bg-[#FFC107] shrink-0"></span>
+            <span className={`font-medium text-[#A5A5A5] leading-none ${taglineSizes[size]}`}>
               A essência da luta. <span className="text-zinc-200 font-semibold">A gestão da sua academia.</span>
             </span>
           </div>

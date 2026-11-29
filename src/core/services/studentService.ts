@@ -1,8 +1,15 @@
-import { createClientServer, createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { CBJJService } from "./cbjjService";
 import { hashPassword } from "@/lib/authAdmin";
 import { EmailService } from "./emailService";
 import { PushService } from "./pushService";
+import {
+  sanitizeString,
+  sanitizeEmail,
+  sanitizeCpf,
+  sanitizePhone,
+  stripSensitiveFields,
+} from "@/lib/sanitize";
 
 export interface CreateStudentInput {
   tenantId: string;
@@ -60,7 +67,8 @@ export class StudentService {
           ranks_config(rank_name, belt_color)
         ),
         student_guardians(
-          relationship_type,
+          can_pickup,
+          financial_responsible,
           guardians(
             id,
             relationship_type,
@@ -89,7 +97,7 @@ export class StudentService {
       );
     }
 
-    return result;
+    return stripSensitiveFields(result);
   }
 
   /**
@@ -132,61 +140,178 @@ export class StudentService {
       }
     }
 
-    // 1. Cria usuário base do aluno com senha padrão fácil e flag de primeiro acesso
+    // 1. Sanitização de entradas e recuperação/criação de usuário
     const defaultInitialPassword = "Tatame@123";
-    const initialPasswordHash = hashPassword(defaultInitialPassword);
+    const fullName = sanitizeString(input.fullName);
+    const normalizedEmail = sanitizeEmail(input.email);
+    const cleanCpf = sanitizeCpf(input.cpf);
+    const phone = sanitizePhone(input.phone);
+    const emergencyContact = sanitizeString(input.emergencyContact) || null;
+    const emergencyPhone = sanitizePhone(input.emergencyPhone);
+    const medicalNotes = sanitizeString(input.medicalNotes) || null;
 
-    const { data: user, error: userErr } = await supabase
+    if (!normalizedEmail) {
+      throw new Error("E-mail inválido ou não fornecido.");
+    }
+    if (!fullName) {
+      throw new Error("Nome completo é obrigatório.");
+    }
+
+    // Verifica se já existe um app_user com este e-mail nesta academia
+    const { data: existingAppUser } = await supabase
       .from("app_users")
-      .insert({
-        tenant_id: input.tenantId,
-        email: input.email.toLowerCase().trim(),
-        full_name: input.fullName,
-        cpf: input.cpf?.replace(/\D/g, "") || null,
-        phone: input.phone || null,
-        avatar_url: input.photoUrl || null,
-        status: "active",
-        password_hash: initialPasswordHash,
-        must_change_password: true,
-      })
-      .select()
-      .single();
+      .select("id, full_name, email, status")
+      .eq("tenant_id", input.tenantId)
+      .eq("email", normalizedEmail)
+      .maybeSingle();
 
-    if (userErr || !user) {
-      throw new Error(`Erro ao cadastrar usuário do aluno: ${userErr?.message}`);
+    let studentRecord: any = null;
+    let studentUserId: string;
+
+    if (existingAppUser) {
+      // Verifica se o usuário já possui perfil de atleta na tabela students
+      const { data: existingStudent } = await supabase
+        .from("students")
+        .select("id, user_id, status, is_minor")
+        .eq("tenant_id", input.tenantId)
+        .eq("user_id", existingAppUser.id)
+        .maybeSingle();
+
+      if (existingStudent) {
+        // Se o atleta já estiver com status ativo nesta academia, bloqueia com mensagem clara em português
+        if (existingStudent.status === "active") {
+          throw new Error(
+            `Já existe um aluno ativo cadastrado com o e-mail "${normalizedEmail}" (${existingAppUser.full_name}). Para atualizar os dados deste atleta, utilize o botão "Editar Dados" na listagem de alunos.`
+          );
+        }
+
+        // Se o atleta existia mas estava inativo, trancado, recusado ou pendente: reativa e atualiza os dados
+        studentUserId = existingAppUser.id;
+
+        // Atualiza status e dados do app_user
+        await supabase
+          .from("app_users")
+          .update({
+            full_name: fullName,
+            cpf: cleanCpf || undefined,
+            phone: phone || undefined,
+            avatar_url: input.photoUrl || undefined,
+            status: "active",
+          })
+          .eq("id", existingAppUser.id);
+
+        // Atualiza e reativa o registro em students
+        const { data: updatedStudent, error: reactivateErr } = await supabase
+          .from("students")
+          .update({
+            birth_date: input.birthDate,
+            gender: input.gender || null,
+            is_minor: isActuallyMinor,
+            emergency_contact: emergencyContact,
+            emergency_phone: emergencyPhone,
+            medical_notes: medicalNotes,
+            photo_url: input.photoUrl || null,
+            status: "active",
+          })
+          .eq("id", existingStudent.id)
+          .select()
+          .single();
+
+        if (reactivateErr || !updatedStudent) {
+          throw new Error(`Erro ao reativar cadastro do atleta: ${reactivateErr?.message}`);
+        }
+
+        studentRecord = updatedStudent;
+      } else {
+        // O app_user existe (ex: cadastrado anteriormente como responsável ou recepcionista), mas não possui perfil de atleta
+        studentUserId = existingAppUser.id;
+
+        await supabase
+          .from("app_users")
+          .update({
+            full_name: fullName,
+            cpf: cleanCpf || undefined,
+            phone: phone || undefined,
+            avatar_url: input.photoUrl || undefined,
+            status: "active",
+          })
+          .eq("id", existingAppUser.id);
+      }
+    } else {
+      // Usuário inédito: cria registro em app_users
+      const initialPasswordHash = hashPassword(defaultInitialPassword);
+
+      const { data: newUser, error: userErr } = await supabase
+        .from("app_users")
+        .insert({
+          tenant_id: input.tenantId,
+          email: normalizedEmail,
+          full_name: fullName,
+          cpf: cleanCpf,
+          phone: phone,
+          avatar_url: input.photoUrl || null,
+          status: "active",
+          password_hash: initialPasswordHash,
+          must_change_password: true,
+        })
+        .select()
+        .single();
+
+      if (userErr || !newUser) {
+        if (userErr?.code === "23505" || userErr?.message?.includes("unique constraint") || userErr?.message?.includes("duplicate key")) {
+          throw new Error(`Já existe um usuário cadastrado com o e-mail "${normalizedEmail}" nesta academia.`);
+        }
+        throw new Error(`Erro ao cadastrar usuário do aluno: ${userErr?.message}`);
+      }
+
+      studentUserId = newUser.id;
     }
 
-    // 2. Atribui perfil 'student'
-    await supabase.from("user_roles").insert({
-      tenant_id: input.tenantId,
-      user_id: user.id,
-      role: "student",
-    });
-
-    // 3. Cria registro específico na tabela students
-    const { data: student, error: studentErr } = await supabase
-      .from("students")
-      .insert({
+    // 2. Garante atribuição do perfil 'student' com upsert para não violar restrição única
+    await supabase.from("user_roles").upsert(
+      {
         tenant_id: input.tenantId,
-        user_id: user.id,
-        birth_date: input.birthDate,
-        gender: input.gender || null,
-        is_minor: isActuallyMinor,
-        emergency_contact: input.emergencyContact || null,
-        emergency_phone: input.emergencyPhone || null,
-        medical_notes: input.medicalNotes || null,
-        photo_url: input.photoUrl || null,
-        status: "active",
-      })
-      .select()
-      .single();
+        user_id: studentUserId,
+        role: "student",
+      },
+      { onConflict: "tenant_id,user_id,role" }
+    );
 
-    if (studentErr || !student) {
-      throw new Error(`Erro ao criar perfil de atleta: ${studentErr?.message}`);
+    // 3. Se for novo atleta, cria registro específico na tabela students
+    if (!studentRecord) {
+      const { data: newStudent, error: studentErr } = await supabase
+        .from("students")
+        .insert({
+          tenant_id: input.tenantId,
+          user_id: studentUserId,
+          birth_date: input.birthDate,
+          gender: input.gender || null,
+          is_minor: isActuallyMinor,
+          emergency_contact: emergencyContact,
+          emergency_phone: emergencyPhone,
+          medical_notes: medicalNotes,
+          photo_url: input.photoUrl || null,
+          status: "active",
+        })
+        .select()
+        .single();
+
+      if (studentErr || !newStudent) {
+        throw new Error(`Erro ao criar perfil de atleta: ${studentErr?.message}`);
+      }
+
+      studentRecord = newStudent;
     }
+
+    const student = studentRecord;
 
     // 4. Se for menor de idade e tiver dados de responsável, cria o vínculo
     if (isActuallyMinor && input.guardian) {
+      const guardianFullName = sanitizeString(input.guardian.fullName);
+      const guardianEmail = sanitizeEmail(input.guardian.email);
+      const guardianCpf = sanitizeCpf(input.guardian.cpf) || "";
+      const guardianPhone = sanitizePhone(input.guardian.phone) || "";
+
       // Cria ou busca o usuário do responsável
       let guardianUserId: string;
 
@@ -194,7 +319,7 @@ export class StudentService {
         .from("app_users")
         .select("id")
         .eq("tenant_id", input.tenantId)
-        .eq("email", input.guardian.email.toLowerCase().trim())
+        .eq("email", guardianEmail)
         .maybeSingle();
 
       if (existingUser) {
@@ -204,10 +329,10 @@ export class StudentService {
           .from("app_users")
           .insert({
             tenant_id: input.tenantId,
-            email: input.guardian.email.toLowerCase().trim(),
-            full_name: input.guardian.fullName,
-            cpf: input.guardian.cpf.replace(/\D/g, ""),
-            phone: input.guardian.phone,
+            email: guardianEmail,
+            full_name: guardianFullName,
+            cpf: guardianCpf,
+            phone: guardianPhone,
             status: "active",
           })
           .select()
@@ -218,47 +343,79 @@ export class StudentService {
         }
         guardianUserId = newGuardianUser.id;
 
-        // Atribui perfil 'guardian'
-        await supabase.from("user_roles").insert({
-          tenant_id: input.tenantId,
-          user_id: guardianUserId,
-          role: "guardian",
-        });
+        // Atribui perfil 'guardian' com upsert
+        await supabase.from("user_roles").upsert(
+          {
+            tenant_id: input.tenantId,
+            user_id: guardianUserId,
+            role: "guardian",
+          },
+          { onConflict: "tenant_id,user_id,role" }
+        );
       }
 
-      // Cria registro na tabela guardians
-      const { data: guardianRecord, error: gRecErr } = await supabase
+      // Cria ou recupera registro na tabela guardians
+      let guardianRecordId: string;
+      const { data: existingGuardianRecord } = await supabase
         .from("guardians")
-        .insert({
-          tenant_id: input.tenantId,
-          user_id: guardianUserId,
-          relationship_type: input.guardian.relationshipType,
-        })
-        .select()
-        .single();
+        .select("id")
+        .eq("tenant_id", input.tenantId)
+        .eq("user_id", guardianUserId)
+        .maybeSingle();
 
-      if (!gRecErr && guardianRecord) {
-        // Vincula aluno ao responsável
-        await supabase.from("student_guardians").insert({
+      if (existingGuardianRecord) {
+        guardianRecordId = existingGuardianRecord.id;
+      } else {
+        const { data: newGuardianRecord, error: gRecErr } = await supabase
+          .from("guardians")
+          .insert({
+            tenant_id: input.tenantId,
+            user_id: guardianUserId,
+            relationship_type: input.guardian.relationshipType,
+          })
+          .select()
+          .single();
+
+        if (gRecErr || !newGuardianRecord) {
+          throw new Error(`Erro ao registrar vínculo de responsável: ${gRecErr?.message}`);
+        }
+        guardianRecordId = newGuardianRecord.id;
+      }
+
+      // Vincula aluno ao responsável (upsert para evitar duplicata)
+      await supabase.from("student_guardians").upsert(
+        {
           tenant_id: input.tenantId,
           student_id: student.id,
-          guardian_id: guardianRecord.id,
+          guardian_id: guardianRecordId,
           can_pickup: true,
           financial_responsible: input.guardian.financialResponsible,
-        });
-      }
+        },
+        { onConflict: "student_id,guardian_id" }
+      );
     }
 
-    // 5. Se foi fornecida graduação inicial (faixa/grau), registra
+    // 5. Se foi fornecida graduação inicial (faixa/grau), registra caso ainda não exista
     if (input.initialModalityId && input.initialRankId) {
-      await supabase.from("student_graduations").insert({
-        tenant_id: input.tenantId,
-        student_id: student.id,
-        modality_id: input.initialModalityId,
-        rank_id: input.initialRankId,
-        stripes: input.initialStripes || 0,
-        graduation_date: new Date().toISOString().split("T")[0],
-      });
+      const { data: existingGrad } = await supabase
+        .from("student_graduations")
+        .select("id")
+        .eq("tenant_id", input.tenantId)
+        .eq("student_id", student.id)
+        .eq("modality_id", input.initialModalityId)
+        .eq("rank_id", input.initialRankId)
+        .maybeSingle();
+
+      if (!existingGrad) {
+        await supabase.from("student_graduations").insert({
+          tenant_id: input.tenantId,
+          student_id: student.id,
+          modality_id: input.initialModalityId,
+          rank_id: input.initialRankId,
+          stripes: input.initialStripes || 0,
+          graduation_date: new Date().toISOString().split("T")[0],
+        });
+      }
     }
 
     // 6. Disparo assíncrono de e-mail ao novo atleta com credenciais padrão e aviso de primeiro acesso
@@ -284,7 +441,7 @@ export class StudentService {
       console.warn("Falha não-bloqueante ao despachar e-mail com credenciais do aluno:", emailErr);
     }
 
-    return student;
+    return stripSensitiveFields(student);
   }
 
   /**

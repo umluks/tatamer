@@ -37,6 +37,8 @@ export async function POST(
       content: body.content,
       targetType: body.targetType || "all",
       targetId: body.targetId,
+      notifyEmail: body.notifyEmail !== false,
+      notifyWhatsApp: body.notifyWhatsApp !== false,
     });
 
     return NextResponse.json({ success: true, announcement });

@@ -19,6 +19,13 @@ export interface VisualIdentity {
   coverImageUrl?: string;
   galleryImages?: string[];
   bannerText?: string;
+  themeMode?: "default" | "custom" | "extracted";
+  extractedPalette?: {
+    primaryColor: string;
+    secondaryColor: string;
+    surfaceAccent?: string;
+    allCandidates?: string[];
+  };
 }
 
 export interface ContactInfo {

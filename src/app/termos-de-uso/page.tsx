@@ -9,9 +9,9 @@ export default function TermosDeUsoPage({ defaultTab = "terms" }: { defaultTab?:
   const [activeTab, setActiveTab] = useState<"terms" | "privacy">(defaultTab);
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-100 flex flex-col selection:bg-red-500 selection:text-white">
+    <div className="min-h-screen bg-[#1C1C1C] text-[#F5F5F5] flex flex-col selection:bg-[#FFC107] selection:text-[#191919]">
       {/* Header Oficial */}
-      <header className="border-b border-[#1E1E26] bg-[#0E0E12]/90 backdrop-blur-md sticky top-0 z-40">
+      <header className="border-b border-[#414141] bg-[#191919]/90 backdrop-blur-md sticky top-0 z-40">
         <div className="max-w-5xl mx-auto px-4 h-18 flex items-center justify-between">
           <Link href="/" className="flex items-center space-x-3 group">
             <FightCoreLogo variant="horizontal" size="sm" />
@@ -20,7 +20,7 @@ export default function TermosDeUsoPage({ defaultTab = "terms" }: { defaultTab?:
           <div className="flex items-center space-x-3">
             <Link
               href="/"
-              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white hover:bg-[#1A1A22] border border-[#24242F] transition-colors"
+              className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white hover:bg-[#292929] border border-[#414141] transition-colors"
             >
               <Home className="w-3.5 h-3.5" />
               <span>Voltar ao Início</span>
@@ -33,7 +33,7 @@ export default function TermosDeUsoPage({ defaultTab = "terms" }: { defaultTab?:
       <main className="max-w-4xl mx-auto px-4 py-12 flex-1 w-full">
         {/* Banner do Título */}
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-red-950/60 border border-red-500/50 text-[#FF2E4D] text-xs font-bold mb-4 shadow-sm">
+          <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-[#292929] border border-[#414141] text-[#FFC107] text-xs font-bold mb-4 shadow-sm">
             <Scale className="w-4 h-4" />
             <span>Documentação Legal Oficial FightCore</span>
           </div>
@@ -41,19 +41,19 @@ export default function TermosDeUsoPage({ defaultTab = "terms" }: { defaultTab?:
             Termos de Uso & Privacidade
           </h1>
           <p className="mt-3 text-xs sm:text-sm text-zinc-400">
-            Regulamento operacional da plataforma SaaS FightCore, compromisso com a LGPD e diretrizes para dojos e praticantes de artes marciais.
+            Regulamento operacional da plataforma SaaS FightCore, compromisso com a LGPD e diretrizes para tatames e praticantes de artes marciais.
           </p>
         </div>
 
         {/* Abas Alternadoras */}
         <div className="flex justify-center mb-8">
-          <div className="p-1.5 bg-[#14141A] border border-[#24242F] rounded-2xl flex space-x-1 shadow-lg">
+          <div className="p-1.5 bg-[#191919] border border-[#414141] rounded-2xl flex space-x-1 shadow-lg">
             <button
               onClick={() => setActiveTab("terms")}
               className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center space-x-2 ${
                 activeTab === "terms"
-                  ? "bg-[#FF2E4D] text-white shadow-md shadow-red-500/20"
-                  : "text-zinc-400 hover:text-white hover:bg-[#1E1E26]"
+                  ? "bg-[#FFC107] text-[#191919] font-black shadow-md"
+                  : "text-zinc-400 hover:text-white hover:bg-[#292929]"
               }`}
             >
               <FileText className="w-4 h-4" />
@@ -63,8 +63,8 @@ export default function TermosDeUsoPage({ defaultTab = "terms" }: { defaultTab?:
               onClick={() => setActiveTab("privacy")}
               className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer flex items-center space-x-2 ${
                 activeTab === "privacy"
-                  ? "bg-[#FF2E4D] text-white shadow-md shadow-red-500/20"
-                  : "text-zinc-400 hover:text-white hover:bg-[#1E1E26]"
+                  ? "bg-[#FFC107] text-[#191919] font-black shadow-md"
+                  : "text-zinc-400 hover:text-white hover:bg-[#292929]"
               }`}
             >
               <Lock className="w-4 h-4" />
@@ -113,7 +113,7 @@ export default function TermosDeUsoPage({ defaultTab = "terms" }: { defaultTab?:
                   <span>Responsabilidade Médica, Física e no Tatame</span>
                 </h2>
                 <p className="text-zinc-300 leading-relaxed text-sm">
-                  A prática de artes marciais (Jiu-Jitsu, Muay Thai, Judô, Boxe, Karatê, MMA, Defesa Pessoal, etc.) pressupõe esforço físico intenso e risco inerente de contato físico. A CONTRATANTE (academia/dojo) e seus respectivos professores e instrutores credenciados são os <strong>únicos e exclusivos responsáveis</strong> pela:
+                  A prática de artes marciais (Jiu-Jitsu, Muay Thai, Judô, Boxe, Karatê, MMA, Defesa Pessoal, etc.) pressupõe esforço físico intenso e risco inerente de contato físico. A CONTRATANTE (academia/tatame) e seus respectivos professores e instrutores credenciados são os <strong>únicos e exclusivos responsáveis</strong> pela:
                 </p>
                 <ul className="list-disc pl-5 mt-2 space-y-1 text-zinc-300 text-sm">
                   <li>Exigência, verificação e arquivamento de atestados médicos de aptidão física dos atletas;</li>
@@ -132,7 +132,7 @@ export default function TermosDeUsoPage({ defaultTab = "terms" }: { defaultTab?:
                   <span>Pagamentos e Chave PIX da Academia (Sem Intermediação)</span>
                 </h2>
                 <p className="text-zinc-300 leading-relaxed text-sm">
-                  A plataforma gera faturas e payloads de QR Code PIX (padrão EMV BR Code BACEN) diretamente vinculados à chave bancária cadastrada pelo administrador do dojo. A FightCore:
+                  A plataforma gera faturas e payloads de QR Code PIX (padrão EMV BR Code BACEN) diretamente vinculados à chave bancária cadastrada pelo administrador do tatame. A FightCore:
                 </p>
                 <ul className="list-disc pl-5 mt-2 space-y-1 text-zinc-300 text-sm">
                   <li>Não retém, não custodia e não movimenta os valores pagos pelos alunos;</li>
@@ -179,7 +179,7 @@ export default function TermosDeUsoPage({ defaultTab = "terms" }: { defaultTab?:
                   <span>Quais Dados Pessoais Coletamos</span>
                 </h2>
                 <p className="text-zinc-300 leading-relaxed text-sm">
-                  Coletamos apenas as informações estritamente necessárias para a gestão do dojo:
+                  Coletamos apenas as informações estritamente necessárias para a gestão do tatame:
                 </p>
                 <ul className="list-disc pl-5 mt-2 space-y-1 text-zinc-300 text-sm">
                   <li><strong>Dados Cadastrais:</strong> Nome completo, CPF, e-mail, telefone/WhatsApp e data de nascimento;</li>

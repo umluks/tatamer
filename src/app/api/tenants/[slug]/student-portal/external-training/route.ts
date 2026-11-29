@@ -30,7 +30,7 @@ export async function POST(
 
     const attendanceDate = sessionDate || new Date().toISOString().split("T")[0];
 
-    // Registra o treino externo
+    // Registra o treino externo usando método 'manual' para total conformidade com o constraint do Postgres
     const { data: attendance, error } = await supabase
       .from("attendances")
       .insert({
@@ -38,15 +38,15 @@ export async function POST(
         student_id: studentId,
         session_date: attendanceDate,
         checked_in_at: new Date().toISOString(),
-        checkin_method: "external_guest_class",
+        checkin_method: "manual",
         is_external: true,
         external_academy_name: externalAcademyName,
         external_instructor: externalInstructor || null,
         external_location: externalLocation || null,
-        teacher_notes: notes || "Treino externo / Aula avulsa em outra academia",
+        teacher_notes: notes ? `[Aula Externa] ${notes}` : "Treino externo / Aula avulsa em outra academia",
       })
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
       return NextResponse.json({ error: `Erro ao registrar aula avulsa: ${error.message}` }, { status: 400 });

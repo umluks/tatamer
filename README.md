@@ -178,8 +178,7 @@ npm run build
 - **Academias de Demonstração:**
   - Gracie Barra Matriz: `/academia/gracie-barra-matriz`
   - Tatame Dojô Central: `/academia/tatame-dojo-central`
-  - Lucas dos Anjos BJJ: `/academia/lucas-dos-anjos-bjj`
-
+  
 ---
 
 ## 📄 Licença e Direitos

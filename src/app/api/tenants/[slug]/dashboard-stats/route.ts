@@ -34,57 +34,20 @@ export async function GET(
       .eq("slug", slug)
       .single();
 
-    let activeTenant: any = tenant;
-
-    if (!activeTenant && slug === "lucas-dos-anjos-bjj") {
-      activeTenant = {
-        id: "lucas-dos-anjos-bjj",
-        trade_name: "Lucas dos Anjos BJJ",
-        legal_name: "Lucas dos Anjos BJJ Ltda",
-        description: "Fundada com o propósito inegociável de transformar vidas através da nobre arte marcial, a Lucas dos Anjos BJJ é um centro de excelência técnica, desenvolvimento físico e formação de caráter em São Paulo.",
-        contact_info: {
-          phone: "(11) 98765-4321",
-          email: "contato@lucasdosanjosbjj.com.br",
-          address: {
-            street: "Avenida Paulista",
-            number: "1578",
-            neighborhood: "Bela Vista",
-            city: "São Paulo",
-            state: "SP",
-            zip: "01310-200",
-          },
-        },
-        subscription_plans: {
-          id: "pro",
-          name: "Plano Pro",
-          slug: "pro",
-          monthly_price: 279.0,
-          max_students: 200,
-          max_teachers: 8,
-          features: ["Gestão Financeira & Mensalidades", "Emissão de Diplomas em PDF", "Biblioteca de Técnicas", "CRM de Aulas Experimentais"],
-        },
-        visual_identity: {
-          logoUrl: "/tenants/lucas-dos-anjos-bjj/logo.png",
-          primaryColor: "#FF2E4D",
-          secondaryColor: "#FFFFFF",
-          backgroundColor: "#09090B",
-        },
-        modalities: [
-          { id: "mod-bjj", name: "Jiu-Jitsu Gi", ranks_config: [] },
-          { id: "mod-nogi", name: "No-Gi", ranks_config: [] },
-          { id: "mod-kids", name: "Kids", ranks_config: [] },
-        ],
-      };
-    }
+    const activeTenant: any = tenant;
 
     if (!activeTenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
 
-    if (activeTenant.slug === "lucas-dos-anjos-bjj" || slug === "lucas-dos-anjos-bjj") {
+    if (activeTenant.slug === "distrito-61" || slug === "distrito-61") {
       const vi = (activeTenant.visual_identity as any) || {};
       activeTenant.visual_identity = {
         ...vi,
-        logoUrl: vi.logoUrl || "/tenants/lucas-dos-anjos-bjj/logo.png",
-        primaryColor: vi.primaryColor || "#FF2E4D",
+        logoUrl: vi.logoUrl || "/tenants/distrito-61/logo.svg",
+        primaryColor: vi.primaryColor || "#C62828",
+        secondaryColor: vi.secondaryColor || "#111111",
+        backgroundColor: vi.backgroundColor || "#111111",
+        textColor: vi.textColor || "#F5F5F5",
+        mutedColor: vi.mutedColor || "#777777",
       };
     }
 
