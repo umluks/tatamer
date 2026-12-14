@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { isSafeExternalHttpUrl } from "@/lib/sanitize";
 
 export interface TenantWhatsAppConfig {
   apiUrl: string;
@@ -81,7 +82,7 @@ export class WhatsAppService {
       whatsapp_config: {
         apiUrl: config.apiUrl.trim().replace(/\/+$/, ""),
         apiKey: config.apiKey.trim(),
-        instanceName: config.instanceName.trim() || "fightcore",
+        instanceName: config.instanceName.trim() || "tatamer",
         provider: config.provider || "evolution",
         isEnabled: config.isEnabled !== false,
       },
@@ -138,7 +139,7 @@ export class WhatsAppService {
           return {
             apiUrl: tenantConfig.apiUrl,
             apiKey: tenantConfig.apiKey,
-            instanceName: tenantConfig.instanceName || "fightcore",
+            instanceName: tenantConfig.instanceName || "tatamer",
             provider: tenantConfig.provider || "evolution",
             isConfigured: true,
             source: "tenant",
@@ -152,7 +153,7 @@ export class WhatsAppService {
     // 2. Fallback para variáveis globais do SaaS
     const globalApiUrl = process.env.WHATSAPP_API_URL;
     const globalApiKey = process.env.WHATSAPP_API_KEY || process.env.WHATSAPP_API_TOKEN;
-    const globalInstanceName = process.env.WHATSAPP_INSTANCE_NAME || "fightcore";
+    const globalInstanceName = process.env.WHATSAPP_INSTANCE_NAME || "tatamer";
     const globalProvider = (process.env.WHATSAPP_PROVIDER || "evolution").toLowerCase();
 
     if (globalApiUrl && globalApiKey) {
@@ -170,7 +171,7 @@ export class WhatsAppService {
     return {
       apiUrl: "",
       apiKey: "",
-      instanceName: "fightcore-mock",
+      instanceName: "tatamer-mock",
       provider: "mock_simulated",
       isConfigured: false,
       source: "mock_simulated",
@@ -199,6 +200,14 @@ export class WhatsAppService {
 
     // 1. Se estiver configurado com Gateway Ativo (da academia ou global)
     if (config.isConfigured) {
+      if (!isSafeExternalHttpUrl(config.apiUrl)) {
+        return {
+          success: false,
+          provider: config.provider as any,
+          error: "URL de gateway WhatsApp bloqueada por política de segurança (SSRF).",
+          simulated: false,
+        };
+      }
       try {
         let endpoint = "";
         const headers: Record<string, string> = {
@@ -242,11 +251,15 @@ export class WhatsAppService {
           };
         }
 
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10_000);
         const response = await fetch(endpoint, {
           method: "POST",
           headers,
           body: JSON.stringify(body),
+          signal: controller.signal,
         });
+        clearTimeout(timeoutId);
 
         const data = await response.json();
 
@@ -273,7 +286,7 @@ export class WhatsAppService {
 
     // 2. Modo Simulação / Auditoria Estruturada
     const simulatedId = `mock-wpp-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    console.log(`\n================== [FIGHTCORE WHATSAPP DISPATCHER (MODELO B)] ==================`);
+    console.log(`\n================== [TATAMER WHATSAPP DISPATCHER (MODELO B)] ==================`);
     console.log(`[Status]: Modo Simulação (Origem: ${config.source})`);
     console.log(`[Destinatário]: +${phone}`);
     console.log(`[ID da Mensagem]: ${simulatedId}`);
@@ -325,7 +338,7 @@ export class WhatsAppService {
       };
     }
 
-    const origin = process.env.NEXT_PUBLIC_APP_URL || "https://fightcore.com.br";
+    const origin = process.env.NEXT_PUBLIC_APP_URL || "https://tatamer.com.br";
     const portalUrl = `${origin}/academia/${slug}/aluno`;
 
     let sentCount = 0;
@@ -365,7 +378,7 @@ export class WhatsAppService {
             `${content}\n\n` +
             `📲 *Portal do Aluno:* Acompanhe seus treinos, graduação e presenças:\n` +
             `${portalUrl}\n\n` +
-            `_Mensagem automática enviada pelo sistema FightCore Tatame._`;
+            `_Mensagem automática enviada pelo sistema TATAMER Tatame._`;
 
           const result = await this.sendTextMessage(targetPhone, personalizedMessage, tenantId);
 
@@ -388,8 +401,8 @@ export class WhatsAppService {
       await supabase.from("audit_logs").insert({
         tenant_id: tenantId,
         action: "whatsapp_broadcast_sent",
-        entity_name: "announcements",
-        details: {
+        resource: "announcements",
+        payload: {
           title,
           totalTarget: students.length,
           sentCount,

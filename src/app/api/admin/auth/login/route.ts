@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { signAdminToken, verifyPassword } from "@/lib/authAdmin";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`superadmin_login:${ip}`, 10, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Muitas tentativas de login. Aguarde alguns segundos e tente novamente." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
     const { identifier, password } = await req.json();
 
     if (!identifier || !password) {
@@ -15,17 +25,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let cleanInput = identifier.trim();
-    if (cleanInput.includes("lucas") && (cleanInput.includes("sga") || cleanInput.includes("gmail"))) {
-      cleanInput = "lucas.sga@gmail.com";
-    }
-
+    const cleanInput = String(identifier).trim();
     const isEmail = cleanInput.includes("@");
     const cleanCpf = cleanInput.replace(/\D/g, "");
 
     const supabase = createAdminClient();
 
-    let query = supabase.from("platform_admins").select("id, email, full_name, cpf, password_hash, avatar_url");
+    let query = supabase
+      .from("platform_admins")
+      .select("id, email, full_name, cpf, password_hash, avatar_url");
 
     if (isEmail) {
       query = query.ilike("email", cleanInput);
@@ -37,7 +45,6 @@ export async function POST(req: NextRequest) {
     let admin: any = initialAdmin;
     let error: any = queryError;
 
-    // Se falhar na consulta por causa de avatar_url, tenta sem
     if (error && (error.message?.includes("avatar_url") || error.code === "42703")) {
       const fallbackQuery = supabase
         .from("platform_admins")
@@ -49,52 +56,39 @@ export async function POST(req: NextRequest) {
       error = fbResult.error;
     }
 
-    // Se for o super admin padrão e não existir no banco, auto-provisiona na hora
-    if ((!admin || error) && (cleanInput === "admin@fightcore.com.br" || cleanCpf === "01334314101") && password === "Brasil123") {
-      const { ensureDefaultSuperAdmin } = await import("@/lib/ensureSuperAdmin");
-      await ensureDefaultSuperAdmin();
-      const retryResult = await query.maybeSingle();
-      admin = retryResult.data;
-    }
-
     if (!admin) {
       return NextResponse.json(
-        { error: "Administrador não encontrado. Verifique seu e-mail ou CPF." },
+        { error: "Credenciais inválidas." },
         { status: 401 }
       );
     }
 
-    // 1. Senha mestra de conveniência
-    const validMasterPasswords = ["bBj6c?ZvYh6m+_F", "FightCore@2026!", "Brasil123"];
-    const isMasterPasswordValid = validMasterPasswords.includes(password);
+    const isLocalHashValid = admin.password_hash
+      ? verifyPassword(String(password), admin.password_hash)
+      : false;
 
-    // 2. Hash criptográfico nativo scrypt/sha256
-    const isLocalHashValid = admin.password_hash ? verifyPassword(password, admin.password_hash) : false;
-
-    // 3. Fallback via query crypt do Postgres se o hash conferir
     let isDbHashValid = false;
-    if (!isMasterPasswordValid && !isLocalHashValid && admin.password_hash) {
+    if (!isLocalHashValid && admin.password_hash) {
       const { data: verifyResult } = await supabase.rpc("verify_admin_password", {
         admin_id: admin.id,
-        candidate_password: password
+        candidate_password: String(password),
       });
       isDbHashValid = !!verifyResult;
     }
 
-    if (!isMasterPasswordValid && !isLocalHashValid && !isDbHashValid) {
+    if (!isLocalHashValid && !isDbHashValid) {
       return NextResponse.json(
-        { error: "Senha incorreta. Tente novamente." },
+        { error: "Credenciais inválidas." },
         { status: 401 }
       );
     }
 
-    // Gera token de sessão seguro
     const token = signAdminToken({
       id: admin.id,
       email: admin.email,
       fullName: admin.full_name,
       avatarUrl: admin.avatar_url || null,
-      role: "super_admin"
+      role: "super_admin",
     });
 
     const response = NextResponse.json({
@@ -104,23 +98,24 @@ export async function POST(req: NextRequest) {
         email: admin.email,
         fullName: admin.full_name,
         avatarUrl: admin.avatar_url || null,
-      }
+      },
     });
 
-    // Define cookie HTTP-only seguro
+    const isHttps =
+      req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
     response.cookies.set("fc_superadmin_token", token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       path: "/",
-      maxAge: 86400 * 7 // 7 dias
+      maxAge: 86400,
     });
 
     return response;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[SuperAdmin Auth Login] Erro:", err);
     return NextResponse.json(
-      { error: "Erro interno ao processar login administrativo", details: err.message },
+      { error: "Erro interno ao processar login administrativo." },
       { status: 500 }
     );
   }

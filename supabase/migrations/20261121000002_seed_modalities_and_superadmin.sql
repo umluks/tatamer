@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — SEED INICIAL: PLANOS SAAS & SUPER ADMIN
+-- TATAMER — SEED INICIAL: PLANOS SAAS & SUPER ADMIN
 -- ==============================================================================
 
 -- 1. Inserção dos Planos Comerciais SaaS
@@ -51,8 +51,8 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO platform_admins (email, full_name, cpf, password_hash, mfa_enabled)
 VALUES 
 (
-    'admin@fightcore.com.br', 
-    'Super Admin FightCore', 
+    'admin@tatamer.com.br', 
+    'Super Admin TATAMER', 
     '01334314101',
     crypt('Brasil123', gen_salt('bf')), 
     false

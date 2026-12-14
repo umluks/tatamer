@@ -1,4 +1,4 @@
-# Diretrizes de AI Engineering & RAG — FightCore
+# Diretrizes de AI Engineering & RAG — TATAMER
 
 ## 1. Abstração Multi-LLM
 - Nunca acople regras de negócio a SDKs rígidos de um único provedor de IA.

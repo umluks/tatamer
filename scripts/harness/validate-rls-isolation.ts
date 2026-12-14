@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — HARNESS ENGINEERING: VALIDADOR DE ISOLAMENTO MULTI-TENANT (RLS)
+ * TATAMER — HARNESS ENGINEERING: VALIDADOR DE ISOLAMENTO MULTI-TENANT (RLS)
  * ==============================================================================
  * Este script automatiza a verificação de segurança para certificar que nenhum
  * tenant consiga ler, atualizar ou excluir dados pertencentes a outro tenant.

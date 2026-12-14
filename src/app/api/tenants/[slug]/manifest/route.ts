@@ -8,8 +8,10 @@ export async function GET(
   const { slug } = await params;
   const tenant = await AcademyService.getPublicTenantBySlug(slug);
 
-  const tradeName = tenant?.trade_name || "Fight Academy";
-  const primaryColor = (tenant?.visual_identity as any)?.primaryColor || "#FF2E4D";
+  const tradeName = tenant?.trade_name || "TATAMER";
+  const primaryColor = (tenant?.visual_identity as any)?.primaryColor || "#D9232E";
+  const logoUrl = (tenant?.visual_identity as any)?.logoUrl || "/tatamer-icon.svg";
+  const iconType = logoUrl.endsWith(".svg") ? "image/svg+xml" : "image/png";
 
   const manifest = {
     name: tradeName,
@@ -17,20 +19,20 @@ export async function GET(
     description: tenant?.description || `Aplicativo oficial da academia ${tradeName}`,
     start_url: `/academia/${slug}`,
     display: "standalone",
-    background_color: "#09090B",
+    background_color: "#18191C",
     theme_color: primaryColor,
     orientation: "portrait",
     icons: [
       {
-        src: (tenant?.visual_identity as any)?.logoUrl || "/favicon.ico",
+        src: logoUrl,
         sizes: "192x192",
-        type: "image/png",
+        type: iconType,
         purpose: "any maskable",
       },
       {
-        src: (tenant?.visual_identity as any)?.logoUrl || "/favicon.ico",
+        src: logoUrl,
         sizes: "512x512",
-        type: "image/png",
+        type: iconType,
         purpose: "any maskable",
       },
     ],

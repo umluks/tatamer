@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — TATAME CORE: GRADUATION READINESS, CURRICULUM & LINEAGE
+-- TATAMER — TATAME CORE: GRADUATION READINESS, CURRICULUM & LINEAGE
 -- ==============================================================================
 
 -- 1. Linhagem Marcial da Academia (Tenants)

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Flame, Trophy, Award, Sparkles, Share2, Download, Check, X, Shield } from "lucide-react";
+import { Flame, Trophy, Check, X } from "lucide-react";
 
 interface GamificationBadgesWidgetProps {
   slug: string;
@@ -39,7 +39,6 @@ export function GamificationBadgesWidget({ slug, studentId, academyName }: Gamif
   }
 
   const streak = data.currentStreakWeeks || 0;
-  const total = data.totalAttendances || 0;
   const badges = data.badges || [];
   const unlocked = data.unlockedBadgesCount || 0;
 
@@ -120,7 +119,7 @@ export function GamificationBadgesWidget({ slug, studentId, academyName }: Gamif
                     <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
                       <div className="h-full bg-zinc-600 rounded-full" style={{ width: `${b.progressPercent}%` }} />
                     </div>
-                    <span className="text-[9px] text-zinc-500">{b.progressPercent}% concluído</span>
+                    <span className="text-[9px] text-[#979BA6]">{b.progressPercent}% concluído</span>
                   </div>
                 )}
               </div>

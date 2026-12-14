@@ -1,8 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { PushService } from "@/core/services/pushService";
+import { checkTenantReadAccess } from "@/lib/rbac";
 
-export async function POST(request: Request) {
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ slug: string }> }
+) {
   try {
+    const { slug } = await params;
+    const access = checkTenantReadAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
     const body = await request.json();
     const { endpoint } = body;
 

@@ -36,17 +36,17 @@ export function MetricCard({
   return (
     <div
       onClick={onClick}
-      className={`p-5 rounded-2xl bg-[#292929] border transition-all ${
+      className={`p-5 rounded-2xl bg-[#25272D] border transition-all ${
         highlight 
-          ? "border-[#FFC107]/50 shadow-lg shadow-[#FFC107]/5" 
-          : "border-[#414141] hover:border-[#555555]"
+          ? "border-[#D9232E]/50 shadow-lg shadow-[#D9232E]/5" 
+          : "border-[#3C4049] hover:border-[#525763]"
       } ${
         isClickable ? "cursor-pointer hover:scale-[1.01]" : ""
       } ${className}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#A5A5A5] truncate">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#C4C6CC] truncate">
             {title}
           </p>
           <div className="mt-2 flex items-baseline space-x-2">
@@ -66,30 +66,30 @@ export function MetricCard({
             )}
           </div>
           {subtitle && (
-            <p className="mt-1 text-xs text-[#A5A5A5] truncate">
+            <p className="mt-1 text-xs text-[#C4C6CC] truncate">
               {subtitle}
             </p>
           )}
         </div>
 
         {icon && (
-          <div className="w-10 h-10 rounded-xl bg-[#191919] border border-[#414141] flex items-center justify-center text-[#FFC107] shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#1F2126] border border-[#3C4049] flex items-center justify-center text-[#FF4D58] shrink-0">
             {icon}
           </div>
         )}
       </div>
 
       {progress && (
-        <div className="mt-4 pt-3 border-t border-[#414141]/60">
-          <div className="flex items-center justify-between text-[11px] font-mono text-[#A5A5A5] mb-1">
+        <div className="mt-4 pt-3 border-t border-[#3C4049]/60">
+          <div className="flex items-center justify-between text-[11px] font-mono text-[#C4C6CC] mb-1">
             <span>{progress.label || "Progresso"}</span>
             <span className="font-bold text-white">
               {progress.current} / {progress.total}
             </span>
           </div>
-          <div className="w-full h-1.5 bg-[#191919] rounded-full overflow-hidden">
+          <div className="w-full h-1.5 bg-[#1F2126] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#FFC107] rounded-full transition-all duration-500"
+              className="h-full bg-[#D9232E] rounded-full transition-all duration-500"
               style={{
                 width: `${Math.min(100, Math.max(0, (progress.current / (progress.total || 1)) * 100))}%`,
               }}

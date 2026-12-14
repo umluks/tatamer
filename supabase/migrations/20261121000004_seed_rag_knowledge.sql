@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — SEED DE CONHECIMENTO BASE (RAG KNOWLEDGE BASE)
+-- TATAMER — SEED DE CONHECIMENTO BASE (RAG KNOWLEDGE BASE)
 -- ==============================================================================
 
 INSERT INTO knowledge_chunks (category, title, content, metadata)
@@ -24,13 +24,13 @@ VALUES
 ),
 (
     'saas_architecture',
-    'Isolamento Multi-Tenant do FightCore',
-    'O FightCore utiliza isolamento de dados a nível de banco de dados via PostgreSQL Row Level Security (RLS). Cada tabela pertencente a uma academia possui a coluna tenant_id. A função current_tenant_id() valida a sessão e garante que nenhuma academia consiga acessar dados de outra.',
-    '{"system": "fightcore", "topic": "multi_tenancy", "security": "RLS"}'::jsonb
+    'Isolamento Multi-Tenant do TATAMER',
+    'O TATAMER utiliza isolamento de dados a nível de banco de dados via PostgreSQL Row Level Security (RLS). Cada tabela pertencente a uma academia possui a coluna tenant_id. A função current_tenant_id() valida a sessão e garante que nenhuma academia consiga acessar dados de outra.',
+    '{"system": "tatamer", "topic": "multi_tenancy", "security": "RLS"}'::jsonb
 ),
 (
     'faq',
     'Pagamentos e Mensalidades com PIX Direto',
-    'O FightCore não cobra taxas de intermediação bancária sobre as mensalidades dos alunos. A academia cadastra sua chave PIX e o sistema gera automaticamente o código BR Code oficial do Banco Central com o valor exato preenchido. O administrador realiza a baixa manual em um clique após confirmar o recebimento na sua conta bancária.',
+    'O TATAMER não cobra taxas de intermediação bancária sobre as mensalidades dos alunos. A academia cadastra sua chave PIX e o sistema gera automaticamente o código BR Code oficial do Banco Central com o valor exato preenchido. O administrador realiza a baixa manual em um clique após confirmar o recebimento na sua conta bancária.',
     '{"feature": "financial", "payment_method": "pix_direct"}'::jsonb
 );

@@ -1,5 +1,5 @@
-import TermosDeUsoPage from "../termos-de-uso/page";
+import { LegalDocumentPage } from "@/components/legal/LegalDocumentPage";
 
 export default function PrivacidadePage() {
-  return <TermosDeUsoPage defaultTab="privacy" />;
+  return <LegalDocumentPage defaultTab="privacy" />;
 }

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { verifyTenantAdminToken } from "@/app/api/tenants/[slug]/admin-auth/route";
-import { verifyAdminToken, hashPassword } from "@/lib/authAdmin";
+import { verifyAdminToken, verifyTenantAdminToken, hashPassword } from "@/lib/authAdmin";
 
 export const dynamic = "force-dynamic";
 

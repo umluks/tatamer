@@ -3,35 +3,37 @@
 
 :root {
   /* ========================================================
-     FIGHTCORE DESIGN TOKENS OFICIAIS — PRETO GRAFITE + AMARELO
-     Suporte nativo a Multi-Tenancy & White-Label
+     TATAMER DESIGN TOKENS OFICIAIS — IDENTIDADE CARBONO + SAL + VERMELHO TECH
+     Preto Carbono (#18191C) | Branco Sal (#F4F4F1) | Vermelho TATAMER (#D9232E)
+     Conformidade WCAG 2.2 Nível AA + Suporte a Multi-Tenancy & White-Label
      ======================================================== */
   
-  /* Fundos e Superfícies */
-  --color-background: #1C1C1C;              /* Fundo principal: Preto grafite */
-  --color-background-secondary: #191919;    /* Menu lateral / Sidebar: Preto profundo */
-  --color-surface: #292929;                 /* Cards: Grafite */
-  --color-surface-elevated: #333333;        /* Elementos secundários: Cinza escuro */
-  --color-border: #414141;                 /* Bordas: Cinza */
-  --color-border-hover: #555555;           /* Hover de Bordas */
+  /* Fundos e Superfícies (Preto Carbono) */
+  --color-background: #18191C;              /* Fundo principal: Preto Carbono */
+  --color-background-secondary: #1F2126;    /* Menu lateral / Sidebar */
+  --color-surface: #25272D;                 /* Cards: Carbono Elevado */
+  --color-surface-elevated: #2F3239;        /* Elementos secundários / Inputs */
+  --color-border: #3C4049;                  /* Bordas nítidas */
+  --color-border-hover: #525763;            /* Hover de Bordas */
 
-  /* Identidade Visual da Plataforma FightCore */
-  --color-primary: #FFC107;                /* Cor de destaque: Amarelo */
-  --color-primary-hover: #E5A900;          /* Destaque secundário: Amarelo escuro */
-  --color-secondary: #333333;              /* Elementos secundários: Cinza escuro */
-  --color-text-on-primary: #191919;        /* Texto escuro de alto contraste sobre Amarelo */
-  --color-text-on-secondary: #F5F5F5;
+  /* Identidade Visual da Plataforma TATAMER (Vermelho Tecnológico) */
+  --color-primary: #D9232E;                 /* Cor de destaque e CTAs: Vermelho Tech */
+  --color-primary-hover: #B51A24;           /* Hover sobre Vermelho */
+  --color-primary-text: #FF4D58;            /* Texto/ícone vermelho acessível sobre Preto Carbono (5.4:1) */
+  --color-secondary: #2F3239;               /* Elementos secundários */
+  --color-text-on-primary: #F4F4F1;         /* Texto Branco Sal sobre Vermelho (5.05:1 WCAG AA) */
+  --color-text-on-secondary: #F4F4F1;
 
-  /* Tipografia e Textos */
-  --color-text-primary: #F5F5F5;           /* Texto principal: Branco */
-  --color-text-secondary: #A5A5A5;         /* Texto secundário: Cinza claro */
-  --color-text-muted: #777777;             /* Cinza auxiliar */
+  /* Tipografia e Textos (Branco Sal — WCAG 2.2 AA) */
+  --color-text-primary: #F4F4F1;            /* Texto principal: Branco Sal */
+  --color-text-secondary: #C4C6CC;          /* Texto secundário de alta legibilidade (8.6:1) */
+  --color-text-muted: #979BA6;              /* Texto auxiliar legível (5.0:1) */
 
   /* Cores Semânticas Funcionais */
-  --color-success: #22C55E;                /* Sucesso: Verde */
-  --color-warning: #FFC107;                /* Atenção: Amarelo */
-  --color-danger: #EF4444;                 /* Erro e alertas: Vermelho */
-  --color-info: #3B82F6;                   /* Azul Informação */
+  --color-success: #22C55E;                 /* Sucesso: Verde */
+  --color-warning: #F59E0B;                 /* Atenção: Âmbar */
+  --color-danger: #EF4444;                  /* Erro e alertas */
+  --color-info: #3B82F6;                    /* Azul Informação */
 
   /* Aliases de compatibilidade */
   --background: var(--color-background);

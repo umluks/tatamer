@@ -1,7 +1,7 @@
-# Base de Conhecimento: Contexto do Projeto FightCore
+# Base de Conhecimento: Contexto do Projeto TATAMER
 
-## O que é o FightCore?
-O FightCore é a plataforma definitiva de gestão para o ecossistema de artes marciais. Ele resolve os problemas crônicos de academias e dojos:
+## O que é o TATAMER?
+O TATAMER é a plataforma definitiva de gestão para o ecossistema de artes marciais. Ele resolve os problemas crônicos de academias e dojos:
 - Controle arcaico de presença em papel ou fichas físicas.
 - Desorganização e perda de prazos de graduação de faixas e graus.
 - Taxas abusivas cobradas por gateways tradicionais de pagamento sobre mensalidades.

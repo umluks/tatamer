@@ -7,11 +7,7 @@ import {
   X, 
   Lock, 
   CheckCircle2, 
-  AlertCircle, 
-  Scale, 
-  Users, 
-  CreditCard, 
-  ExternalLink 
+  Scale
 } from "lucide-react";
 
 interface TermsAndPrivacyModalProps {
@@ -66,7 +62,7 @@ export function TermsAndPrivacyModal({
                 <span>{activeTab === "terms" ? "Termos de Uso da Plataforma" : "Política de Privacidade (LGPD)"}</span>
               </h3>
               <p className="text-[11px] text-zinc-400">
-                FightCore SaaS &bull; Versão 2.4 &bull; Atualizado em Novembro de 2026
+                TATAMER SaaS &bull; Versão 2.4 &bull; Atualizado em Novembro de 2026
               </p>
             </div>
           </div>
@@ -117,14 +113,14 @@ export function TermsAndPrivacyModal({
                   <span>Resumo Operacional para Gestores & Tatames:</span>
                 </p>
                 <p className="text-zinc-300">
-                  A FightCore é uma plataforma de software como serviço (SaaS) multi-tenant que organiza alunos, turmas, presenças, regras esportivas e mensalidades com PIX direto para a conta da sua academia. Não cobramos taxas por transação e seus dados são isolados por criptografia e RLS.
+                  A TATAMER é uma plataforma de software como serviço (SaaS) multi-tenant que organiza alunos, turmas, presenças, regras esportivas e mensalidades com PIX direto para a conta da sua academia. Não cobramos taxas por transação e seus dados são isolados por criptografia e RLS.
                 </p>
               </div>
 
               <div>
                 <h4 className="text-sm sm:text-base font-bold text-white mb-2">1. Objeto e Natureza dos Serviços</h4>
                 <p>
-                  A plataforma FightCore concede à CONTRATANTE (academia, tatame ou centro de treinamento) uma licença temporária, não exclusiva e intransferível de uso do software para gestão operacional, controle de matrículas de atletas, chamada em tatame, graduação técnica de artes marciais e emissão de cobranças.
+                  A plataforma TATAMER concede à CONTRATANTE (academia, tatame ou centro de treinamento) uma licença temporária, não exclusiva e intransferível de uso do software para gestão operacional, controle de matrículas de atletas, chamada em tatame, graduação técnica de artes marciais e emissão de cobranças.
                 </p>
               </div>
 
@@ -138,14 +134,14 @@ export function TermsAndPrivacyModal({
               <div>
                 <h4 className="text-sm sm:text-base font-bold text-white mb-2">3. Responsabilidade Técnica, Médica e Física no Tatame</h4>
                 <p>
-                  A prática de artes marciais (Jiu-Jitsu, Muay Thai, Judô, Boxe, Karatê, MMA, entre outras) envolve esforço físico intenso e riscos inerentes de combate corporal. A CONTRATANTE e seus respectivos professores e instrutores são os únicos e exclusivos responsáveis pela avaliação de aptidão física, exigência e guarda de atestados médicos, ficha de anamnese, supervisão durante os treinos e cumprimento das normas de primeiros socorros. A FightCore não se responsabiliza por lesões, acidentes ou eventos ocorridos durante a prática das atividades nas dependências do tatame.
+                  A prática de artes marciais (Jiu-Jitsu, Muay Thai, Judô, Boxe, Karatê, MMA, entre outras) envolve esforço físico intenso e riscos inerentes de combate corporal. A CONTRATANTE e seus respectivos professores e instrutores são os únicos e exclusivos responsáveis pela avaliação de aptidão física, exigência e guarda de atestados médicos, ficha de anamnese, supervisão durante os treinos e cumprimento das normas de primeiros socorros. A TATAMER não se responsabiliza por lesões, acidentes ou eventos ocorridos durante a prática das atividades nas dependências do tatame.
                 </p>
               </div>
 
               <div>
                 <h4 className="text-sm sm:text-base font-bold text-white mb-2">4. Pagamentos via PIX Direto (Sem Intermediação)</h4>
                 <p>
-                  A FightCore disponibiliza funcionalidade de geração de cobranças e QR Code PIX no padrão EMV BR Code BACEN diretamente vinculado à chave PIX cadastrada pela própria academia. A plataforma não atua como instituição de pagamento, não retém valores, não custodia saldos e não cobra percentual sobre as mensalidades pagas pelos alunos. A conciliação e baixa manual ou automática são de responsabilidade do administrador do tatame.
+                  A TATAMER disponibiliza funcionalidade de geração de cobranças e QR Code PIX no padrão EMV BR Code BACEN diretamente vinculado à chave PIX cadastrada pela própria academia. A plataforma não atua como instituição de pagamento, não retém valores, não custodia saldos e não cobra percentual sobre as mensalidades pagas pelos alunos. A conciliação e baixa manual ou automática são de responsabilidade do administrador do tatame.
                 </p>
               </div>
 
@@ -192,7 +188,7 @@ export function TermsAndPrivacyModal({
               <div>
                 <h4 className="text-sm sm:text-base font-bold text-white mb-2">3. Não Compartilhamento e Não Comercialização</h4>
                 <p>
-                  A FightCore <strong>nunca comercializa, aluga ou cede dados pessoais</strong> cadastrados na plataforma para anunciantes, corretores ou terceiros. O compartilhamento ocorre estritamente com provedores essenciais de infraestrutura em nuvem (ex: Supabase / PostgreSQL) sob termos rígidos de confidencialidade.
+                  A TATAMER <strong>nunca comercializa, aluga ou cede dados pessoais</strong> cadastrados na plataforma para anunciantes, corretores ou terceiros. O compartilhamento ocorre estritamente com provedores essenciais de infraestrutura em nuvem (ex: Supabase / PostgreSQL) sob termos rígidos de confidencialidade.
                 </p>
               </div>
 
@@ -215,13 +211,13 @@ export function TermsAndPrivacyModal({
 
         {/* Rodapé do Modal */}
         <div className="p-4 sm:p-5 border-t border-[#24242F] bg-[#0E0E12] flex flex-col sm:flex-row items-center justify-between gap-3">
-          <span className="text-[11px] text-zinc-500 text-center sm:text-left">
+          <span className="text-[11px] text-[#979BA6] text-center sm:text-left">
             Ao utilizar o sistema, você concorda plenamente com estas diretrizes.
           </span>
           <div className="flex items-center space-x-2">
             <button
               onClick={onClose}
-              className="px-6 py-2.5 rounded-xl text-xs font-black bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-xl text-xs font-black bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] shadow-md transition-all cursor-pointer"
             >
               Entendi e Concordo
             </button>

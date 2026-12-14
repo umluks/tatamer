@@ -44,10 +44,19 @@ export async function GET(
   }
 }
 
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const rl = checkRateLimit(`lead_create:${getClientIp(request)}`, 8, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { success: false, error: "Muitas solicitações. Aguarde um minuto e tente novamente." },
+      { status: 429 }
+    );
+  }
   try {
     const { slug } = await params;
     const body = await request.json();

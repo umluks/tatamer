@@ -14,7 +14,7 @@ import {
 export function FederationTicker() {
   const badges = [
     {
-      icon: <Award className="w-3.5 h-3.5 text-[#FFC107]" />,
+      icon: <Award className="w-3.5 h-3.5 text-[#FF4D58]" />,
       title: "CBJJ / IBJJF",
       detail: "Graduações & Regras Oficiais",
     },
@@ -53,21 +53,21 @@ export function FederationTicker() {
   const fullBadges = [...badges, ...badges];
 
   return (
-    <div className="w-full bg-[#191919] border-y border-[#414141] py-3 overflow-hidden select-none">
+    <div className="w-full bg-[#1F2126] border-y border-[#3C4049] py-3 overflow-hidden select-none">
       <div className="animate-marquee flex items-center gap-4 sm:gap-6">
         {fullBadges.map((badge, idx) => (
           <div
             key={idx}
-            className="flex items-center space-x-2.5 px-3 py-1.5 rounded bg-[#292929] border border-[#414141] shrink-0"
+            className="flex items-center space-x-2.5 px-3 py-1.5 rounded bg-[#25272D] border border-[#3C4049] shrink-0"
           >
-            <div className="p-1 rounded bg-[#292929] border border-[#414141]">
+            <div className="p-1 rounded bg-[#25272D] border border-[#3C4049]">
               {badge.icon}
             </div>
             <div>
               <span className="text-white font-mono font-bold uppercase text-[10px] block leading-tight">
                 {badge.title}
               </span>
-              <span className="text-[#A5A5A5] text-[10px] leading-tight">
+              <span className="text-[#C4C6CC] text-[10px] leading-tight">
                 {badge.detail}
               </span>
             </div>

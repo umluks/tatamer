@@ -1,24 +1,43 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkGuardianAccess } from "@/lib/rbac";
 
 export async function GET(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
-    const supabase = createAdminClient();
+    const access = checkGuardianAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
 
+    const supabase = createAdminClient();
     const { data: tenant } = await supabase
       .from("tenants")
       .select("id, trade_name, visual_identity")
       .eq("slug", slug)
       .single();
 
-    if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
+    }
 
-    // Busca todos os alunos menores de idade com seus responsáveis e graduações
-    const { data: minorStudents, error } = await supabase
+    let dependentStudentIds: string[] | null = null;
+    if (access.role === "guardian" && access.guardianId) {
+      const { data: links } = await supabase
+        .from("student_guardians")
+        .select("student_id")
+        .eq("tenant_id", tenant.id)
+        .eq("guardian_id", access.guardianId);
+      dependentStudentIds = (links || []).map((l: any) => l.student_id);
+      if (dependentStudentIds.length === 0) {
+        return NextResponse.json({ success: true, tenant, dependents: [] });
+      }
+    }
+
+    let query = supabase
       .from("students")
       .select(`
         id,
@@ -26,6 +45,7 @@ export async function GET(
         emergency_contact,
         emergency_phone,
         medical_notes,
+        photo_url,
         status,
         app_users!inner(full_name, email),
         student_graduations(
@@ -35,7 +55,8 @@ export async function GET(
           ranks_config(rank_name, belt_color)
         ),
         student_guardians(
-          relationship_type,
+          can_pickup,
+          financial_responsible,
           guardians(
             id,
             relationship_type,
@@ -59,6 +80,13 @@ export async function GET(
       .eq("tenant_id", tenant.id)
       .eq("is_minor", true);
 
+    if (dependentStudentIds) {
+      query = query.in("id", dependentStudentIds);
+    } else if (access.role === "student" && access.studentId) {
+      query = query.eq("id", access.studentId);
+    }
+
+    const { data: minorStudents, error } = await query;
     if (error) throw new Error(error.message);
 
     return NextResponse.json({

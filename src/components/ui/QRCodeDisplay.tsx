@@ -74,7 +74,7 @@ export function QRCodeDisplay({
     if (!dataUrl) return;
     const link = document.createElement("a");
     link.href = dataUrl;
-    link.download = `fightcore-pix-qrcode-${Date.now()}.png`;
+    link.download = `tatamer-pix-qrcode-${Date.now()}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -86,7 +86,7 @@ export function QRCodeDisplay({
       {subtitle && <p className="text-xs text-zinc-400 mb-4">{subtitle}</p>}
 
       {/* Moldura de Leitura do QR Code com zona de respiro limpa para leitura bancária */}
-      <div className="relative p-4 bg-white rounded-2xl shadow-2xl border-4 border-[#292929]">
+      <div className="relative p-4 bg-white rounded-2xl shadow-2xl border-4 border-[#25272D]">
         <div
           className="flex items-center justify-center overflow-hidden rounded-lg bg-white"
           style={{ width: size, height: size }}
@@ -116,7 +116,7 @@ export function QRCodeDisplay({
               type="button"
               onClick={handleDownload}
               disabled={!dataUrl}
-              className="text-[11px] text-[#FFC107] hover:text-[#E5A900] flex items-center space-x-1 cursor-pointer disabled:opacity-50 transition-colors"
+              className="text-[11px] text-[#FF4D58] hover:text-[#B51A24] flex items-center space-x-1 cursor-pointer disabled:opacity-50 transition-colors"
             >
               <Download className="w-3 h-3" />
               <span>Salvar Imagem</span>
@@ -128,7 +128,7 @@ export function QRCodeDisplay({
               type="text"
               readOnly
               value={value}
-              className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3 py-2.5 text-xs text-white font-mono pr-28 select-all focus:outline-none focus:border-[#FFC107]"
+              className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-3 py-2.5 text-xs text-white font-mono pr-28 select-all focus:outline-none focus:border-[#D9232E]"
             />
             <button
               type="button"
@@ -136,7 +136,7 @@ export function QRCodeDisplay({
               className={`absolute right-1 px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center space-x-1.5 cursor-pointer ${
                 copied
                   ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/30"
-                  : "bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] font-black shadow-md"
+                  : "bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] font-black shadow-md"
               }`}
             >
               {copied ? (

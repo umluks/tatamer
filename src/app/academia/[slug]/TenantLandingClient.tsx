@@ -8,13 +8,11 @@ import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
 import { TermsAndPrivacyModal } from "@/components/legal/TermsAndPrivacyModal";
 import { MonthlyBirthdaysSlider } from "@/components/landing/MonthlyBirthdaysSlider";
 import { 
-  Calendar, 
   Clock, 
   MapPin, 
   Phone, 
   CheckCircle2, 
   Send, 
-  Download, 
   Flame,
   ArrowRight,
   ShieldCheck,
@@ -30,16 +28,6 @@ import {
   ExternalLink,
   Car
 } from "lucide-react";
-
-function InstagramIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="20" height="20" x="2" y="2" rx="5" ry="5"/>
-      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
-      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/>
-    </svg>
-  );
-}
 
 interface TenantLandingClientProps {
   tenant: any;
@@ -131,11 +119,10 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
   const primaryColor = tenant.visual_identity?.primaryColor || "#FF334B";
   const secondaryColor = tenant.visual_identity?.secondaryColor || "#FFFFFF";
   const textColorOnPrimary = getContrastTextColor(primaryColor);
-  const textColorOnSecondary = getContrastTextColor(secondaryColor);
   const academySlogan = tenant.slogan || "A essência da luta. A gestão da sua academia.";
   const logoUrl = tenant.visual_identity?.logoUrl || (slug === "lucas-dos-anjos-bjj" ? "/tenants/lucas-dos-anjos-bjj/logo.png" : "");
   const instagram = tenant.social_links?.instagram;
-  const instagramUrl = instagram
+  const _instagramUrl = instagram
     ? instagram.startsWith("http")
       ? instagram
       : `https://instagram.com/${instagram.replace("@", "")}`
@@ -150,11 +137,6 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
 
   // Validação: Exibe regras e normas oficiais se a academia possuir modalidades
   const hasModalities = (tenant.modalities || []).length > 0;
-  const hasJiuJitsu = (tenant.modalities || []).some((mod: any) => {
-    const name = typeof mod === "string" ? mod : (mod?.name || "");
-    const normalized = name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    return normalized.includes("jiu") || normalized.includes("bjj") || normalized.includes("gracie");
-  });
 
   const handleSubmitLead = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -225,7 +207,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                 {tenant.trade_name}
               </h1>
               <p className="text-[9px] sm:text-[10px] tracking-widest text-zinc-400 uppercase font-semibold truncate">
-                Plataforma FightCore
+                Plataforma TATAMER
               </p>
             </div>
           </div>
@@ -346,7 +328,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
 
               {/* Seção 1: Portais do Aluno e Gestão */}
               <div className="py-5 border-b border-[#24242F]">
-                <p className="text-[10px] uppercase font-black tracking-widest text-zinc-500 mb-3">
+                <p className="text-[10px] uppercase font-black tracking-widest text-[#979BA6] mb-3">
                   Acesso & Gestão
                 </p>
                 <div className="grid grid-cols-1 gap-2">
@@ -366,7 +348,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
 
               {/* Seção 2: Links e Conteúdo da Academia */}
               <div className="py-5 space-y-1">
-                <p className="text-[10px] uppercase font-black tracking-widest text-zinc-500 mb-3">
+                <p className="text-[10px] uppercase font-black tracking-widest text-[#979BA6] mb-3">
                   Informações
                 </p>
                 <a
@@ -375,7 +357,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                   className="flex items-center justify-between p-2.5 rounded-xl text-xs font-bold text-zinc-200 hover:bg-[#16161D] transition-colors"
                 >
                   <span>🏛️ Sobre o Dojô & História</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#979BA6]" />
                 </a>
                 {hasModalities && (
                   <a
@@ -384,7 +366,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                     className="flex items-center justify-between p-2.5 rounded-xl text-xs font-bold text-zinc-200 hover:bg-[#16161D] transition-colors"
                   >
                     <span>📜 Regras & Normas Oficiais</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#979BA6]" />
                   </a>
                 )}
                 <a
@@ -393,7 +375,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                   className="flex items-center justify-between p-2.5 rounded-xl text-xs font-bold text-zinc-200 hover:bg-[#16161D] transition-colors"
                 >
                   <span>⏰ Grade de Turmas & Horários</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#979BA6]" />
                 </a>
                 <a
                   href="#modalidades"
@@ -401,7 +383,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                   className="flex items-center justify-between p-2.5 rounded-xl text-xs font-bold text-zinc-200 hover:bg-[#16161D] transition-colors"
                 >
                   <span>🥊 Modalidades & Disciplinas</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#979BA6]" />
                 </a>
                 <a
                   href="#localizacao"
@@ -409,7 +391,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                   className="flex items-center justify-between p-2.5 rounded-xl text-xs font-bold text-zinc-200 hover:bg-[#16161D] transition-colors"
                 >
                   <span>📍 Localização & Mapa do Dojô</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
+                  <ArrowRight className="w-3.5 h-3.5 text-[#979BA6]" />
                 </a>
 
                 <div className="pt-2 border-t border-[#24242F]/60 mt-2 space-y-1">
@@ -423,7 +405,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                     className="w-full flex items-center justify-between p-2.5 rounded-xl text-xs font-bold text-cyan-400 hover:text-cyan-300 hover:bg-[#16161D] transition-colors text-left cursor-pointer"
                   >
                     <span>🛡️ Privacidade & LGPD</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#979BA6]" />
                   </button>
                   <button
                     type="button"
@@ -435,7 +417,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                     className="w-full flex items-center justify-between p-2.5 rounded-xl text-xs font-bold text-zinc-400 hover:text-white hover:bg-[#16161D] transition-colors text-left cursor-pointer"
                   >
                     <span>📜 Termos de Uso</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-zinc-600" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#979BA6]" />
                   </button>
                 </div>
               </div>
@@ -462,8 +444,8 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
                 <Award className="w-4 h-4" />
                 <span>🥋 Acessar Minha Jornada</span>
               </Link>
-              <p className="text-[10px] text-zinc-500 text-center">
-                FightCore &bull; Multi-Tenant Tatame
+              <p className="text-[10px] text-[#979BA6] text-center">
+                TATAMER &bull; Multi-Tenant Tatame
               </p>
             </div>
           </aside>
@@ -1058,9 +1040,8 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
             >
               Aula Experimental Gratuita
             </span>
-            <h3 className="text-3xl sm:text-4xl font-black text-white mt-3 tracking-tight">Dê seu primeiro passo no tatame</h3>
-            <p className="text-xs sm:text-sm text-zinc-400 mt-2 max-w-xl mx-auto leading-relaxed">
-              Venha conhecer nossos professores, nossa estrutura e vivenciar a disciplina, técnica e energia do dojô {tenant.trade_name}.
+            <p className="text-xs sm:text-sm text-zinc-400 mt-4 max-w-xl mx-auto leading-relaxed">
+              Venha conhecer nossos professores, nossa estrutura e vivenciar a disciplina, técnica e energia de {tenant.trade_name}.
             </p>
           </div>
 
@@ -1177,7 +1158,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
       </section>
 
       {/* Rodapé da Academia */}
-      <footer className="pt-12 pb-32 sm:pb-28 bg-[#070709] border-t border-[#1C1C24] text-xs text-zinc-500">
+      <footer className="pt-12 pb-32 sm:pb-28 bg-[#070709] border-t border-[#1C1C24] text-xs text-[#979BA6]">
         <div className="max-w-5xl mx-auto px-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-[#1C1C24] items-start">
             {/* Bloco 1: Identidade e Descrição Institucional */}
@@ -1226,7 +1207,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
               <h5 className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">Tatame & Localização</h5>
               {tenant.contact_info?.address && (
                 <p className="text-zinc-400 text-xs flex items-start space-x-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-zinc-500 shrink-0 mt-0.5" />
+                  <MapPin className="w-3.5 h-3.5 text-[#979BA6] shrink-0 mt-0.5" />
                   <span>
                     {tenant.contact_info.address.street}, {tenant.contact_info.address.number} - {tenant.contact_info.address.neighborhood || ""}, {tenant.contact_info.address.city || ""}/{tenant.contact_info.address.state || ""}
                   </span>
@@ -1234,7 +1215,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
               )}
               {tenant.contact_info?.phone && (
                 <p className="text-zinc-400 text-xs flex items-center space-x-1.5 pt-0.5">
-                  <Phone className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                  <Phone className="w-3.5 h-3.5 text-[#979BA6] shrink-0" />
                   <span>{maskPhone(tenant.contact_info.phone)}</span>
                 </p>
               )}
@@ -1266,7 +1247,7 @@ export function TenantLandingClient({ tenant, slug }: TenantLandingClientProps) 
               </button>
               <div className="flex items-center space-x-1.5 text-zinc-400 pl-2">
                 <span>Plataforma</span>
-                <Link href="/" className="font-bold text-white hover:text-[#FF2E4D] transition-colors">FIGHTCORE</Link>
+                <Link href="/" className="font-bold text-white hover:text-[#FF2E4D] transition-colors">TATAMER</Link>
               </div>
             </div>
           </div>

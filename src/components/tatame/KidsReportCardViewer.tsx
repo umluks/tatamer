@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Star, Award, Heart, MessageSquare, CheckCircle2, Shield } from "lucide-react";
+import { Star, Award, Heart } from "lucide-react";
 
 interface KidsReportCardViewerProps {
   slug: string;
@@ -42,9 +42,9 @@ export function KidsReportCardViewer({ slug, studentId, studentName }: KidsRepor
   if (evaluations.length === 0) {
     return (
       <div className="p-6 rounded-3xl bg-[#14141A] border border-[#24242F] text-center space-y-2">
-        <Award className="w-8 h-8 text-zinc-600 mx-auto" />
+        <Award className="w-8 h-8 text-[#979BA6] mx-auto" />
         <h4 className="text-sm font-bold text-zinc-300">Boletim Marcial em Construção</h4>
-        <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+        <p className="text-xs text-[#979BA6] max-w-sm mx-auto">
           O mestre lançará a avaliação de conduta e disciplina de {studentName} no fechamento do ciclo de treinos.
         </p>
       </div>
@@ -100,7 +100,7 @@ export function KidsReportCardViewer({ slug, studentId, studentName }: KidsRepor
         <div className="p-3.5 rounded-2xl bg-[#0C0C0E] border border-[#24242F] flex items-center justify-between">
           <div>
             <h5 className="text-xs font-bold text-white">Disciplina & Foco no Tatame</h5>
-            <p className="text-[10px] text-zinc-500">Atenção e silêncio durante as explicações</p>
+            <p className="text-[10px] text-[#979BA6]">Atenção e silêncio durante as explicações</p>
           </div>
           {renderStars(latest.discipline_score)}
         </div>
@@ -108,7 +108,7 @@ export function KidsReportCardViewer({ slug, studentId, studentName }: KidsRepor
         <div className="p-3.5 rounded-2xl bg-[#0C0C0E] border border-[#24242F] flex items-center justify-between">
           <div>
             <h5 className="text-xs font-bold text-white">Respeito aos Pais e Mestres</h5>
-            <p className="text-[10px] text-zinc-500">Educação, cordialidade e cumprimento</p>
+            <p className="text-[10px] text-[#979BA6]">Educação, cordialidade e cumprimento</p>
           </div>
           {renderStars(latest.respect_score)}
         </div>
@@ -116,7 +116,7 @@ export function KidsReportCardViewer({ slug, studentId, studentName }: KidsRepor
         <div className="p-3.5 rounded-2xl bg-[#0C0C0E] border border-[#24242F] flex items-center justify-between">
           <div>
             <h5 className="text-xs font-bold text-white">Repetição & Foco nos Drills</h5>
-            <p className="text-[10px] text-zinc-500">Persistência nos exercícios e posições</p>
+            <p className="text-[10px] text-[#979BA6]">Persistência nos exercícios e posições</p>
           </div>
           {renderStars(latest.focus_score)}
         </div>
@@ -124,7 +124,7 @@ export function KidsReportCardViewer({ slug, studentId, studentName }: KidsRepor
         <div className="p-3.5 rounded-2xl bg-[#0C0C0E] border border-[#24242F] flex items-center justify-between">
           <div>
             <h5 className="text-xs font-bold text-white">Espírito de Equipe & Empatia</h5>
-            <p className="text-[10px] text-zinc-500">Ajuda e cuidado com os colegas de treino</p>
+            <p className="text-[10px] text-[#979BA6]">Ajuda e cuidado com os colegas de treino</p>
           </div>
           {renderStars(latest.teamwork_score)}
         </div>

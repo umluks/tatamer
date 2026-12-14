@@ -1,18 +1,27 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { PushService } from "@/core/services/pushService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkTenantReadAccess } from "@/lib/rbac";
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantReadAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
     const body = await request.json();
 
-    const { endpoint, keys, userId, userAgent } = body;
+    const { endpoint, keys, userAgent } = body;
+    const effectiveUserId =
+      access.role === "student" || access.role === "guardian"
+        ? access.userId
+        : body.userId || access.userId;
 
-    if (!endpoint || !keys?.p256dh || !keys?.auth || !userId) {
+    if (!endpoint || !keys?.p256dh || !keys?.auth || !effectiveUserId) {
       return NextResponse.json(
         { success: false, error: "Dados de push subscription incompletos." },
         { status: 400 }
@@ -28,7 +37,7 @@ export async function POST(
 
     await PushService.saveSubscription({
       tenantId: tenant?.id || null,
-      userId,
+      userId: effectiveUserId,
       endpoint,
       p256dh: keys.p256dh,
       auth: keys.auth,

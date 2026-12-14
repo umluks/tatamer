@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — MIGRAÇÃO: POLÍTICAS RLS PÚBLICAS PARA LANDING PAGE & DISCIPLINAS
+-- TATAMER — MIGRAÇÃO: POLÍTICAS RLS PÚBLICAS PARA LANDING PAGE & DISCIPLINAS
 -- ==============================================================================
 -- Permite leitura anônima de dados públicos vitais para a Landing Page da academia:
 -- modalidades ativas, turmas abertas, horários e equipe técnica.

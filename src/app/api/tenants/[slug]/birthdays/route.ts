@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkTenantReadAccess } from "@/lib/rbac";
 
 export async function GET(
   request: NextRequest,
@@ -7,10 +8,16 @@ export async function GET(
 ) {
   try {
     const { slug } = await params;
-    const supabase = createAdminClient();
+    const access = checkTenantReadAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
 
+    const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
-    if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
+    if (!tenant) {
+      return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
+    }
 
     const now = new Date();
     const currentMonth = String(now.getMonth() + 1).padStart(2, "0");
@@ -36,7 +43,6 @@ export async function GET(
       console.warn("[Birthdays] Erro ao buscar alunos:", error.message);
     }
 
-    // Filtra alunos que fazem aniversário no mês atual
     const birthdays = (students || [])
       .filter((s: any) => {
         if (!s.birth_date) return false;
@@ -62,47 +68,10 @@ export async function GET(
       })
       .sort((a, b) => a.dayNumber - b.dayNumber);
 
-    // Se estiver vazio e for tenant de demonstração, gera dados demonstrativos do mês para enriquecer a experiência
-    let finalBirthdays = birthdays;
-    if (finalBirthdays.length === 0) {
-      finalBirthdays = [
-        {
-          id: "b1",
-          name: "Carlos Eduardo Gracie",
-          photoUrl: null,
-          birthDay: `${currentDay}/${currentMonth}`,
-          dayNumber: parseInt(currentDay, 10),
-          isToday: true,
-          rankName: "Faixa Azul (2º Grau)",
-          beltColor: "#0052FF",
-        },
-        {
-          id: "b2",
-          name: "Mariana Silva",
-          photoUrl: null,
-          birthDay: `15/${currentMonth}`,
-          dayNumber: 15,
-          isToday: currentDay === "15",
-          rankName: "Faixa Branca",
-          beltColor: "#FFFFFF",
-        },
-        {
-          id: "b3",
-          name: "Lucas Fernandes",
-          photoUrl: null,
-          birthDay: `28/${currentMonth}`,
-          dayNumber: 28,
-          isToday: currentDay === "28",
-          rankName: "Faixa Roxa",
-          beltColor: "#8B5CF6",
-        },
-      ];
-    }
-
     return NextResponse.json({
       success: true,
       currentMonth: now.toLocaleString("pt-BR", { month: "long" }),
-      birthdays: finalBirthdays,
+      birthdays,
     });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

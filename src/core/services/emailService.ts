@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { escapeHtml } from "@/lib/sanitize";
 import nodemailer from "nodemailer";
 
 export interface SendEmailOptions {
@@ -23,7 +24,7 @@ export class EmailService {
   }
 
   private static getFromEmail(): string {
-    return process.env.EMAIL_FROM || "FightCore <nao-responda@fightcore.com.br>";
+    return process.env.EMAIL_FROM || "TATAMER <nao-responda@tatamer.com.br>";
   }
 
   /**
@@ -127,7 +128,7 @@ export class EmailService {
       else {
         messageId = `mock-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
         providerUsed = "mock_simulated";
-        console.log(`\n================== [FIGHTCORE EMAIL DISPATCHER] ==================`);
+        console.log(`\n================== [TATAMER EMAIL DISPATCHER] ==================`);
         console.log(`[Status]: Enviado em Modo Simulação (Configure RESEND_API_KEY ou SMTP no .env.local para entrega externa)`);
         console.log(`[Provedor]: ${providerUsed}`);
         console.log(`[De]: ${fromEmail}`);
@@ -181,7 +182,7 @@ export class EmailService {
     planName?: string;
   }) {
     const baseUrl = this.getBaseUrl();
-    const subject = `🥋 Cadastro Recebido com Sucesso - FightCore | ${data.tradeName}`;
+    const subject = `🥋 Cadastro Recebido com Sucesso - TATAMER | ${data.tradeName}`;
     const modalitiesText =
       data.modalities && data.modalities.length > 0
         ? data.modalities.map((m) => m.toUpperCase()).join(", ")
@@ -192,7 +193,7 @@ export class EmailService {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Cadastro Recebido - FightCore</title>
+  <title>Cadastro Recebido - TATAMER</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0A0A0E; color: #E2E8F0; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #111318; border: 1px solid #27272A; border-radius: 16px; overflow: hidden; }
@@ -209,13 +210,13 @@ export class EmailService {
 <body>
   <div class="card">
     <div class="header">
-      <h1>FIGHTCORE</h1>
+      <h1>TATAMER</h1>
       <p>Plataforma SaaS para Gestão de Artes Marciais & Tatames</p>
     </div>
     <div class="content">
-      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Olá, ${data.ownerName}! 👋</h2>
+      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Olá, ${escapeHtml(data.ownerName)}! 👋</h2>
       <p style="color: #A1A1AA; font-size: 15px; line-height: 1.6;">
-        Recebemos com sucesso a solicitação de credenciamento da sua academia <strong>${data.tradeName}</strong>. 
+        Recebemos com sucesso a solicitação de credenciamento da sua academia <strong>${escapeHtml(data.tradeName)}</strong>. 
         Nossa equipe de auditoria técnica já iniciou a validação cadastral.
       </p>
 
@@ -223,11 +224,11 @@ export class EmailService {
         <div style="margin-bottom: 12px;">
           <span class="badge">Status: Em Análise Cadastral</span>
         </div>
-        <p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Nome Fantasia:</strong> ${data.tradeName}</p>
-        <p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Razão Social:</strong> ${data.academyName}</p>
-        <p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Endereço Web Reservado:</strong> <code style="color: #38BDF8;">${baseUrl}/academia/${data.slug}</code></p>
-        <p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Modalidades:</strong> ${modalitiesText}</p>
-        ${data.planName ? `<p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Plano Escolhido:</strong> ${data.planName}</p>` : ""}
+        <p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Nome Fantasia:</strong> ${escapeHtml(data.tradeName)}</p>
+        <p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Razão Social:</strong> ${escapeHtml(data.academyName)}</p>
+        <p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Endereço Web Reservado:</strong> <code style="color: #38BDF8;">${baseUrl}/academia/${escapeHtml(data.slug)}</code></p>
+        <p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Modalidades:</strong> ${escapeHtml(modalitiesText)}</p>
+        ${data.planName ? `<p style="margin: 6px 0; font-size: 14px; color: #E4E4E7;"><strong>Plano Escolhido:</strong> ${escapeHtml(data.planName)}</p>` : ""}
       </div>
 
       <h3 style="color: #FFFFFF; font-size: 16px; margin-bottom: 8px;">Próximos Passos:</h3>
@@ -242,7 +243,7 @@ export class EmailService {
       </p>
     </div>
     <div class="footer">
-      FightCore SaaS © 2026 — Gestão Profissional para Tatames e Academias de Artes Marciais.<br>
+      TATAMER SaaS © 2026 — Gestão Profissional para Tatames e Academias de Artes Marciais.<br>
       Segurança de Dados e Isolamento Criptográfico por Tenant.
     </div>
   </div>
@@ -273,14 +274,14 @@ export class EmailService {
     const adminUrl = `${baseUrl}/academia/${data.slug}/admin`;
     const alunoUrl = `${baseUrl}/academia/${data.slug}/aluno`;
 
-    const subject = `🎉 Parabéns! Sua academia está ATIVA no FightCore | ${data.tradeName}`;
+    const subject = `🎉 Parabéns! Sua academia está ATIVA no TATAMER | ${data.tradeName}`;
 
     const html = `
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Academia Ativada - FightCore</title>
+  <title>Academia Ativada - TATAMER</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0A0A0E; color: #E2E8F0; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #111318; border: 1px solid #27272A; border-radius: 16px; overflow: hidden; }
@@ -298,14 +299,14 @@ export class EmailService {
   <div class="card">
     <div class="header">
       <h1>ACADEMIA ATIVADA!</h1>
-      <p>Seu tatame agora está no tatame digital do FightCore</p>
+      <p>Seu tatame agora está no tatame digital do TATAMER</p>
     </div>
     <div class="content">
-      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${data.ownerName}! 🥋</h2>
+      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${escapeHtml(data.ownerName)}! 🥋</h2>
       
       <div class="banner-sucesso">
         <p style="color: #D1FAE5; margin: 0; font-size: 15px; font-weight: 600;">
-          Sua academia <strong>${data.tradeName}</strong> foi aprovada e já está totalmente ativa e operacional!
+          Sua academia <strong>${escapeHtml(data.tradeName)}</strong> foi aprovada e já está totalmente ativa e operacional!
         </p>
       </div>
 
@@ -315,7 +316,7 @@ export class EmailService {
 
       <div style="background: #18181B; border: 1px solid #27272A; border-radius: 12px; padding: 16px; margin: 16px 0;">
         <h4 style="color: #FFFFFF; margin: 0 0 10px 0; font-size: 14px;">🔑 Suas Credenciais de Administrador da Academia:</h4>
-        <p style="margin: 4px 0; font-size: 13px; color: #D4D4D8;"><strong>Login (E-mail ou CPF):</strong> <code style="color: #38BDF8;">${data.ownerEmail}</code></p>
+        <p style="margin: 4px 0; font-size: 13px; color: #D4D4D8;"><strong>Login (E-mail ou CPF):</strong> <code style="color: #38BDF8;">${escapeHtml(data.ownerEmail)}</code></p>
         <p style="margin: 4px 0; font-size: 13px; color: #D4D4D8;"><strong>Senha:</strong> A senha escolhida no momento do cadastro da academia</p>
         <p style="margin: 4px 0; font-size: 11px; color: #71717A;">Você já foi cadastrado automaticamente como o primeiro Administrador da sua academia.</p>
       </div>
@@ -354,8 +355,8 @@ export class EmailService {
       </div>
     </div>
     <div class="footer">
-      FightCore SaaS © 2026 — Gestão Profissional de Artes Marciais.<br>
-      Este é um e-mail automático do sistema. Dúvidas: suporte@fightcore.com.br
+      TATAMER SaaS © 2026 — Gestão Profissional de Artes Marciais.<br>
+      Este é um e-mail automático do sistema. Dúvidas: suporte@tatamer.com.br
     </div>
   </div>
 </body>
@@ -396,7 +397,7 @@ export class EmailService {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Acesso ao Minha Jornada - FightCore</title>
+  <title>Acesso ao Minha Jornada - TATAMER</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0A0A0E; color: #E2E8F0; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #111318; border: 1px solid #27272A; border-radius: 16px; overflow: hidden; }
@@ -416,13 +417,13 @@ export class EmailService {
 <body>
   <div class="card">
     <div class="header">
-      <h1>FIGHTCORE</h1>
-      <p>Área do Atleta &bull; ${data.academyName}</p>
+      <h1>TATAMER</h1>
+      <p>Área do Atleta &bull; ${escapeHtml(data.academyName)}</p>
     </div>
     <div class="content">
-      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${data.studentName}! 🥋</h2>
+      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${escapeHtml(data.studentName)}! 🥋</h2>
       <p style="color: #A1A1AA; font-size: 14px; line-height: 1.6;">
-        Sua matrícula na academia <strong>${data.academyName}</strong> foi cadastrada com sucesso! A partir de agora, você tem acesso ao <strong>Minha Jornada</strong> para realizar chamadas de tatame (check-in), acompanhar sua evolução de faixas na CBJJ/IBJJF e consultar suas mensalidades.
+        Sua matrícula na academia <strong>${escapeHtml(data.academyName)}</strong> foi cadastrada com sucesso! A partir de agora, você tem acesso ao <strong>Minha Jornada</strong> para realizar chamadas de tatame (check-in), acompanhar sua evolução de faixas na CBJJ/IBJJF e consultar suas mensalidades.
       </p>
 
       <div class="cred-box">
@@ -430,17 +431,17 @@ export class EmailService {
           🔑 Seus Dados de Acesso ao Tatame:
         </h4>
         <div class="cred-item">
-          <strong>Usuário de Acesso:</strong> <span class="cred-value">${data.studentEmail}</span>
+          <strong>Usuário de Acesso:</strong> <span class="cred-value">${escapeHtml(data.studentEmail)}</span>
         </div>
         ${
           formattedCpf
             ? `<div class="cred-item">
-          <strong>Ou faça login pelo CPF:</strong> <span class="cred-value">${formattedCpf}</span>
+          <strong>Ou faça login pelo CPF:</strong> <span class="cred-value">${escapeHtml(formattedCpf)}</span>
         </div>`
             : ""
         }
         <div class="cred-item">
-          <strong>Senha Provisória Padrão:</strong> <span class="cred-value" style="color: #34D399;">${defaultPassword}</span>
+          <strong>Senha Provisória Padrão:</strong> <span class="cred-value" style="color: #34D399;">${escapeHtml(defaultPassword)}</span>
         </div>
       </div>
 
@@ -460,7 +461,7 @@ export class EmailService {
       </p>
     </div>
     <div class="footer">
-      ${data.academyName} &bull; FightCore SaaS © 2026<br>
+      ${data.academyName} &bull; TATAMER SaaS © 2026<br>
       Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
@@ -491,7 +492,7 @@ export class EmailService {
     const baseUrl = this.getBaseUrl();
     const adminUrl = `${baseUrl}/academia/${data.slug}/admin`;
     const defaultPassword = data.defaultPassword || "Tatame@123";
-    const subject = `🛡️ Acesso Administrativo Liberado | ${data.academyName} - FightCore`;
+    const subject = `🛡️ Acesso Administrativo Liberado | ${data.academyName} - TATAMER`;
 
     const formattedCpf = data.adminCpf
       ? data.adminCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
@@ -502,7 +503,7 @@ export class EmailService {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Acesso Administrativo - FightCore</title>
+  <title>Acesso Administrativo - TATAMER</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0A0A0E; color: #E2E8F0; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #111318; border: 1px solid #27272A; border-radius: 16px; overflow: hidden; }
@@ -522,13 +523,13 @@ export class EmailService {
 <body>
   <div class="card">
     <div class="header">
-      <h1>FIGHTCORE &bull; GESTÃO</h1>
-      <p>Acesso Administrativo &bull; ${data.academyName}</p>
+      <h1>TATAMER &bull; GESTÃO</h1>
+      <p>Acesso Administrativo &bull; ${escapeHtml(data.academyName)}</p>
     </div>
     <div class="content">
-      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Olá, ${data.adminName}! 🥋</h2>
+      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Olá, ${escapeHtml(data.adminName)}! 🥋</h2>
       <p style="color: #A1A1AA; font-size: 14px; line-height: 1.6;">
-        Você foi cadastrado como <strong>Administrador do Tatame</strong> na academia <strong>${data.academyName}</strong>. A partir de agora, você possui acesso ao painel de gestão para gerenciar alunos, turmas, cobranças, chamadas e regras do tatame.
+        Você foi cadastrado como <strong>Administrador do Tatame</strong> na academia <strong>${escapeHtml(data.academyName)}</strong>. A partir de agora, você possui acesso ao painel de gestão para gerenciar alunos, turmas, cobranças, chamadas e regras do tatame.
       </p>
 
       <div class="cred-box">
@@ -536,17 +537,17 @@ export class EmailService {
           🔑 Suas Credenciais de Acesso Administrativo:
         </h4>
         <div class="cred-item">
-          <strong>E-mail de Login:</strong> <span class="cred-value">${data.adminEmail}</span>
+          <strong>E-mail de Login:</strong> <span class="cred-value">${escapeHtml(data.adminEmail)}</span>
         </div>
         ${
           formattedCpf
             ? `<div class="cred-item">
-          <strong>Ou faça login pelo CPF:</strong> <span class="cred-value">${formattedCpf}</span>
+          <strong>Ou faça login pelo CPF:</strong> <span class="cred-value">${escapeHtml(formattedCpf)}</span>
         </div>`
             : ""
         }
         <div class="cred-item">
-          <strong>Senha Provisória de Acesso:</strong> <span class="cred-value" style="color: #34D399;">${defaultPassword}</span>
+          <strong>Senha Provisória de Acesso:</strong> <span class="cred-value" style="color: #34D399;">${escapeHtml(defaultPassword)}</span>
         </div>
       </div>
 
@@ -566,7 +567,7 @@ export class EmailService {
       </p>
     </div>
     <div class="footer">
-      ${data.academyName} &bull; FightCore SaaS © 2026<br>
+      ${data.academyName} &bull; TATAMER SaaS © 2026<br>
       Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
@@ -597,7 +598,7 @@ export class EmailService {
     const baseUrl = this.getBaseUrl();
     const adminUrl = `${baseUrl}/academia/${data.slug}/admin`;
     const defaultPassword = data.defaultPassword || "Tatame@123";
-    const subject = `🥋 Acesso Docente Liberado | ${data.academyName} - FightCore`;
+    const subject = `🥋 Acesso Docente Liberado | ${data.academyName} - TATAMER`;
 
     const formattedCpf = data.teacherCpf
       ? data.teacherCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4")
@@ -608,7 +609,7 @@ export class EmailService {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Acesso do Professor - FightCore</title>
+  <title>Acesso do Professor - TATAMER</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0A0A0E; color: #E2E8F0; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #111318; border: 1px solid #27272A; border-radius: 16px; overflow: hidden; }
@@ -628,13 +629,13 @@ export class EmailService {
 <body>
   <div class="card">
     <div class="header">
-      <h1>FIGHTCORE &bull; ÁREA DOCENTE</h1>
-      <p>Perfil de Tatame &bull; ${data.academyName}</p>
+      <h1>TATAMER &bull; ÁREA DOCENTE</h1>
+      <p>Perfil de Tatame &bull; ${escapeHtml(data.academyName)}</p>
     </div>
     <div class="content">
-      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, Professor(a) ${data.teacherName}! 🥋</h2>
+      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, Professor(a) ${escapeHtml(data.teacherName)}! 🥋</h2>
       <p style="color: #A1A1AA; font-size: 14px; line-height: 1.6;">
-        Você foi cadastrado como <strong>Professor/Instrutor</strong> na academia <strong>${data.academyName}</strong>. Seu acesso ao sistema possui <strong>perfil focado nas rotinas do tatame</strong>.
+        Você foi cadastrado como <strong>Professor/Instrutor</strong> na academia <strong>${escapeHtml(data.academyName)}</strong>. Seu acesso ao sistema possui <strong>perfil focado nas rotinas do tatame</strong>.
       </p>
 
       <div class="feature-box">
@@ -653,17 +654,17 @@ export class EmailService {
           🔑 Seus Dados de Acesso:
         </h4>
         <div class="cred-item">
-          <strong>E-mail de Login:</strong> <span class="cred-value">${data.teacherEmail}</span>
+          <strong>E-mail de Login:</strong> <span class="cred-value">${escapeHtml(data.teacherEmail)}</span>
         </div>
         ${
           formattedCpf
             ? `<div class="cred-item">
-          <strong>Ou faça login pelo CPF:</strong> <span class="cred-value">${formattedCpf}</span>
+          <strong>Ou faça login pelo CPF:</strong> <span class="cred-value">${escapeHtml(formattedCpf)}</span>
         </div>`
             : ""
         }
         <div class="cred-item">
-          <strong>Senha Provisória de Acesso:</strong> <span class="cred-value" style="color: #34D399;">${defaultPassword}</span>
+          <strong>Senha Provisória de Acesso:</strong> <span class="cred-value" style="color: #34D399;">${escapeHtml(defaultPassword)}</span>
         </div>
       </div>
 
@@ -676,7 +677,7 @@ export class EmailService {
       </p>
     </div>
     <div class="footer">
-      ${data.academyName} &bull; FightCore SaaS © 2026<br>
+      ${data.academyName} &bull; TATAMER SaaS © 2026<br>
       Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
@@ -720,7 +721,7 @@ export class EmailService {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Matrícula Aprovada - FightCore</title>
+  <title>Matrícula Aprovada - TATAMER</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0A0A0E; color: #E2E8F0; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #111318; border: 1px solid #27272A; border-radius: 16px; overflow: hidden; }
@@ -740,19 +741,19 @@ export class EmailService {
   <div class="card">
     <div class="header">
       <h1>MATRÍCULA APROVADA! 🥋</h1>
-      <p>Seu acesso ao tatame está liberado &bull; ${data.academyName}</p>
+      <p>Seu acesso ao tatame está liberado &bull; ${escapeHtml(data.academyName)}</p>
     </div>
     <div class="content">
-      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${data.studentName}!</h2>
+      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Oss, ${escapeHtml(data.studentName)}!</h2>
       <p style="color: #A1A1AA; font-size: 14px; line-height: 1.6;">
-        Temos uma ótima notícia! Sua solicitação de cadastro na academia <strong>${data.academyName}</strong> foi avaliada e <strong>APROVADA</strong> pelo corpo docente / administração do tatame.
+        Temos uma ótima notícia! Sua solicitação de cadastro na academia <strong>${escapeHtml(data.academyName)}</strong> foi avaliada e <strong>APROVADA</strong> pelo corpo docente / administração do tatame.
       </p>
 
       ${
         data.rankName
           ? `<div class="rank-box">
         <p style="margin: 0; font-size: 14px; color: #D1FAE5; font-weight: 600;">
-          Faixa Inicial Atribuída: <strong>${data.rankName}</strong> ${
+          Faixa Inicial Atribuída: <strong>${escapeHtml(data.rankName)}</strong> ${
               data.stripes && data.stripes > 0 ? `(${data.stripes}º Grau)` : ""
             }
         </p>
@@ -765,12 +766,12 @@ export class EmailService {
           🔑 Como Acessar o Minha Jornada:
         </h4>
         <div class="cred-item">
-          <strong>Login (E-mail):</strong> <span class="cred-value">${data.studentEmail}</span>
+          <strong>Login (E-mail):</strong> <span class="cred-value">${escapeHtml(data.studentEmail)}</span>
         </div>
         ${
           formattedCpf
             ? `<div class="cred-item">
-          <strong>Ou faça login pelo CPF:</strong> <span class="cred-value">${formattedCpf}</span>
+          <strong>Ou faça login pelo CPF:</strong> <span class="cred-value">${escapeHtml(formattedCpf)}</span>
         </div>`
             : ""
         }
@@ -778,7 +779,7 @@ export class EmailService {
           <strong>Senha de Acesso:</strong> ${
             data.hasOwnPassword
               ? '<span style="color: #A7F3D0;">A senha cadastrada por você no momento da inscrição.</span>'
-              : `<span class="cred-value" style="color: #FBBF24;">${data.defaultPassword || "Tatame@123"}</span> <em style="font-size: 11px; color: #71717A;">(troca obrigatória no primeiro acesso)</em>`
+              : `<span class="cred-value" style="color: #FBBF24;">${escapeHtml(data.defaultPassword || "Tatame@123")}</span> <em style="font-size: 11px; color: #71717A;">(troca obrigatória no primeiro acesso)</em>`
           }
         </div>
       </div>
@@ -798,7 +799,7 @@ export class EmailService {
       </p>
     </div>
     <div class="footer">
-      ${data.academyName} &bull; FightCore SaaS © 2026<br>
+      ${data.academyName} &bull; TATAMER SaaS © 2026<br>
       Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
@@ -833,7 +834,7 @@ export class EmailService {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Cadastro em Análise - FightCore</title>
+  <title>Cadastro em Análise - TATAMER</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0A0A0E; color: #E2E8F0; margin: 0; padding: 24px; }
     .card { max-width: 600px; margin: 0 auto; background: #111318; border: 1px solid #27272A; border-radius: 16px; overflow: hidden; }
@@ -849,12 +850,12 @@ export class EmailService {
   <div class="card">
     <div class="header">
       <h1>SOLICITAÇÃO RECEBIDA! ⏳</h1>
-      <p>Em análise pela equipe &bull; ${data.academyName}</p>
+      <p>Em análise pela equipe &bull; ${escapeHtml(data.academyName)}</p>
     </div>
     <div class="content">
-      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Olá, ${data.studentName}!</h2>
+      <h2 style="color: #FFFFFF; font-size: 20px; margin-top: 0;">Olá, ${escapeHtml(data.studentName)}!</h2>
       <p style="color: #A1A1AA; font-size: 14px; line-height: 1.6;">
-        Recebemos sua solicitação de cadastro na academia <strong>${data.academyName}</strong>. 
+        Recebemos sua solicitação de cadastro na academia <strong>${escapeHtml(data.academyName)}</strong>. 
       </p>
 
       <div class="alert-box">
@@ -869,11 +870,11 @@ export class EmailService {
       </p>
 
       <p style="color: #71717A; font-size: 12px; line-height: 1.5; text-align: center; margin-top: 24px;">
-        Página da academia: <a href="${alunoUrl}" style="color: #FBBF24;">${data.academyName}</a>
+        Página da academia: <a href="${alunoUrl}" style="color: #FBBF24;">${escapeHtml(data.academyName)}</a>
       </p>
     </div>
     <div class="footer">
-      ${data.academyName} &bull; FightCore SaaS © 2026<br>
+      ${data.academyName} &bull; TATAMER SaaS © 2026<br>
       Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>
@@ -910,7 +911,7 @@ export class EmailService {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>${data.announcementTitle}</title>
+  <title>${escapeHtml(data.announcementTitle)}</title>
   <style>
     body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #0A0A0C; color: #FFFFFF; margin: 0; padding: 24px 16px; }
     .card { background-color: #14141A; border: 1px solid #27272A; border-radius: 16px; max-width: 580px; margin: 0 auto; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
@@ -925,14 +926,14 @@ export class EmailService {
 <body>
   <div class="card">
     <div class="header">
-      <h1>🥋 ${data.academyName}</h1>
+      <h1>🥋 ${escapeHtml(data.academyName)}</h1>
     </div>
     <div class="content">
-      <p style="font-size: 15px; color: #E4E4E7; margin: 0 0 12px 0;">Olá, <strong>${data.studentName}</strong>!</p>
+      <p style="font-size: 15px; color: #E4E4E7; margin: 0 0 12px 0;">Olá, <strong>${escapeHtml(data.studentName)}</strong>!</p>
       
       <div class="alert-box">
-        <h3 style="margin: 0 0 8px 0; font-size: 16px; color: #F59E0B;">📢 ${data.announcementTitle}</h3>
-        <p style="margin: 0; font-size: 13px; color: #D4D4D8; line-height: 1.6; white-space: pre-line;">${data.announcementContent}</p>
+        <h3 style="margin: 0 0 8px 0; font-size: 16px; color: #F59E0B;">📢 ${escapeHtml(data.announcementTitle)}</h3>
+        <p style="margin: 0; font-size: 13px; color: #D4D4D8; line-height: 1.6; white-space: pre-line;">${escapeHtml(data.announcementContent)}</p>
       </div>
 
       <p style="font-size: 13px; color: #A1A1AA; line-height: 1.6;">
@@ -944,7 +945,7 @@ export class EmailService {
       </div>
     </div>
     <div class="footer">
-      ${data.academyName} &bull; FightCore SaaS © 2026<br>
+      ${data.academyName} &bull; TATAMER SaaS © 2026<br>
       Plataforma Oficial de Gestão para Tatames e Academias de Luta.
     </div>
   </div>

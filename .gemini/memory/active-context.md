@@ -1,4 +1,4 @@
-# Estado Ativo do Workspace & Contexto Vivo (FightCore)
+# Estado Ativo do Workspace & Contexto Vivo (TATAMER)
 <!-- Atualizado em 2026-11-22 -->
 
 ## 1. Stack Tecnológica em Operação
@@ -10,7 +10,7 @@
 
 ## 2. Mapa de Rotas do Projeto (41 Rotas Ativas)
 ### Rotas Públicas & Landing Pages
-- `/` — Landing Page Institucional da Plataforma FightCore (com área oficial CBJJ/IBJJF e showcase de academias).
+- `/` — Landing Page Institucional da Plataforma TATAMER (com área oficial CBJJ/IBJJF e showcase de academias).
 - `/academia/[slug]` — Landing Page Pública da Academia (com tema dinâmico, grade de horários, CRM de leads e regras CBJJ/IBJJF).
 - `/cadastrar-academia` — Formulário de onboarding e solicitação de adesão da academia à plataforma.
 
@@ -21,7 +21,7 @@
 - `/academia/[slug]/responsavel` — Portal dos Pais / Responsáveis Legais de alunos Kids (frequência, pagamentos e avisos).
 
 ### Governança & Super Admin
-- `/super-admin` — Painel do Administrador Geral do FightCore (aprovação/rejeição de academias, gestão de planos e visão multi-tenant global).
+- `/super-admin` — Painel do Administrador Geral do TATAMER (aprovação/rejeição de academias, gestão de planos e visão multi-tenant global).
 
 ### APIs Centrais (`/api/`)
 - `/api/onboarding/apply` — Submissão de novas academias.

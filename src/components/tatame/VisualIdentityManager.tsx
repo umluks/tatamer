@@ -3,7 +3,6 @@
 import React, { useState, useRef } from "react";
 import { 
   Palette, 
-  Pipette, 
   Sparkles, 
   RotateCcw, 
   Check, 
@@ -11,7 +10,8 @@ import {
   Upload, 
   Eye, 
   Image as ImageIcon,
-  CheckCircle2
+  CheckCircle2,
+  Trash2
 } from "lucide-react";
 import { 
   DEFAULT_THEME_TOKENS, 
@@ -25,6 +25,7 @@ interface VisualIdentityManagerProps {
   initialPrimaryColor?: string;
   initialSecondaryColor?: string;
   initialLogoUrl?: string;
+  uploadSlug?: string;
   onChange: (data: {
     primaryColor: string;
     secondaryColor: string;
@@ -38,12 +39,14 @@ export function VisualIdentityManager({
   initialPrimaryColor = DEFAULT_THEME_TOKENS.colorPrimary,
   initialSecondaryColor = DEFAULT_THEME_TOKENS.colorBackgroundSecondary,
   initialLogoUrl = "",
+  uploadSlug,
   onChange,
   disabled = false,
 }: VisualIdentityManagerProps) {
   const [primaryColor, setPrimaryColor] = useState(sanitizeHex(initialPrimaryColor, DEFAULT_THEME_TOKENS.colorPrimary));
   const [secondaryColor, setSecondaryColor] = useState(sanitizeHex(initialSecondaryColor, DEFAULT_THEME_TOKENS.colorBackgroundSecondary));
   const [logoUrl, setLogoUrl] = useState(initialLogoUrl || "");
+  const [isUploading, setIsUploading] = useState(false);
   const [themeMode, setThemeMode] = useState<"custom" | "extracted" | "default">(
     initialPrimaryColor === DEFAULT_THEME_TOKENS.colorPrimary ? "default" : "custom"
   );
@@ -64,24 +67,67 @@ export function VisualIdentityManager({
   };
 
   // Upload e leitura da logomarca
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const allowed = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+    if (!allowed.includes(file.type)) {
+      setExtractionMessage("Formato não suportado. Utilize PNG, JPEG, WebP ou SVG.");
+      return;
+    }
+
     if (file.size > 2 * 1024 * 1024) {
-      alert("A imagem da logomarca deve ter no máximo 2MB.");
+      setExtractionMessage("A imagem da logomarca deve ter no máximo 2MB.");
       return;
     }
 
     const reader = new FileReader();
     reader.onload = async () => {
       const dataUrl = reader.result as string;
-      setLogoUrl(dataUrl);
-      
-      // Aciona automaticamente a análise cromática da marca
+      let finalLogoUrl = dataUrl;
+
+      if (uploadSlug) {
+        setIsUploading(true);
+        try {
+          const fd = new FormData();
+          fd.append("file", file);
+          fd.append("ownerType", "tenant_logo");
+          const res = await fetch(`/api/tenants/${uploadSlug}/upload`, { method: "POST", body: fd });
+          const json = await res.json();
+          if (res.ok && json.url) {
+            finalLogoUrl = json.url;
+          } else {
+            setExtractionMessage(json.error || "Falha ao enviar logotipo.");
+          }
+        } catch {
+          setExtractionMessage("Erro de conexão ao enviar logotipo.");
+        } finally {
+          setIsUploading(false);
+        }
+      }
+
+      setLogoUrl(finalLogoUrl);
+      notifyChange(primaryColor, secondaryColor, finalLogoUrl, themeMode);
       await triggerColorExtraction(dataUrl);
     };
     reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleRemoveLogo = async () => {
+    if (uploadSlug) {
+      setIsUploading(true);
+      try {
+        await fetch(`/api/tenants/${uploadSlug}/upload?ownerType=tenant_logo`, { method: "DELETE" });
+      } finally {
+        setIsUploading(false);
+      }
+    }
+    setLogoUrl("");
+    setExtractedPalette(null);
+    setExtractionMessage("Logotipo removido com sucesso.");
+    notifyChange(primaryColor, secondaryColor, "", themeMode);
   };
 
   // Executa extração de cores da logo
@@ -132,36 +178,35 @@ export function VisualIdentityManager({
   };
 
   const textOnPrimary = getAccessibleTextColor(primaryColor);
-  const primaryHover = generateHoverColor(primaryColor, 15);
 
   return (
-    <div className="bg-[#191919] border border-[#333333] rounded-2xl p-5 sm:p-6 space-y-6 text-[#F5F5F5]">
+    <div className="bg-[#1F2126] border border-[#2F3239] rounded-2xl p-5 sm:p-6 space-y-6 text-[#F4F4F1]">
       {/* Cabeçalho da Seção */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#333333]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#2F3239]">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-[#222222] border border-[#333333] flex items-center justify-center text-[#C62828]">
+          <div className="w-10 h-10 rounded-xl bg-[#18191C] border border-[#3C4049] flex items-center justify-center text-[#FF4D58]">
             <Palette className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <h3 className="text-base font-bold text-[#F4F4F1] flex items-center gap-2">
               Identidade Visual & White-Label
               {themeMode === "default" && (
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#222222] border border-[#333333] text-[#C62828]">
-                  Padrão Black + Red + White
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#18191C] border border-[#3C4049] text-[#FF4D58]">
+                  Padrão Carbono + Sal + Vermelho
                 </span>
               )}
               {themeMode === "custom" && (
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">
                   Manual
                 </span>
               )}
               {themeMode === "extracted" && (
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#292929] border border-[#414141] text-[#FFC107]">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#25272D] border border-[#3C4049] text-[#FF4D58]">
                   Extraída da Logo
                 </span>
               )}
             </h3>
-            <p className="text-xs text-[#9E9E9E]">
+            <p className="text-xs text-[#C4C6CC]">
               Personalize a assinatura cromática do seu tatame ou extraia automaticamente da sua logomarca.
             </p>
           </div>
@@ -171,7 +216,7 @@ export function VisualIdentityManager({
           type="button"
           onClick={handleResetToDefault}
           disabled={disabled}
-          className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#222222] hover:bg-[#2A2A2A] text-[#9E9E9E] hover:text-white border border-[#333333] transition-colors cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#222222] hover:bg-[#2A2A2A] text-[#9E9E9E] hover:text-white border border-[#2F3239] transition-colors cursor-pointer self-start sm:self-auto"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Restaurar Padrão</span>
@@ -203,17 +248,30 @@ export function VisualIdentityManager({
                   className="hidden"
                   disabled={disabled}
                 />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={disabled}
-                  className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#202329] hover:bg-[#282C34] text-white border border-[#30343D] transition-colors cursor-pointer"
-                >
-                  <Upload className="w-4 h-4 text-[#C6F135]" />
-                  <span>{logoUrl ? "Trocar Logomarca" : "Carregar Logomarca"}</span>
-                </button>
-                <p className="text-[11px] text-[#777D87]">
-                  PNG, JPEG ou SVG até 2MB (fundo transparente recomendado).
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={disabled || isUploading}
+                    className="inline-flex items-center justify-center space-x-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#25272D] hover:bg-[#2F3239] text-[#F4F4F1] border border-[#3C4049] transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Upload className="w-4 h-4 text-[#FF4D58]" />
+                    <span>{isUploading ? "Enviando..." : logoUrl ? "Substituir Logomarca" : "Carregar Logomarca"}</span>
+                  </button>
+                  {logoUrl && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveLogo}
+                      disabled={disabled || isUploading}
+                      className="inline-flex items-center justify-center space-x-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-red-950/50 hover:bg-red-900/60 text-red-200 border border-red-500/40 transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remover</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-[#979BA6]">
+                  PNG, JPEG, WebP ou SVG até 2MB (fundo transparente recomendado).
                 </p>
               </div>
             </div>
@@ -223,15 +281,15 @@ export function VisualIdentityManager({
           {logoUrl && (
             <div className="bg-[#101114] border border-[#30343D] rounded-xl p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-white flex items-center space-x-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#C6F135]" />
+                <span className="text-xs font-bold text-[#F4F4F1] flex items-center space-x-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#FF4D58]" />
                   <span>Análise de Cores da Marca</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => triggerColorExtraction(logoUrl)}
                   disabled={isExtracting || disabled}
-                  className="text-[11px] text-[#C6F135] hover:underline font-mono"
+                  className="text-[11px] text-[#FF4D58] hover:underline font-mono cursor-pointer"
                 >
                   {isExtracting ? "Analisando..." : "Reanalisar"}
                 </button>
@@ -252,7 +310,7 @@ export function VisualIdentityManager({
 
                   {extractedPalette.allCandidates.length > 1 && (
                     <div>
-                      <span className="text-[11px] text-[#777D87] block mb-1.5">Outros tons identificados na imagem:</span>
+                      <span className="text-[11px] text-[#979BA6] block mb-1.5">Outros tons identificados na imagem:</span>
                       <div className="flex flex-wrap gap-1.5">
                         {extractedPalette.allCandidates.map((hex, idx) => (
                           <button
@@ -276,21 +334,21 @@ export function VisualIdentityManager({
                     type="button"
                     onClick={handleApplyExtractedPalette}
                     disabled={disabled}
-                    className="w-full inline-flex items-center justify-center space-x-2 px-3 py-2 text-xs font-bold rounded-lg bg-[#202329] hover:bg-[#282C34] text-[#C6F135] border border-[#C6F135]/30 hover:border-[#C6F135] transition-colors cursor-pointer"
+                    className="w-full inline-flex items-center justify-center space-x-2 px-3 py-2 text-xs font-bold rounded-lg bg-[#25272D] hover:bg-[#2F3239] text-[#FF4D58] border border-[#D9232E]/40 hover:border-[#D9232E] transition-colors cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Aplicar Paleta da Marca</span>
                   </button>
                 </div>
               ) : (
-                <p className="text-xs text-[#777D87]">
+                <p className="text-xs text-[#979BA6]">
                   Clique em &quot;Reanalisar&quot; para identificar a identidade cromática da imagem.
                 </p>
               )}
 
               {extractionMessage && (
-                <p className="text-[11px] text-[#A1A6B0] flex items-center gap-1.5 pt-1 border-t border-[#30343D]">
-                  <AlertCircle className="w-3 h-3 text-[#C6F135] shrink-0" />
+                <p className="text-[11px] text-[#C4C6CC] flex items-center gap-1.5 pt-1 border-t border-[#3C4049]">
+                  <AlertCircle className="w-3 h-3 text-[#FF4D58] shrink-0" />
                   <span>{extractionMessage}</span>
                 </p>
               )}

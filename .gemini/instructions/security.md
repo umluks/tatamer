@@ -1,6 +1,6 @@
-# 🛡️ Diretrizes Invioláveis de Segurança & Governança — FightCore
+# 🛡️ Diretrizes Invioláveis de Segurança & Governança — TATAMER
 
-Este documento estabelece os **20 Pilares Fundamentais de Segurança** que devem ser rigorosamente respeitados em qualquer implementação, alteração de código, migração de banco de dados ou provisionamento de serviços no ecossistema FightCore.
+Este documento estabelece os **20 Pilares Fundamentais de Segurança** que devem ser rigorosamente respeitados em qualquer implementação, alteração de código, migração de banco de dados ou provisionamento de serviços no ecossistema TATAMER.
 
 ---
 

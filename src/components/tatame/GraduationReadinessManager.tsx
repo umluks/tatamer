@@ -10,10 +10,8 @@ import {
   Clock,
   Download,
   Flame,
-  ChevronRight,
   Shield,
   FileText,
-  AlertCircle,
   Plus,
   RefreshCw,
   Edit2,
@@ -45,7 +43,7 @@ interface GraduationReadinessManagerProps {
 
 export function GraduationReadinessManager({
   slug,
-  tenantName,
+  tenantName: _tenantName,
   hasJiuJitsu,
   onGraduationSuccess,
   cbjjQuery = "",
@@ -380,7 +378,7 @@ export function GraduationReadinessManager({
               <div>
                 <p className="text-xs font-medium text-zinc-400">Total de Atletas Ativos</p>
                 <h4 className="text-2xl font-black text-white mt-1">{totalCount}</h4>
-                <p className="text-[10px] text-zinc-500 mt-0.5">Sob acompanhamento no tatame</p>
+                <p className="text-[10px] text-[#979BA6] mt-0.5">Sob acompanhamento no tatame</p>
               </div>
               <div className="w-12 h-12 rounded-xl bg-zinc-800/50 border border-zinc-700/50 flex items-center justify-center text-zinc-300">
                 <Users className="w-6 h-6" />
@@ -410,9 +408,9 @@ export function GraduationReadinessManager({
               <div>
                 <p className="text-xs font-medium text-zinc-400">Em Progressão de Tatame</p>
                 <h4 className="text-2xl font-black text-zinc-300 mt-1">{inProgressCount}</h4>
-                <p className="text-[10px] text-zinc-500 mt-0.5">Acumulando horas e presença</p>
+                <p className="text-[10px] text-[#979BA6] mt-0.5">Acumulando horas e presença</p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-[#292929] border border-[#414141] flex items-center justify-center text-[#FFC107]">
+              <div className="w-12 h-12 rounded-xl bg-[#25272D] border border-[#3C4049] flex items-center justify-center text-[#FF4D58]">
                 <Clock className="w-6 h-6" />
               </div>
             </div>
@@ -483,9 +481,9 @@ export function GraduationReadinessManager({
             </div>
           ) : filteredStudents.length === 0 ? (
             <div className="p-10 text-center rounded-2xl bg-[#14141A] border border-[#24242F] space-y-2">
-              <Award className="w-8 h-8 text-zinc-600 mx-auto" />
+              <Award className="w-8 h-8 text-[#979BA6] mx-auto" />
               <p className="text-sm font-bold text-zinc-300">Nenhum atleta encontrado com estes filtros.</p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-[#979BA6]">
                 {onlyEligible ? "Nenhum aluno atingiu 100% de elegibilidade ainda." : "Não há alunos cadastrados nesta modalidade."}
               </p>
             </div>
@@ -529,7 +527,7 @@ export function GraduationReadinessManager({
                             </span>
                           )}
                           <span>&bull;</span>
-                          <span className="text-[11px] text-zinc-500">{st.modalityName}</span>
+                          <span className="text-[11px] text-[#979BA6]">{st.modalityName}</span>
                         </div>
                       </div>
                     </div>
@@ -658,9 +656,9 @@ export function GraduationReadinessManager({
             </div>
           ) : events.length === 0 ? (
             <div className="p-10 text-center rounded-2xl bg-[#14141A] border border-[#24242F] space-y-3">
-              <Calendar className="w-10 h-10 text-zinc-600 mx-auto" />
+              <Calendar className="w-10 h-10 text-[#979BA6] mx-auto" />
               <p className="text-sm font-bold text-zinc-300">Nenhuma cerimônia de graduação registrada.</p>
-              <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+              <p className="text-xs text-[#979BA6] max-w-sm mx-auto">
                 Crie o próximo evento de graduação para reunir todos os atletas aptos e homologar as faixas em bloco.
               </p>
             </div>
@@ -736,7 +734,7 @@ export function GraduationReadinessManager({
             <div>
               <h3 className="text-base font-bold text-white flex items-center space-x-2">
                 <span>Árvore Genealógica de Linhagem Marcial</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#292929] text-[#FFC107] border border-[#414141]">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#25272D] text-[#FF4D58] border border-[#3C4049]">
                   Tradição & Honra
                 </span>
               </h3>
@@ -750,7 +748,7 @@ export function GraduationReadinessManager({
                 onClick={() => setIsEditingLineage(true)}
                 className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs transition cursor-pointer"
               >
-                <Edit2 className="w-3.5 h-3.5 text-[#FFC107]" />
+                <Edit2 className="w-3.5 h-3.5 text-[#FF4D58]" />
                 <span>Editar Linhagem</span>
               </button>
             ) : (
@@ -764,7 +762,7 @@ export function GraduationReadinessManager({
                 <button
                   onClick={handleSaveLineage}
                   disabled={isSavingLineage}
-                  className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs transition cursor-pointer disabled:opacity-50"
+                  className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-[#D9232E] hover:bg-[#B51A24] active:bg-[#94141C] text-[#F4F4F1] font-black text-xs transition cursor-pointer disabled:opacity-50"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>Salvar</span>
@@ -782,10 +780,10 @@ export function GraduationReadinessManager({
                 value={lineageInput}
                 onChange={(e) => setLineageInput(e.target.value)}
                 rows={6}
-                className="w-full bg-[#0C0C0E] border border-[#24242F] rounded-xl p-3 text-sm text-white focus:outline-none focus:border-[#FFC107] font-mono"
+                className="w-full bg-[#0C0C0E] border border-[#24242F] rounded-xl p-3 text-sm text-white focus:outline-none focus:border-[#D9232E] font-mono"
                 placeholder="Mitsuyo Maeda&#10;Carlos Gracie Sr.&#10;Carlson Gracie&#10;Mestre Atual"
               />
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-[#979BA6]">
                 Cada linha representará um elo na corrente de graduação exibida aos alunos.
               </p>
             </div>
@@ -803,7 +801,7 @@ export function GraduationReadinessManager({
                             : "bg-[#0C0C0E] border-[#24242F]"
                         }`}
                       >
-                        <span className="text-[9px] uppercase font-bold text-zinc-500 tracking-wider">
+                        <span className="text-[9px] uppercase font-bold text-[#979BA6] tracking-wider">
                           {idx === 0 ? "Patriarca / Origem" : `Geração ${idx}`}
                         </span>
                         <h5
@@ -954,7 +952,7 @@ export function GraduationReadinessManager({
               </h3>
               <button
                 onClick={() => setIsCreateEventModalOpen(false)}
-                className="text-zinc-500 hover:text-white"
+                className="text-[#979BA6] hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1021,7 +1019,7 @@ export function GraduationReadinessManager({
                           className="rounded text-amber-500 focus:ring-0"
                         />
                         <span className="font-semibold text-white">{s.fullName}</span>
-                        <span className="text-[10px] text-zinc-500">
+                        <span className="text-[10px] text-[#979BA6]">
                           &bull; {s.readinessLabel}
                         </span>
                       </label>

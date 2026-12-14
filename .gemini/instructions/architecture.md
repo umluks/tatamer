@@ -1,4 +1,4 @@
-# Diretrizes de Arquitetura Multi-Tenant — FightCore
+# Diretrizes de Arquitetura Multi-Tenant — TATAMER
 
 ## 1. Princípio do Isolamento Sagrado
 Cada academia cliente (Tenant) opera como uma entidade isolada. 

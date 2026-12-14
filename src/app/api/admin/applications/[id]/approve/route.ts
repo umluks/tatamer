@@ -1,13 +1,24 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { AcademyService } from "@/core/services/academyService";
+import { checkSuperAdminAccess } from "@/lib/rbac";
+import { verifyAdminToken } from "@/lib/authAdmin";
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!checkSuperAdminAccess(request)) {
+    return NextResponse.json(
+      { success: false, error: "Acesso restrito ao Super Admin TATAMER." },
+      { status: 403 }
+    );
+  }
+
   try {
     const { id } = await params;
-    const result = await AcademyService.approveAndProvisionTenant(id);
+    const token = request.cookies.get("fc_superadmin_token")?.value;
+    const session = token ? verifyAdminToken(token) : null;
+    const result = await AcademyService.approveAndProvisionTenant(id, session?.id);
 
     return NextResponse.json(result);
   } catch (error: any) {

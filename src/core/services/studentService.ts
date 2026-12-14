@@ -1,8 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { CBJJService } from "./cbjjService";
-import { hashPassword } from "@/lib/authAdmin";
+import { hashPassword, generateTempPassword } from "@/lib/authAdmin";
 import { EmailService } from "./emailService";
 import { PushService } from "./pushService";
+import { checkPlanQuota } from "./planQuotaService";
 import {
   sanitizeString,
   sanitizeEmail,
@@ -38,11 +39,20 @@ export interface CreateStudentInput {
   };
 }
 
+export type StudentSortOption = "name_asc" | "name_desc" | "newest" | "oldest" | "status";
+
+const ptBrCollator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
+
 export class StudentService {
   /**
-   * Lista alunos de um tenant com filtros de busca, modalidade e status.
+   * Lista alunos de um tenant com filtros de busca, status e ordenação alfabética em português.
    */
-  static async listStudents(tenantId: string, search?: string, status?: string) {
+  static async listStudents(
+    tenantId: string,
+    search?: string,
+    status?: string,
+    sortBy: StudentSortOption = "name_asc"
+  ) {
     const supabase = createAdminClient();
 
     let query = supabase
@@ -90,12 +100,32 @@ export class StudentService {
 
     if (search) {
       const term = search.toLowerCase();
-      result = result.filter((st: any) => 
+      const digits = search.replace(/\D/g, "");
+      result = result.filter((st: any) =>
         st.app_users?.full_name?.toLowerCase().includes(term) ||
         st.app_users?.email?.toLowerCase().includes(term) ||
-        st.app_users?.cpf?.includes(term)
+        (digits && st.app_users?.cpf?.includes(digits))
       );
     }
+
+    // Ordenação alfabética pt-BR por nome completo (padrão) ou critérios selecionados
+    result.sort((a: any, b: any) => {
+      const nameA = (a.app_users?.full_name || "").trim();
+      const nameB = (b.app_users?.full_name || "").trim();
+      switch (sortBy) {
+        case "name_desc":
+          return ptBrCollator.compare(nameB, nameA);
+        case "newest":
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        case "oldest":
+          return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+        case "status":
+          return ptBrCollator.compare(a.status || "", b.status || "") || ptBrCollator.compare(nameA, nameB);
+        case "name_asc":
+        default:
+          return ptBrCollator.compare(nameA, nameB);
+      }
+    });
 
     return stripSensitiveFields(result);
   }
@@ -104,6 +134,11 @@ export class StudentService {
    * Cadastra novo atleta/aluno (Kids ou Adulto) com suporte a responsável legal e validação normativa CBJJ/IBJJF.
    */
   static async createStudent(input: CreateStudentInput) {
+    const quota = await checkPlanQuota(input.tenantId, "students");
+    if (!quota.allowed) {
+      throw new Error(quota.message || "Limite de alunos do plano atingido.");
+    }
+
     const supabase = createAdminClient();
 
     // 0. Validação Normativa CBJJ / IBJJF (Idade Civil e Faixas Elegíveis)
@@ -141,7 +176,7 @@ export class StudentService {
     }
 
     // 1. Sanitização de entradas e recuperação/criação de usuário
-    const defaultInitialPassword = "Tatame@123";
+    const defaultInitialPassword = generateTempPassword(12);
     const fullName = sanitizeString(input.fullName);
     const normalizedEmail = sanitizeEmail(input.email);
     const cleanCpf = sanitizeCpf(input.cpf);
@@ -553,14 +588,14 @@ export class StudentService {
         let rankName: string | undefined;
         if (initialRankId) {
           const { data: rankData } = await supabase
-            .from("modality_ranks")
-            .select("name")
+            .from("ranks_config")
+            .select("rank_name")
             .eq("id", initialRankId)
             .maybeSingle();
-          if (rankData?.name) rankName = rankData.name;
+          if (rankData?.rank_name) rankName = rankData.rank_name;
         }
 
-        const defaultInitialPassword = "Tatame@123";
+        const defaultInitialPassword = generateTempPassword(12);
         let hasOwnPassword = Boolean(userData.password_hash && !userData.must_change_password);
 
         // Se ainda não tiver senha definida, aplica a senha padrão e força redefinição no primeiro acesso

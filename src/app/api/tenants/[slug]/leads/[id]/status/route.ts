@@ -1,12 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkFinancialAccess } from "@/lib/rbac";
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string; id: string }> }
 ) {
   try {
     const { slug, id } = await params;
+    const access = checkFinancialAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
     const body = await request.json();
     const { status, scheduledFor, notes } = body;
 

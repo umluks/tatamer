@@ -1,37 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { verifyPassword, verifyAdminToken } from "@/lib/authAdmin";
-import crypto from "crypto";
+import {
+  revokeSessionToken,
+  signTenantAdminToken,
+  verifyAdminToken,
+  verifyPassword,
+  verifyTenantAdminToken,
+} from "@/lib/authAdmin";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
-const SECRET = process.env.JWT_SECRET || "fightcore-super-secret-admin-session-key";
-
-function signTenantAdminToken(payload: { id: string; email: string; fullName: string; tenantId: string; slug: string; role?: string }, expiresInHours = 24): string {
-  const exp = Math.floor(Date.now() / 1000) + expiresInHours * 3600;
-  const session = { ...payload, role: payload.role || "tenant_admin", exp };
-  const encodedPayload = Buffer.from(JSON.stringify(session)).toString("base64url");
-  const signature = crypto.createHmac("sha256", SECRET).update(encodedPayload).digest("base64url");
-  return `${encodedPayload}.${signature}`;
-}
-
-export function verifyTenantAdminToken(token: string): any | null {
-  try {
-    const [encodedPayload, signature] = token.split(".");
-    if (!encodedPayload || !signature) return null;
-
-    const expectedSignature = crypto.createHmac("sha256", SECRET).update(encodedPayload).digest("base64url");
-    if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
-      return null;
-    }
-
-    const payload = JSON.parse(Buffer.from(encodedPayload, "base64url").toString("utf-8"));
-    if (payload.exp < Math.floor(Date.now() / 1000)) {
-      return null;
-    }
-    return payload;
-  } catch {
-    return null;
-  }
-}
+export { verifyTenantAdminToken };
 
 export async function POST(
   req: NextRequest,
@@ -39,6 +17,15 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(`tenant_admin_login:${slug}:${ip}`, 12, 60_000);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Muitas tentativas de login. Aguarde alguns segundos e tente novamente." },
+        { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+      );
+    }
+
     const { identifier, password } = await req.json();
 
     if (!identifier || !password) {
@@ -50,10 +37,10 @@ export async function POST(
 
     const supabase = createAdminClient();
 
-    // 1. Busca o tenant correspondente
+    // 1. Busca o tenant correspondente e valida status operacional
     const { data: tenant, error: tenantErr } = await supabase
       .from("tenants")
-      .select("id, slug, trade_name")
+      .select("id, slug, trade_name, status")
       .eq("slug", slug)
       .maybeSingle();
 
@@ -61,12 +48,11 @@ export async function POST(
       return NextResponse.json({ error: "Academia não encontrada." }, { status: 404 });
     }
 
-    const cleanInput = identifier.trim();
+    const cleanInput = String(identifier).trim();
     const isEmail = cleanInput.includes("@");
     const cleanCpf = cleanInput.replace(/\D/g, "");
 
-    // 2. REGRA 1: SUPER ADMIN (FightCore)
-    // O Super Admin tem passe livre para entrar em qualquer academia!
+    // 2. Super Admin global (pode acessar inclusive academias suspensas para suporte)
     let superAdminQuery = supabase
       .from("platform_admins")
       .select("id, email, full_name, cpf, password_hash");
@@ -79,19 +65,23 @@ export async function POST(
 
     const { data: superAdmin } = await superAdminQuery.maybeSingle();
 
-    if (superAdmin) {
-      const validMasterPasswords = ["bBj6c?ZvYh6m+_F", "FightCore@2026!", "Brasil123"];
-      let isSuperValid = validMasterPasswords.includes(password);
-
-      if (!isSuperValid && superAdmin.password_hash) {
-        isSuperValid = verifyPassword(password, superAdmin.password_hash);
+    if (superAdmin && superAdmin.password_hash) {
+      let isSuperValid = verifyPassword(String(password), superAdmin.password_hash);
+      if (!isSuperValid) {
+        const { data: matchResult } = await supabase
+          .rpc("verify_admin_password", {
+            admin_id: superAdmin.id,
+            candidate_password: String(password),
+          })
+          .maybeSingle();
+        if (matchResult) isSuperValid = true;
       }
 
       if (isSuperValid) {
         const token = signTenantAdminToken({
           id: superAdmin.id,
           email: superAdmin.email,
-          fullName: `${superAdmin.full_name} (Super Admin FightCore)`,
+          fullName: `${superAdmin.full_name} (Super Admin TATAMER)`,
           tenantId: tenant.id,
           slug: tenant.slug,
           role: "super_admin",
@@ -102,29 +92,42 @@ export async function POST(
           admin: {
             id: superAdmin.id,
             email: superAdmin.email,
-            fullName: `${superAdmin.full_name} (Super Admin FightCore)`,
+            fullName: `${superAdmin.full_name} (Super Admin TATAMER)`,
             role: "super_admin",
             isSuperAdmin: true,
           },
         });
 
+        const isHttps =
+          req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
         response.cookies.set(`fc_tenant_admin_${slug}`, token, {
           httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
+          secure: isHttps,
           sameSite: "lax",
           path: "/",
-          maxAge: 86400 * 7,
+          maxAge: 86400,
         });
 
         return response;
       }
     }
 
-    // 3. REGRA 2 & 3: ADMINISTRADOR E PROFESSOR DA ACADEMIA
-    // Restrito estritamente ao tenant_id da academia logada!
+    // Bloqueio operacional para academias suspensas ou canceladas
+    if (tenant.status === "suspended" || tenant.status === "cancelled") {
+      return NextResponse.json(
+        {
+          error:
+            "O acesso administrativo desta academia está temporariamente suspenso. Entre em contato com o suporte TATAMER.",
+        },
+        { status: 403 }
+      );
+    }
+
+    // 3. Administrador e Professor da Academia (restrito estritamente ao tenant_id)
     let query = supabase
       .from("app_users")
-      .select(`
+      .select(
+        `
         id,
         email,
         full_name,
@@ -132,7 +135,8 @@ export async function POST(
         status,
         password_hash,
         user_roles(role)
-      `)
+      `
+      )
       .eq("tenant_id", tenant.id);
 
     if (isEmail) {
@@ -145,25 +149,30 @@ export async function POST(
 
     if (userErr || !user) {
       return NextResponse.json(
-        { error: "Usuário não encontrado nesta academia. Verifique suas credenciais ou certifique-se de estar acessando a academia correta." },
+        {
+          error:
+            "Usuário não encontrado nesta academia. Verifique suas credenciais ou certifique-se de estar acessando a academia correta.",
+        },
         { status: 401 }
       );
     }
 
     if (user.status !== "active") {
       return NextResponse.json(
-        { error: "Seu usuário está inativo ou suspenso nesta academia. Contate o administrador principal." },
+        {
+          error:
+            "Seu usuário está inativo ou suspenso nesta academia. Contate o administrador principal.",
+        },
         { status: 403 }
       );
     }
 
-    // 4. Valida se o usuário possui papel de 'tenant_admin' ou 'teacher'/'instructor'
+    // 4. Valida papel
     const roles = ((user as any).user_roles || []).map((r: any) => r.role);
     const isTenantAdmin = roles.includes("tenant_admin") || roles.includes("super_admin");
     const isTeacher = roles.includes("teacher") || roles.includes("instructor");
     const isStudent = roles.includes("student") && !isTenantAdmin && !isTeacher;
 
-    // REGRA 4: ALUNO NÃO ENTRA NO PAINEL DE GESTÃO
     if (isStudent) {
       return NextResponse.json(
         { error: "Acesso restrito. Alunos possuem acesso exclusivo através do Minha Jornada." },
@@ -173,37 +182,39 @@ export async function POST(
 
     if (!isTenantAdmin && !isTeacher) {
       return NextResponse.json(
-        { error: "Acesso negado. Apenas Administradores e Professores desta academia possuem permissão de acesso ao painel de gestão." },
+        {
+          error:
+            "Acesso negado. Apenas Administradores e Professores desta academia possuem permissão de acesso ao painel de gestão.",
+        },
         { status: 403 }
       );
     }
 
     const assignedRole = isTenantAdmin ? "tenant_admin" : "teacher";
 
-    // 5. Validação de Senha
-    const validMasterPasswords = ["FightCore@2026!", "bBj6c?ZvYh6m+_F", "admin123"];
-    let isPasswordValid = validMasterPasswords.includes(password);
-
-    if (!isPasswordValid && user.password_hash) {
-      if (verifyPassword(password, user.password_hash)) {
+    // 5. Validação estrita de senha contra o hash armazenado
+    let isPasswordValid = false;
+    if (user.password_hash) {
+      if (verifyPassword(String(password), user.password_hash)) {
         isPasswordValid = true;
       } else {
-        const { data: matchResult } = await supabase.rpc("verify_admin_password", {
-          admin_id: user.id,
-          candidate_password: password,
-        }).maybeSingle();
+        const { data: matchResult } = await supabase
+          .rpc("verify_admin_password", {
+            admin_id: user.id,
+            candidate_password: String(password),
+          })
+          .maybeSingle();
         if (matchResult) isPasswordValid = true;
       }
     }
 
     if (!isPasswordValid) {
       return NextResponse.json(
-        { error: "Senha incorreta. Tente novamente." },
+        { error: "Credenciais inválidas. Tente novamente." },
         { status: 401 }
       );
     }
 
-    // 6. Gera token de sessão assinado com a role atribuída e tenantId
     const token = signTenantAdminToken({
       id: user.id,
       email: user.email,
@@ -224,19 +235,21 @@ export async function POST(
       },
     });
 
+    const isHttps =
+      req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
     response.cookies.set(`fc_tenant_admin_${slug}`, token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       path: "/",
-      maxAge: 86400 * 7,
+      maxAge: 86400,
     });
 
     return response;
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("[Tenant Admin Auth] Erro:", err);
     return NextResponse.json(
-      { error: "Erro interno no servidor ao autenticar.", details: err.message },
+      { error: "Erro interno no servidor ao autenticar." },
       { status: 500 }
     );
   }
@@ -249,7 +262,6 @@ export async function GET(
   try {
     const { slug } = await params;
 
-    // 1. Prioridade Máxima: Se o Super Admin da FightCore estiver logado globalmente, libera acesso imediato
     const superToken = req.cookies.get("fc_superadmin_token")?.value;
     if (superToken) {
       const superSession = verifyAdminToken(superToken);
@@ -259,7 +271,7 @@ export async function GET(
           admin: {
             id: superSession.id,
             email: superSession.email,
-            fullName: `${superSession.fullName} (Super Admin FightCore)`,
+            fullName: `${superSession.fullName} (Super Admin TATAMER)`,
             role: "super_admin",
             isSuperAdmin: true,
           },
@@ -267,9 +279,7 @@ export async function GET(
       }
     }
 
-    // 2. Sessão específica da academia
     const token = req.cookies.get(`fc_tenant_admin_${slug}`)?.value;
-
     if (!token) {
       return NextResponse.json({ authenticated: false }, { status: 401 });
     }
@@ -299,7 +309,18 @@ export async function DELETE(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params;
+  const token = req.cookies.get(`fc_tenant_admin_${slug}`)?.value;
+  revokeSessionToken(token);
+
+  const isHttps =
+    req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
   const response = NextResponse.json({ success: true, message: "Sessão encerrada com sucesso." });
-  response.cookies.delete(`fc_tenant_admin_${slug}`);
+  response.cookies.set(`fc_tenant_admin_${slug}`, "", {
+    httpOnly: true,
+    secure: isHttps,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
   return response;
 }

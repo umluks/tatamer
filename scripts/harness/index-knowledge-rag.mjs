@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — HARNESS RAG: INDEXADOR DE CONHECIMENTO CONTÍNUO
+ * TATAMER — HARNESS RAG: INDEXADOR DE CONHECIMENTO CONTÍNUO
  * ==============================================================================
  * Lê toda a base normativa e arquitetural em .gemini/knowledge/ e sincroniza
  * na tabela 'knowledge_chunks' do Supabase Cloud (pgvector).
@@ -29,7 +29,7 @@ if (existsSync(envPath)) {
 }
 
 console.log("🧠  ===============================================================");
-console.log("🧠  FIGHTCORE RAG INDEXER — SINCRONIZAÇÃO DE CONHECIMENTO");
+console.log("🧠  TATAMER RAG INDEXER — SINCRONIZAÇÃO DE CONHECIMENTO");
 console.log("🧠  ===============================================================\n");
 
 if (!supabaseUrl || !serviceKey) {

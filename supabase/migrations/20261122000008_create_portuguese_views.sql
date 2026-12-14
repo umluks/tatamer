@@ -1,7 +1,7 @@
 -- ==============================================================================
 -- Migration: 20261122000008_create_portuguese_views.sql
 -- Descrição: Criação de Views espelho em Português para todas as 22 tabelas do 
---            banco de dados FightCore.
+--            banco de dados TATAMER.
 --
 -- Benefícios:
 -- 1. Permite visualizar e consultar todas as tabelas em Português no Supabase Studio.
@@ -28,7 +28,7 @@ COMMENT ON VIEW planos_assinatura IS 'Visão em português da tabela subscriptio
 -- 4. Administradores da Plataforma (platform_admins)
 CREATE OR REPLACE VIEW administradores_plataforma WITH (security_invoker = true) AS
 SELECT * FROM platform_admins;
-COMMENT ON VIEW administradores_plataforma IS 'Visão em português da tabela platform_admins (Super Admins da governança do FightCore)';
+COMMENT ON VIEW administradores_plataforma IS 'Visão em português da tabela platform_admins (Super Admins da governança do TATAMER)';
 
 -- 5. Usuários do Sistema (app_users)
 CREATE OR REPLACE VIEW usuarios WITH (security_invoker = true) AS

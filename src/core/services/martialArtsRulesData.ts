@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — BASE DE REGRAS, NORMAS E CALCULADORAS OFICIAIS POR MODALIDADE
+ * TATAMER — BASE DE REGRAS, NORMAS E CALCULADORAS OFICIAIS POR MODALIDADE
  * ==============================================================================
  * Mapeamento oficial de Federações Internacionais:
  * - Jiu-Jitsu (BJJ): CBJJ / IBJJF
@@ -13,6 +13,14 @@
  * - Wrestling: CBW / UWW
  * - No-Gi: ADCC / IBJJF No-Gi
  */
+
+function calculateCivilYearAge(birthDate: string): number {
+  const currentYear = new Date().getFullYear();
+  const yearPart = String(birthDate || "").trim().split("T")[0].split("-")[0];
+  const birthYear = Number(yearPart);
+  if (!Number.isFinite(birthYear) || birthYear < 1900) return 18;
+  return currentYear - birthYear;
+}
 
 export interface WeightCategoryItem {
   name: string;
@@ -148,9 +156,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "Falta de Combatividade (Stalling)", severity: "grave", desc: "Amarrar a luta resulta em punições sucessivas (20s de inatividade): advertência, vantagem ao adversário, 2 pontos e DQ." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Adulto (18 a 29 anos)";
       let matchTime = "10 minutos (Preta) / 6 minutos (Azul)";
@@ -253,9 +259,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "Hansoku-make Direto (Desclassificação)", severity: "desclassificacao", desc: "Ações perigosas que colocam em risco o pescoço/coluna, mergulhar de cabeça no tatame (diving) ou gestos antidesportivos." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Sênior (21 anos ou mais)";
       let matchTime = "4 minutos + Golden Score";
@@ -363,9 +367,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "Cabeçada e Empurrões", severity: "grave", desc: "Usar a cabeça para abrir cortes ou segurar os braços do oponente (holding excessivo) acarreta perda de 1 ponto." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Elite / Adulto (19 a 40 anos)";
       let matchTime = "3 rounds de 3 minutos (1 min descanso)";
@@ -469,9 +471,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "Quedas por Alavanca de Quadril de Judô", severity: "grave", desc: "Arremessar com o quadril ou torcer a coluna cervical sem ação de joelho é falta no clinch do Muay Thai." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Sênior / Adulto (18 a 38 anos)";
       let matchTime = "5 rounds de 3 minutos (2 min descanso)";
@@ -566,9 +566,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "Hansoku (Desclassificação)", severity: "desclassificacao", desc: "Acúmulo de faltas de Categoria 1 ou conduta violenta que fira a honra e integridade moral do Karatê-Do." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Sênior (18 anos ou mais)";
       let matchTime = "3 minutos de Kumite";
@@ -667,9 +665,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "Joelhada na Cabeça no Chão", severity: "grave", desc: "Proibido desferir joelhadas na cabeça de atleta com qualquer apoio além dos pés no solo (grounded fighter)." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Profissional / Sênior (18+ anos)";
       let matchTime = "3 rounds de 5 minutos";
@@ -757,9 +753,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "5 Gam-jeoms no Round", severity: "grave", desc: "Acumular 5 Gam-jeoms em um único round resulta na perda automática daquele round." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Sênior (18+ anos)";
       let matchTime = "Melhor de 3 rounds de 2 minutos";
@@ -855,9 +849,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "Ataque às Pernas na Greco-Romana", severity: "desclassificacao", desc: "Na modalidade Greco-Romana, qualquer tentativa de segurar ou usar as pernas resulta em falta gravíssima." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Sênior (+20 anos)";
       let matchTime = "2 períodos de 3 minutos (30s descanso)";
@@ -949,9 +941,7 @@ export const MARTIAL_ARTS_RULES_PROFILES: Record<string, ModalityRuleProfile> = 
       { title: "Bater o Oponente (Slam fora de finalização)", severity: "grave", desc: "Slam só é permitido no ADCC para tentar escapar de finalizações travadas; fora disso acarreta DQ." },
     ],
     calculateCategory: (params) => {
-      const currentYear = 2026;
-      const birthYear = new Date(params.birthDate).getFullYear();
-      const age = currentYear - birthYear;
+      const age = calculateCivilYearAge(params.birthDate);
 
       let division = "Adulto / Pro ADCC (18 a 35 anos)";
       let matchTime = "10 minutos (5 min sem pontos / 5 min com pontos)";

@@ -11,7 +11,7 @@ export async function GET(
     const { slug } = await params;
 
     // Validação de Perfil de Acesso (RBAC)
-    // Apenas Administrador da própria academia ou Super Admin da FightCore
+    // Apenas Administrador da própria academia ou Super Admin da TATAMER
     const access = checkFinancialAccess(request, slug);
     if (!access.allowed) {
       return NextResponse.json(

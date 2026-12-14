@@ -1,10 +1,10 @@
-# 🛡️ FIGHTCORE — SECURITY & PRIVACY MODEL
+# 🛡️ TATAMER — SECURITY & PRIVACY MODEL
 **Modelo de Segurança, Proteção de Dados e Conformidade LGPD**
 
 ---
 
 ## 1. Princípios de Segurança
-O FightCore adota os conceitos de **Security by Design** e **Privacy by Design**:
+O TATAMER adota os conceitos de **Security by Design** e **Privacy by Design**:
 1. **Defesa em Profundidade:** A segurança não depende unicamente da camada de aplicação; o banco de dados impõe barreiras através de RLS.
 2. **Princípio do Menor Privilégio:** Usuários, conexões de API e serviços operam com as permissões mínimas necessárias para suas atribuições.
 3. **Não Exposição de Segredos:** Chaves de serviço e segredos nunca são transmitidos ao cliente web nem versionados no Git.

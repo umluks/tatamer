@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { CBJJService } from "./cbjjService";
 
 export interface StudentReadiness {
   studentId: string;
@@ -82,20 +83,22 @@ export class GraduationReadinessService {
 
     if (ranksErr) throw new Error(ranksErr.message);
 
-    // 3. Busca presenças de todos os alunos para agregação
+    // 3. Busca presenças com modalidade da turma para não misturar modalidades distintas
     const { data: attendances, error: attErr } = await supabase
       .from("attendances")
-      .select("student_id, session_date")
+      .select("student_id, session_date, classes(modality_id)")
       .eq("tenant_id", tenantId);
 
     if (attErr) throw new Error(attErr.message);
 
-    // Mapeia presenças por student_id -> lista de session_date
-    const attendancesByStudent = new Map<string, string[]>();
+    const attendancesByStudent = new Map<string, { sessionDate: string; modalityId: string | null }[]>();
     for (const att of attendances || []) {
-      const dates = attendancesByStudent.get(att.student_id) || [];
-      dates.push(att.session_date);
-      attendancesByStudent.set(att.student_id, dates);
+      const list = attendancesByStudent.get(att.student_id) || [];
+      list.push({
+        sessionDate: att.session_date,
+        modalityId: (att.classes as any)?.modality_id || null,
+      });
+      attendancesByStudent.set(att.student_id, list);
     }
 
     const readinessList: StudentReadiness[] = [];
@@ -140,10 +143,14 @@ export class GraduationReadinessService {
       // Modalidade das faixas
       const modalityRanks = (ranksConfig || []).filter((r) => r.modality_id === modalityId).sort((a, b) => a.order_index - b.order_index);
 
-      // Presenças desde a última graduação
-      const studentDates = attendancesByStudent.get(student.id) || [];
+      // Presenças desde a última graduação filtradas pela modalidade (ou sem turma associada)
+      const studentAtts = attendancesByStudent.get(student.id) || [];
       const gradDateObj = new Date(lastGraduationDate);
-      const attendancesSince = studentDates.filter((d) => new Date(d) >= gradDateObj).length;
+      const attendancesSince = studentAtts.filter(
+        (a) =>
+          new Date(a.sessionDate) >= gradDateObj &&
+          (!a.modalityId || a.modalityId === modalityId)
+      ).length;
 
       // Meses decorridos desde a última graduação
       const diffMs = Math.max(0, now.getTime() - gradDateObj.getTime());
@@ -191,11 +198,31 @@ export class GraduationReadinessService {
       const tenureProgress = targetMonths > 0 ? Math.min(100, Math.round((monthsSince / targetMonths) * 100)) : 100;
       const overallProgress = Math.round((attendanceProgress + tenureProgress) / 2);
 
-      const isReady = nextStepType !== "max_rank" && attendanceProgress >= 100 && tenureProgress >= 100;
+      let isReady = nextStepType !== "max_rank" && attendanceProgress >= 100 && tenureProgress >= 100;
+
+      // Validação normativa CBJJ quando aplicável (impede recomendar faixa adulta para < 16 anos)
+      const isBjjModality =
+        modalityName.toLowerCase().includes("jiu") || modalityName.toLowerCase().includes("bjj");
+      let cbjjBlockReason: string | null = null;
+      if (isReady && isBjjModality && nextStepType === "belt" && targetRankName && student.birth_date) {
+        const cbjjCheck = CBJJService.validateGraduation({
+          birthDate: student.birth_date,
+          currentBelt: currentRankName || "Branca",
+          currentStripes,
+          monthsInCurrentBelt: monthsSince,
+          targetBelt: targetRankName,
+        });
+        if (!cbjjCheck.eligible) {
+          isReady = false;
+          cbjjBlockReason = cbjjCheck.reasons[0] || "Idade/carência mínima CBJJ não atingida.";
+        }
+      }
 
       let readinessLabel = "";
       if (nextStepType === "max_rank") {
         readinessLabel = "Graduação Máxima Alcançada";
+      } else if (cbjjBlockReason) {
+        readinessLabel = cbjjBlockReason;
       } else if (isReady) {
         readinessLabel = nextStepType === "stripe" 
           ? `Apto para o ${targetStripes}º Grau` 

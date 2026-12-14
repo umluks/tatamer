@@ -1,4 +1,4 @@
-# Base de Conhecimento: Regras de Negócio do FightCore
+# Base de Conhecimento: Regras de Negócio do TATAMER
 
 ## 1. Onboarding & Aprovação
 - O cadastro de uma nova academia não ativa o ambiente imediatamente.

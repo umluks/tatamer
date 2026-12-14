@@ -1,21 +1,29 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { TechniqueService } from "@/core/services/techniqueService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkTenantAccess, checkTenantReadAccess } from "@/lib/rbac";
 
 export async function GET(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantReadAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category") || undefined;
+    const modalityId = searchParams.get("modalityId") || undefined;
+    const curriculumFamily = searchParams.get("curriculumFamily") || undefined;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
     if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
 
-    const techniques = await TechniqueService.listTechniques(tenant.id, undefined, category);
+    const techniques = await TechniqueService.listTechniques(tenant.id, modalityId, category, curriculumFamily);
     return NextResponse.json({ success: true, techniques });
   } catch (error: any) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -23,29 +31,50 @@ export async function GET(
 }
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
+
     const body = await request.json();
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
     if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
 
+    // Caso modalityId não seja informado, tenta selecionar a primeira modalidade ativa da academia
+    let modalityId = body.modalityId;
+    if (!modalityId) {
+      const { data: firstMod } = await supabase
+        .from("modalities")
+        .select("id")
+        .eq("tenant_id", tenant.id)
+        .eq("is_active", true)
+        .limit(1)
+        .maybeSingle();
+      modalityId = firstMod?.id;
+    }
+
     const technique = await TechniqueService.createTechnique({
       tenantId: tenant.id,
-      modalityId: body.modalityId,
+      modalityId,
       title: body.title,
       category: body.category || "Fundamentos",
+      curriculumFamily: body.curriculumFamily || body.category || "Fundamentos",
+      difficultyLevel: body.difficultyLevel || "Iniciante",
       description: body.description,
       videoUrl: body.videoUrl,
-      recommendedRankId: body.recommendedRankId,
+      recommendedRankId: body.recommendedRankId || null,
     });
 
     return NextResponse.json({ success: true, technique });
   } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    const status = error.message?.includes("obrigatório") || error.message?.includes("inválida") || error.message?.includes("Selecione") ? 400 : 500;
+    return NextResponse.json({ success: false, error: error.message }, { status });
   }
 }

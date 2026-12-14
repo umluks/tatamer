@@ -472,8 +472,8 @@ async function seedDistrito61() {
   console.log("📋 Resumo dos Acessos:");
   console.log("   • URL da Landing Page: http://localhost:3000/academia/distrito-61");
   console.log("   • URL do Painel Admin: http://localhost:3000/academia/distrito-61/admin");
-  console.log("     - Login Admin: admin@distrito61.com.br / admin123 (ou FightCore@2026!)");
-  console.log("     - Login Professor: professor@distrito61.com.br / professor123 (ou FightCore@2026!)");
+  console.log("     - Login Admin: admin@distrito61.com.br / admin123 (ou TATAMER@2026!)");
+  console.log("     - Login Professor: professor@distrito61.com.br / professor123 (ou TATAMER@2026!)");
   console.log("   • URL do Portal do Aluno: http://localhost:3000/academia/distrito-61/aluno");
   console.log("     - Login Alunos: [email cadastrado] / aluno123 (ou CPF e aluno123)");
   console.log("==============================================================================\n");

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AttendanceService } from "@/core/services/attendanceService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkTenantAccess } from "@/lib/rbac";
 
 export async function PATCH(
   request: NextRequest,
@@ -8,6 +9,10 @@ export async function PATCH(
 ) {
   try {
     const { slug, id } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
     const body = await request.json();
 
     const supabase = createAdminClient();
@@ -35,6 +40,10 @@ export async function DELETE(
 ) {
   try {
     const { slug, id } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();

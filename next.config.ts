@@ -33,6 +33,15 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  async redirects() {
+    return [
+      {
+        source: "/super-admin",
+        destination: "/administrator",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

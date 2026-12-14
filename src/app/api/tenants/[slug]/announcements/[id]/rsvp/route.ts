@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RsvpService } from "@/core/services/rsvpService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkStudentAccess, checkTenantReadAccess } from "@/lib/rbac";
 
 export async function GET(
   request: NextRequest,
@@ -8,6 +9,10 @@ export async function GET(
 ) {
   try {
     const { slug, id: announcementId } = await params;
+    const access = checkTenantReadAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
 
@@ -32,6 +37,12 @@ export async function POST(
       return NextResponse.json({ success: false, error: "studentId e status são obrigatórios." }, { status: 400 });
     }
 
+    const access = checkStudentAccess(request, slug, body.studentId);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
+    const effectiveStudentId = access.role === "student" && access.studentId ? access.studentId : body.studentId;
+
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
 
@@ -40,7 +51,7 @@ export async function POST(
     const rsvp = await RsvpService.submitRsvp({
       tenantId: tenant.id,
       announcementId,
-      studentId: body.studentId,
+      studentId: effectiveStudentId,
       status: body.status,
       notes: body.notes,
     });

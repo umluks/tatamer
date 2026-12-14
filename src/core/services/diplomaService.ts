@@ -1,4 +1,4 @@
-import jsPDF from "jspdf";
+import { jsPDF } from "jspdf";
 import JSZip from "jszip";
 
 export interface DiplomaData {
@@ -11,6 +11,19 @@ export interface DiplomaData {
   teacherName: string;
   federationRegistry?: string;
   logoUrl?: string;
+  primaryColor?: string;
+}
+
+function hexToRgb(hex?: string): [number, number, number] {
+  const fallback: [number, number, number] = [217, 35, 46]; // #D9232E Vermelho TATAMER
+  if (!hex) return fallback;
+  const clean = hex.replace("#", "").trim();
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return fallback;
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
 }
 
 export class DiplomaService {
@@ -28,8 +41,10 @@ export class DiplomaService {
     const pageWidth = 297;
     const pageHeight = 210;
 
-    // Fundo e bordas cerimoniais
-    doc.setDrawColor(0, 82, 255); // Azul FightCore
+    const [r, g, b] = hexToRgb(data.primaryColor);
+
+    // Fundo e bordas cerimoniais com identidade TATAMER / White-Label
+    doc.setDrawColor(r, g, b);
     doc.setLineWidth(2);
     doc.rect(10, 10, pageWidth - 20, pageHeight - 20);
 
@@ -40,16 +55,16 @@ export class DiplomaService {
     // Cabeçalho da Academia
     doc.setFont("helvetica", "bold");
     doc.setFontSize(24);
-    doc.setTextColor(20, 20, 40);
+    doc.setTextColor(24, 25, 28);
     doc.text(data.academyName.toUpperCase(), pageWidth / 2, 35, { align: "center" });
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(14);
-    doc.setTextColor(100, 100, 120);
+    doc.setTextColor(100, 100, 110);
     doc.text("CERTIFICADO OFICIAL DE GRADUAÇÃO", pageWidth / 2, 45, { align: "center" });
 
     // Linha divisória
-    doc.setDrawColor(0, 82, 255);
+    doc.setDrawColor(r, g, b);
     doc.setLineWidth(1);
     doc.line(pageWidth / 2 - 40, 50, pageWidth / 2 + 40, 50);
 
@@ -62,7 +77,7 @@ export class DiplomaService {
     // Nome do Aluno em destaque
     doc.setFont("helvetica", "bold");
     doc.setFontSize(22);
-    doc.setTextColor(0, 82, 255);
+    doc.setTextColor(r, g, b);
     doc.text(data.studentName.toUpperCase(), pageWidth / 2, 90, { align: "center" });
 
     // Detalhes da Graduação
@@ -111,10 +126,10 @@ export class DiplomaService {
     const regText = data.federationRegistry ? ` | Reg. Federação: ${data.federationRegistry}` : "";
     doc.text(`Professor Responsável${regText}`, pageWidth / 2, signatureY + 11, { align: "center" });
 
-    // Rodapé de Autenticidade FightCore
+    // Rodapé de Autenticidade TATAMER
     doc.setFontSize(8);
     doc.setTextColor(160, 160, 160);
-    doc.text("Documento emitido e autenticado digitalmente via plataforma FightCore — www.fightcore.com.br", pageWidth / 2, 195, { align: "center" });
+    doc.text("Documento emitido e autenticado digitalmente via plataforma TATAMER — www.tatamer.com.br", pageWidth / 2, 195, { align: "center" });
 
     return doc;
   }

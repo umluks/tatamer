@@ -1,11 +1,11 @@
-# 🗄️ FIGHTCORE — DATABASE SCHEMA & RLS
+# 🗄️ TATAMER — DATABASE SCHEMA & RLS
 **Modelagem Relacional, Políticas de Segurança e Índices**
 
 ---
 
 ## 1. Visão Geral do Banco de Dados
 - **Motor:** PostgreSQL 17 gerenciado no Supabase Cloud.
-- **Projeto:** `fightcore` (`yawtwtiltxzixkytanic`, região `us-east-2`).
+- **Projeto:** `tatamer` (`yawtwtiltxzixkytanic`, região `us-east-2`).
 - **Padrão:** Schema Multi-Tenant compartilhado com isolamento estrito via Row Level Security (RLS) por `tenant_id`.
 
 ---
@@ -13,7 +13,7 @@
 ## 2. Mapa das Tabelas Principais
 
 ### 2.1. Tabelas Globais (Plataforma SaaS)
-- **`platform_admins`:** Administradores gerais do FightCore (Super Admins) com controle de acesso via CPF/E-mail.
+- **`platform_admins`:** Administradores gerais do TATAMER (Super Admins) com controle de acesso via CPF/E-mail.
 - **`subscription_plans`:** Planos comerciais SaaS (*Starter, Pro, Business, Enterprise*).
 - **`tenant_applications`:** Esteira de onboarding e solicitação de cadastro de novas academias.
 - **`tenants`:** Academias aprovadas e provisionadas.

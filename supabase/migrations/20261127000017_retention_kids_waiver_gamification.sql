@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — RETENÇÃO INTELIGENTE, BOLETIM KIDS & TERMO COM ASSINATURA TOUCH
+-- TATAMER — RETENÇÃO INTELIGENTE, BOLETIM KIDS & TERMO COM ASSINATURA TOUCH
 -- ==============================================================================
 
 -- 1. Campos de Termo de Responsabilidade / Assinatura Touch e Retenção em Students

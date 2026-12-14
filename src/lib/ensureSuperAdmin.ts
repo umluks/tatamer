@@ -2,61 +2,40 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { hashPassword } from "@/lib/authAdmin";
 
 /**
- * Garante que o Super Admin padrão (admin@fightcore.com.br / Brasil123)
- * sempre exista no banco de dados com credenciais válidas.
+ * Provisiona um Super Admin inicial apenas se NÃO existir nenhum registro em `platform_admins`
+ * e a variável `INITIAL_SUPERADMIN_PASSWORD` estiver explicitamente configurada no ambiente.
+ * Nunca sobrescreve credenciais ou configurações de MFA de administradores existentes.
  */
 export async function ensureDefaultSuperAdmin() {
   try {
-    const supabase = createAdminClient();
-    const defaultEmail = "admin@fightcore.com.br";
-    const defaultPassword = "Brasil123";
-    const defaultName = "Super Admin FightCore";
-    const defaultCpf = "01334314101";
-
-    // 1. Verifica se já existe
-    const { data: existingAdmin, error: findError } = await supabase
-      .from("platform_admins")
-      .select("id, email, full_name, password_hash")
-      .ilike("email", defaultEmail)
-      .maybeSingle();
-
-    const secureHash = hashPassword(defaultPassword);
-
-    if (!existingAdmin) {
-      // Inserção do Super Admin padrão
-      const insertPayload: Record<string, any> = {
-        email: defaultEmail,
-        full_name: defaultName,
-        cpf: defaultCpf,
-        password_hash: secureHash,
-        mfa_enabled: false,
-      };
-
-      const { error: insertError } = await supabase
-        .from("platform_admins")
-        .insert(insertPayload);
-
-      if (insertError) {
-        // Tenta sem a coluna cpf se a tabela não tiver
-        if (insertError.message?.includes("cpf") || insertError.code === "42703") {
-          delete insertPayload.cpf;
-          await supabase.from("platform_admins").insert(insertPayload);
-        }
-      }
-      console.log(`[FightCore Startup] Super Admin '${defaultEmail}' criado com sucesso.`);
-    } else {
-      // Atualiza a senha e garante que esteja ativa
-      await supabase
-        .from("platform_admins")
-        .update({
-          full_name: defaultName,
-          password_hash: secureHash,
-          mfa_enabled: false,
-        })
-        .eq("id", existingAdmin.id);
+    const initialEmail = process.env.INITIAL_SUPERADMIN_EMAIL?.trim().toLowerCase();
+    const initialPassword = process.env.INITIAL_SUPERADMIN_PASSWORD?.trim();
+    if (!initialEmail || !initialPassword || initialPassword.length < 8) {
+      return;
     }
-  } catch (err: any) {
-    // Não bloqueia a inicialização em caso de indisponibilidade transitória do banco
-    console.warn(`[FightCore Startup] Aviso ao verificar Super Admin padrão: ${err?.message}`);
+
+    const supabase = createAdminClient();
+    const { count, error: countError } = await supabase
+      .from("platform_admins")
+      .select("id", { count: "exact", head: true });
+
+    if (countError || (count ?? 0) > 0) {
+      return;
+    }
+
+    const secureHash = hashPassword(initialPassword);
+    const { error: insertError } = await supabase.from("platform_admins").insert({
+      email: initialEmail,
+      full_name: process.env.INITIAL_SUPERADMIN_NAME?.trim() || "Super Admin TATAMER",
+      password_hash: secureHash,
+      mfa_enabled: false,
+    });
+
+    if (!insertError) {
+      console.log(`[TATAMER Startup] Super Admin inicial '${initialEmail}' provisionado.`);
+    }
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[TATAMER Startup] Aviso ao verificar Super Admin inicial: ${message}`);
   }
 }

@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { AcademyService } from "@/core/services/academyService";
 import { generatePixPayload } from "@/lib/pix";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 const PLAN_PRICES: Record<string, { name: string; price: number; formattedPrice: string }> = {
   starter: { name: "Plano Starter", price: 149.0, formattedPrice: "R$ 149,00" },
@@ -48,7 +49,14 @@ const OnboardingSchema = z.object({
   selectedPlan: z.string().default("pro"),
 });
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const rl = checkRateLimit(`onboarding_apply:${getClientIp(request)}`, 5, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { success: false, error: "Muitas solicitações. Aguarde um minuto e tente novamente." },
+      { status: 429 }
+    );
+  }
   try {
     const body = await request.json();
     const validatedData = OnboardingSchema.parse(body);
@@ -106,8 +114,8 @@ export async function POST(request: Request) {
     const pixReference = "***";
 
     const pixPayload = generatePixPayload({
-      key: process.env.NEXT_PUBLIC_PIX_KEY || "financeiro@fightcore.com.br",
-      receiverName: "FightCore SaaS",
+      key: process.env.NEXT_PUBLIC_PIX_KEY || "financeiro@tatamer.com.br",
+      receiverName: "TATAMER SaaS",
       city: "SAO PAULO",
       amount: planInfo.price,
       reference: pixReference,
@@ -126,8 +134,8 @@ export async function POST(request: Request) {
       },
       pix: {
         payload: pixPayload,
-        key: process.env.NEXT_PUBLIC_PIX_KEY || "financeiro@fightcore.com.br",
-        receiverName: "FightCore SaaS",
+        key: process.env.NEXT_PUBLIC_PIX_KEY || "financeiro@tatamer.com.br",
+        receiverName: "TATAMER SaaS",
         city: "SAO PAULO",
         amount: planInfo.price,
         reference: pixReference,

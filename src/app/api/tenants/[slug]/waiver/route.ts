@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { WaiverService } from "@/core/services/waiverService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkStudentAccess } from "@/lib/rbac";
 
 export async function GET(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
@@ -13,6 +14,11 @@ export async function GET(
 
     if (!studentId) {
       return NextResponse.json({ success: false, error: "studentId é obrigatório." }, { status: 400 });
+    }
+
+    const access = checkStudentAccess(request, slug, studentId);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
     const supabase = createAdminClient();
@@ -27,12 +33,18 @@ export async function GET(
 }
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
     const body = await request.json();
+
+    const access = checkStudentAccess(request, slug, body.studentId);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
+    const effectiveStudentId = access.role === "student" && access.studentId ? access.studentId : body.studentId;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
@@ -40,7 +52,7 @@ export async function POST(
 
     const result = await WaiverService.signWaiver({
       tenantId: tenant.id,
-      studentId: body.studentId,
+      studentId: effectiveStudentId,
       signatureBase64: body.signatureBase64,
       medicalNotes: body.medicalNotes,
       emergencyContact: body.emergencyContact,

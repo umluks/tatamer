@@ -1,4 +1,4 @@
-# Diretrizes de Testes & Validação — FightCore
+# Diretrizes de Testes & Validação — TATAMER
 
 ## 1. Pirâmide de Validação
 - **Verificação Estática:** TypeScript e ESLint como primeira barreira contra erros de sintaxe e tipos.

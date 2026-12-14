@@ -17,7 +17,7 @@
 
 ## ADR 004 — Banco Oficial no Supabase Cloud (PostgreSQL 17 + pgvector)
 - **Data:** 2026-11-21
-- **Decisão:** Utilização direta do Supabase Cloud gerenciado (`fightcore`), eliminando a necessidade de banco local em container Docker para desenvolvimento ou produção.
+- **Decisão:** Utilização direta do Supabase Cloud gerenciado (`tatamer`), eliminando a necessidade de banco local em container Docker para desenvolvimento ou produção.
 
 ## ADR 005 — Ingestão Normativa Oficial CBJJ / IBJJF
 - **Data:** 2026-11-21

@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PaymentService } from "@/core/services/paymentService";
 import { createAdminClient } from "@/lib/supabase/server";
-import { generatePixPayload, cleanPixKey } from "@/lib/pix";
+import { generatePixPayload } from "@/lib/pix";
 import { generateQRCodeDataURL } from "@/lib/qrcode";
+import { checkFinancialAccess } from "@/lib/rbac";
 
 export async function POST(
   request: NextRequest,
@@ -10,6 +11,10 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
+    const access = checkFinancialAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
     const body = await request.json();
     const { amount, reference, customReceiver, customKey, customCity } = body;
 

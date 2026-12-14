@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { verifyAdminToken, hashPassword } from "@/lib/authAdmin";
+import { verifyAdminToken, hashPassword, generateTempPassword } from "@/lib/authAdmin";
 import { DEFAULT_MODALITIES } from "@/core/services/modalityDefaults";
 
 export const dynamic = "force-dynamic";
@@ -141,7 +141,7 @@ export async function GET(
  * PATCH /api/admin/tenants/[id]
  * Edita de forma completa a academia:
  * - Dados cadastrais da academia (nome fantasia, razão social, slug, status, descrição)
- * - Plano de assinatura da FightCore (subscription_plan_id)
+ * - Plano de assinatura da TATAMER (subscription_plan_id)
  * - Identidade visual (cores, logotipo)
  * - Contatos e endereço completo
  * - Redes sociais
@@ -188,7 +188,7 @@ export async function PATCH(
       updates.status = body.status; // 'active' | 'suspended' | 'trial' | 'cancelled'
     }
 
-    // Plano de Assinatura FightCore
+    // Plano de Assinatura TATAMER
     if (body.subscriptionPlanId !== undefined) {
       updates.subscription_plan_id = body.subscriptionPlanId || null;
     }
@@ -360,7 +360,7 @@ export async function PATCH(
           updatedOwner = userSaved;
         } else if (fullName && ownerEmail) {
           // Cria novo administrador caso a academia não possuísse nenhum
-          const initialPassword = newPassword && newPassword.trim().length >= 6 ? newPassword.trim() : "Brasil123";
+          const initialPassword = newPassword && newPassword.trim().length >= 6 ? newPassword.trim() : generateTempPassword(12);
           const { data: createdUser } = await supabase
             .from("app_users")
             .insert({

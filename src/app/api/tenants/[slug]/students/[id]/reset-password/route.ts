@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hashPassword } from "@/lib/authAdmin";
+import { checkTenantAccess } from "@/lib/rbac";
 
 export async function POST(
   request: NextRequest,
@@ -8,6 +9,10 @@ export async function POST(
 ) {
   try {
     const { slug, id } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed || access.role === "teacher") {
+      return NextResponse.json({ success: false, error: "Acesso restrito a administradores." }, { status: 403 });
+    }
     const body = await request.json().catch(() => ({}));
     const supabase = createAdminClient();
 

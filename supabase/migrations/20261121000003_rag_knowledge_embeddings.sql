@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — FASE 3: RAG & KNOWLEDGE EMBEDDINGS (PGVECTOR)
+-- TATAMER — FASE 3: RAG & KNOWLEDGE EMBEDDINGS (PGVECTOR)
 -- ==============================================================================
 
 -- 1. Habilita a extensão pgvector

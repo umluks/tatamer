@@ -1,13 +1,18 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { AttendanceService } from "@/core/services/attendanceService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkTenantAccess } from "@/lib/rbac";
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
     const body = await request.json();
     const { classId, rollCall, sessionDate } = body;
 

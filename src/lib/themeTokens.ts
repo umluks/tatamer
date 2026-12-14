@@ -1,71 +1,71 @@
 /**
- * FightCore Design System Tokens & White-Label Theme Engine
+ * TATAMER Design System Tokens & White-Label Theme Engine
  * 
- * Padrão Institucional FightCore:
- * - Fundo principal: Preto grafite (#1C1C1C)
- * - Menu lateral: Preto profundo (#191919)
- * - Cards: Grafite (#292929)
- * - Elementos secundários: Cinza escuro (#333333)
- * - Bordas: Cinza (#414141)
- * - Destaque primário: Amarelo (#FFC107)
- * - Destaque secundário: Amarelo escuro (#E5A900)
- * - Texto principal: Branco (#F5F5F5)
- * - Texto secundário: Cinza claro (#A5A5A5)
+ * Padrão Institucional TATAMER (WCAG 2.2 AA):
+ * - Preto Carbono (#18191C) — Fundos e estrutura
+ * - Branco Sal (#F4F4F1) — Textos primários e superfícies claras
+ * - Vermelho Tech TATAMER (#D9232E) — Destaques, CTAs e indicadores ativos
+ * - Menu lateral: Carbono (#1F2126)
+ * - Cards: Carbono Elevado (#25272D)
+ * - Elementos secundários: (#2F3239)
+ * - Bordas: (#3C4049)
+ * - Destaque hover: (#B51A24)
  * - Sucesso: Verde (#22C55E)
- * - Erro e alertas: Vermelho (#EF4444)
+ * - Atenção: Âmbar (#F59E0B)
+ * - Erro e alertas: (#EF4444)
  */
 
 export interface ThemeTokens {
-  // Cores de Superfície e Fundo
-  colorBackground: string;          // Preto grafite (#1C1C1C)
-  colorBackgroundSecondary: string;// Preto profundo / Sidebar (#191919)
-  colorSurface: string;             // Cards grafite (#292929)
-  colorSurfaceElevated: string;     // Elementos secundários / Cinza escuro (#333333)
-  colorBorder: string;              // Bordas cinza (#414141)
-  colorBorderHover: string;         // Hover de bordas (#555555)
+  // Cores de Superfície e Fundo (Preto Carbono)
+  colorBackground: string;          // Preto Carbono (#18191C)
+  colorBackgroundSecondary: string;// Sidebar Carbono (#1F2126)
+  colorSurface: string;             // Cards (#25272D)
+  colorSurfaceElevated: string;     // Elementos secundários (#2F3239)
+  colorBorder: string;              // Bordas (#3C4049)
+  colorBorderHover: string;         // Hover de bordas (#525763)
 
-  // Cores de Identidade FightCore
-  colorPrimary: string;             // Amarelo (#FFC107)
-  colorPrimaryHover: string;        // Amarelo escuro (#E5A900)
-  colorSecondary: string;           // Cinza escuro (#333333)
-  colorTextOnPrimary: string;       // Escuro sobre amarelo (#191919)
-  colorTextOnSecondary: string;     // Branco sobre cinza (#F5F5F5)
+  // Cores de Identidade TATAMER (Vermelho Tech)
+  colorPrimary: string;             // Vermelho TATAMER (#D9232E)
+  colorPrimaryHover: string;        // Vermelho Hover (#B51A24)
+  colorSecondary: string;           // Secundário (#2F3239)
+  colorTextOnPrimary: string;       // Branco Sal sobre vermelho (#F4F4F1)
+  colorTextOnSecondary: string;     // Branco Sal sobre cinza (#F4F4F1)
 
-  // Tipografia e Conteúdo
-  colorTextPrimary: string;         // Branco (#F5F5F5)
-  colorTextSecondary: string;       // Cinza claro (#A5A5A5)
-  colorTextMuted: string;           // Cinza escuro / Muted (#777777)
+  // Tipografia e Conteúdo (Branco Sal - WCAG 2.2 AA)
+  colorTextPrimary: string;         // Branco Sal (#F4F4F1)
+  colorTextSecondary: string;       // Cinza Claro Legível (#C4C6CC)
+  colorTextMuted: string;           // Muted Acessível (#979BA6)
 
   // Cores Semânticas Funcionais
   colorSuccess: string;             // Verde (#22C55E)
-  colorWarning: string;             // Amarelo (#FFC107)
+  colorWarning: string;             // Âmbar (#F59E0B)
   colorDanger: string;              // Vermelho (#EF4444)
   colorInfo: string;                // Azul (#3B82F6)
 }
 
 /**
- * Paleta Institucional Padrão do FightCore
+ * Paleta Institucional Padrão do TATAMER
  */
 export const DEFAULT_THEME_TOKENS: ThemeTokens = {
-  colorBackground: "#1C1C1C",
-  colorBackgroundSecondary: "#191919",
-  colorSurface: "#292929",
-  colorSurfaceElevated: "#333333",
-  colorBorder: "#414141",
-  colorBorderHover: "#555555",
+  colorBackground: "#18191C",
+  colorBackgroundSecondary: "#1F2126",
+  colorSurface: "#25272D",
+  colorSurfaceElevated: "#2F3239",
+  colorBorder: "#3C4049",
+  colorBorderHover: "#525763",
 
-  colorPrimary: "#FFC107",
-  colorPrimaryHover: "#E5A900",
-  colorSecondary: "#333333",
-  colorTextOnPrimary: "#191919",
-  colorTextOnSecondary: "#F5F5F5",
+  colorPrimary: "#D9232E",
+  colorPrimaryHover: "#B51A24",
+  colorSecondary: "#2F3239",
+  colorTextOnPrimary: "#F4F4F1",
+  colorTextOnSecondary: "#F4F4F1",
 
-  colorTextPrimary: "#F5F5F5",
-  colorTextSecondary: "#A5A5A5",
-  colorTextMuted: "#777777",
+  colorTextPrimary: "#F4F4F1",
+  colorTextSecondary: "#C4C6CC",
+  colorTextMuted: "#979BA6",
 
   colorSuccess: "#22C55E",
-  colorWarning: "#FFC107",
+  colorWarning: "#F59E0B",
   colorDanger: "#EF4444",
   colorInfo: "#3B82F6",
 };
@@ -73,7 +73,7 @@ export const DEFAULT_THEME_TOKENS: ThemeTokens = {
 /**
  * Normaliza e valida um código hexadecimal
  */
-export function sanitizeHex(hex?: string, fallback: string = "#FFC107"): string {
+export function sanitizeHex(hex?: string, fallback: string = "#D9232E"): string {
   if (!hex || typeof hex !== "string") return fallback;
   let clean = hex.trim();
   if (!clean.startsWith("#")) clean = `#${clean}`;
@@ -87,22 +87,22 @@ export function sanitizeHex(hex?: string, fallback: string = "#FFC107"): string 
 }
 
 /**
- * Calcula o contraste W3C (YIQ) retornando a cor de texto ideal (#191919 ou #F5F5F5)
+ * Calcula o contraste W3C (YIQ) retornando a cor de texto ideal (#222326 ou #F2F2F0)
  */
 export function getAccessibleTextColor(hexColor?: string): string {
-  const hex = sanitizeHex(hexColor, "#FFC107").replace("#", "");
+  const hex = sanitizeHex(hexColor, "#D9232E").replace("#", "");
   const r = parseInt(hex.substring(0, 2), 16);
   const g = parseInt(hex.substring(2, 4), 16);
   const b = parseInt(hex.substring(4, 6), 16);
   const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-  return yiq >= 150 ? "#191919" : "#F5F5F5";
+  return yiq >= 150 ? "#18191C" : "#F4F4F1";
 }
 
 /**
  * Gera um tom levemente mais claro ou vibrante para o estado Hover
  */
 export function generateHoverColor(hexColor: string, percent: number = 15): string {
-  const hex = sanitizeHex(hexColor, "#FFC107").replace("#", "");
+  const hex = sanitizeHex(hexColor, "#D9232E").replace("#", "");
   let r = parseInt(hex.substring(0, 2), 16);
   let g = parseInt(hex.substring(2, 4), 16);
   let b = parseInt(hex.substring(4, 6), 16);

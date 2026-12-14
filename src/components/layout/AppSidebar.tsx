@@ -10,7 +10,8 @@ import {
   X,
   ExternalLink
 } from "lucide-react";
-import { FightCoreLogo } from "@/components/ui/FightCoreLogo";
+import { TatamerLogo } from "@/components/ui/TatamerLogo";
+import { getAccessibleTextColor } from "@/lib/themeTokens";
 
 export interface NavItem {
   id: string;
@@ -51,10 +52,10 @@ export function AppSidebar({
   activeId,
   categories,
   onSelect,
-  academyName = "FightCore",
+  academyName = "TATAMER",
   academyLogoUrl,
-  academyInitials = "FC",
-  primaryColor = "#FFC107",
+  academyInitials = "TT",
+  primaryColor = "#D9232E",
   user,
   onLogout,
   backToHref,
@@ -65,12 +66,12 @@ export function AppSidebar({
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#191919] text-[#F5F5F5] border-r border-[#414141] select-none">
+    <div className="flex flex-col h-full bg-[#1F2126] text-[#F4F4F1] border-r border-[#3C4049] select-none">
       {/* Topo: Logo & Identificação */}
-      <div className="h-18 px-4 flex items-center justify-between border-b border-[#414141] shrink-0 bg-[#191919]">
+      <div className="h-18 px-4 flex items-center justify-between border-b border-[#3C4049] shrink-0 bg-[#1F2126]">
         <div className="flex items-center space-x-3 overflow-hidden">
           {academyLogoUrl ? (
-            <div className="w-10 h-10 rounded-xl p-0.5 border border-[#414141] bg-[#1C1C1C] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl p-0.5 border border-[#3C4049] bg-[#18191C] flex items-center justify-center shrink-0">
               <img
                 src={academyLogoUrl}
                 alt={academyName}
@@ -79,8 +80,8 @@ export function AppSidebar({
             </div>
           ) : (
             <div 
-              style={{ backgroundColor: primaryColor }}
-              className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-[#191919] text-base shrink-0 shadow-sm"
+              style={{ backgroundColor: primaryColor, color: getAccessibleTextColor(primaryColor) }}
+              className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-base shrink-0 shadow-sm"
             >
               {academyInitials}
             </div>
@@ -91,9 +92,9 @@ export function AppSidebar({
               <span className="text-sm font-black text-white truncate tracking-tight">
                 {academyName}
               </span>
-              <span className="text-[10px] font-mono text-[#A5A5A5] uppercase tracking-wider flex items-center gap-1">
+              <span className="text-[10px] font-mono text-[#C4C6CC] uppercase tracking-wider flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E] inline-block animate-pulse"></span>
-                FightCore SaaS
+                TATAMER SaaS
               </span>
             </div>
           )}
@@ -102,7 +103,7 @@ export function AppSidebar({
         {/* Botão de colapsar (desktop) */}
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
-          className="hidden lg:flex p-1.5 rounded-lg text-[#A5A5A5] hover:text-white hover:bg-[#292929] transition-colors border border-transparent hover:border-[#414141] cursor-pointer"
+          className="hidden lg:flex p-1.5 rounded-lg text-[#C4C6CC] hover:text-white hover:bg-[#25272D] transition-colors border border-transparent hover:border-[#3C4049] cursor-pointer"
           title={isCollapsed ? "Expandir menu lateral" : "Recolher menu lateral"}
         >
           {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -111,7 +112,7 @@ export function AppSidebar({
         {/* Botão fechar mobile */}
         <button
           onClick={() => setIsMobileOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-[#A5A5A5] hover:text-white hover:bg-[#292929] transition-colors"
+          className="lg:hidden p-1.5 rounded-lg text-[#C4C6CC] hover:text-white hover:bg-[#25272D] transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -122,12 +123,12 @@ export function AppSidebar({
         {categories.map((cat, idx) => (
           <div key={idx} className="space-y-1">
             {cat.title && !isCollapsed && (
-              <div className="px-3 pb-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[#777777]">
+              <div className="px-3 pb-1 text-[10px] font-mono font-bold uppercase tracking-widest text-[#979BA6]">
                 {cat.title}
               </div>
             )}
             {cat.title && isCollapsed && (
-              <div className="w-full h-px bg-[#333333] my-2" />
+              <div className="w-full h-px bg-[#2F3239] my-2" />
             )}
 
             <div className="space-y-1">
@@ -145,12 +146,12 @@ export function AppSidebar({
                       isCollapsed ? "justify-center px-2" : "justify-between px-3"
                     } py-2.5 rounded-xl text-xs font-bold transition-all group relative cursor-pointer ${
                       isActive
-                        ? "bg-[#FFC107] text-[#191919] shadow-md shadow-[#FFC107]/20 font-black"
-                        : "text-[#A5A5A5] hover:text-white hover:bg-[#292929]"
+                        ? "bg-[#D9232E] text-[#F4F4F1] shadow-md shadow-[#D9232E]/25 font-black"
+                        : "text-[#C4C6CC] hover:text-white hover:bg-[#25272D]"
                     }`}
                   >
                     <div className="flex items-center space-x-3 min-w-0">
-                      <div className={`shrink-0 transition-transform ${isActive ? "scale-105 text-[#191919]" : "group-hover:text-[#FFC107]"}`}>
+                      <div className={`shrink-0 transition-transform ${isActive ? "scale-105 text-[#F4F4F1]" : "group-hover:text-[#FF4D58]"}`}>
                         {item.icon}
                       </div>
                       {!isCollapsed && (
@@ -161,23 +162,23 @@ export function AppSidebar({
                     {!isCollapsed && item.badge && (
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
                         isActive
-                          ? "bg-[#191919] text-[#FFC107]"
-                          : "bg-[#FFC107] text-[#191919]"
+                          ? "bg-[#F4F4F1] text-[#D9232E]"
+                          : "bg-[#D9232E] text-[#F4F4F1]"
                       }`}>
                         {item.badge}
                       </span>
                     )}
 
                     {isCollapsed && item.badge && (
-                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FFC107] animate-pulse" />
+                      <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D9232E] animate-pulse" />
                     )}
 
                     {/* Tooltip flutuante elegante quando menu lateral estiver recolhido */}
                     {isCollapsed && (
-                      <div className="absolute left-full ml-3 px-3 py-1.5 rounded-xl bg-[#292929] border border-[#414141] text-[#F5F5F5] text-xs font-bold whitespace-nowrap shadow-2xl opacity-0 pointer-events-none group-hover:opacity-100 transition-all z-50 flex items-center space-x-2">
+                      <div className="absolute left-full ml-3 px-3 py-1.5 rounded-xl bg-[#25272D] border border-[#3C4049] text-[#F4F4F1] text-xs font-bold whitespace-nowrap shadow-2xl opacity-0 pointer-events-none group-hover:opacity-100 transition-all z-50 flex items-center space-x-2">
                         <span>{item.label}</span>
                         {item.badge && (
-                          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#FFC107] text-[#191919] font-black">
+                          <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#D9232E] text-[#F4F4F1] font-black">
                             {item.badge}
                           </span>
                         )}
@@ -193,32 +194,32 @@ export function AppSidebar({
 
       {/* Ações Extras / Links */}
       {backToHref && (
-        <div className="p-2 border-t border-[#414141] bg-[#191919]">
+        <div className="p-2 border-t border-[#3C4049] bg-[#1F2126]">
           <Link
             href={backToHref}
             className={`w-full flex items-center ${
               isCollapsed ? "justify-center" : "space-x-2 px-3"
-            } py-2 rounded-xl text-xs font-medium text-[#A5A5A5] hover:text-white hover:bg-[#292929] transition-colors`}
+            } py-2 rounded-xl text-xs font-medium text-[#C4C6CC] hover:text-white hover:bg-[#25272D] transition-colors`}
             title={backToLabel || "Voltar"}
           >
-            <ExternalLink className="w-4 h-4 shrink-0 text-[#FFC107]" />
+            <ExternalLink className="w-4 h-4 shrink-0 text-[#FF4D58]" />
             {!isCollapsed && <span className="truncate">{backToLabel || "Voltar"}</span>}
           </Link>
         </div>
       )}
 
       {extraHeaderAction && (
-        <div className="p-2 border-t border-[#414141]">
+        <div className="p-2 border-t border-[#3C4049]">
           {extraHeaderAction}
         </div>
       )}
 
       {/* Rodapé: Usuário e Logout */}
       {user && (
-        <div className="p-3 border-t border-[#414141] bg-[#1C1C1C] shrink-0">
+        <div className="p-3 border-t border-[#3C4049] bg-[#18191C] shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center space-x-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#292929] border border-[#414141] text-[#FFC107] font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
+              <div className="w-8 h-8 rounded-lg bg-[#25272D] border border-[#3C4049] text-[#FF4D58] font-bold text-xs flex items-center justify-center shrink-0 overflow-hidden">
                 {user.avatarUrl ? (
                   <img src={user.avatarUrl} alt={user.name} className="w-full h-full object-cover" />
                 ) : (
@@ -228,7 +229,7 @@ export function AppSidebar({
               {!isCollapsed && (
                 <div className="min-w-0 flex flex-col">
                   <span className="text-xs font-bold text-white truncate max-w-[120px]">{user.name}</span>
-                  <span className="text-[10px] text-[#A5A5A5] truncate max-w-[120px]">{user.roleLabel}</span>
+                  <span className="text-[10px] text-[#C4C6CC] truncate max-w-[120px]">{user.roleLabel}</span>
                 </div>
               )}
             </div>
@@ -251,21 +252,21 @@ export function AppSidebar({
   return (
     <>
       {/* Barra Superior Mobile com Gatilho */}
-      <div className="lg:hidden h-16 bg-[#191919] border-b border-[#414141] px-4 flex items-center justify-between sticky top-0 z-40">
+      <div className="lg:hidden h-16 bg-[#1F2126] border-b border-[#3C4049] px-4 flex items-center justify-between sticky top-0 z-40">
         <div className="flex items-center space-x-3">
           <button
             onClick={() => setIsMobileOpen(true)}
-            className="p-2 rounded-xl bg-[#292929] border border-[#414141] text-white cursor-pointer"
+            className="p-2 rounded-xl bg-[#25272D] border border-[#3C4049] text-white cursor-pointer"
             title="Abrir menu"
           >
-            <Menu className="w-5 h-5 text-[#FFC107]" />
+            <Menu className="w-5 h-5 text-[#FF4D58]" />
           </button>
           <div className="flex items-center space-x-2">
             <span className="text-sm font-black text-white truncate max-w-[180px]">{academyName}</span>
           </div>
         </div>
 
-        <FightCoreLogo variant="icon" size="sm" />
+        <TatamerLogo variant="icon" size="sm" />
       </div>
 
       {/* Drawer Mobile com Backdrop */}

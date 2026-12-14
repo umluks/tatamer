@@ -1,4 +1,4 @@
-# Arquitetura do Código-Fonte & Módulos da Plataforma FightCore
+# Arquitetura do Código-Fonte & Módulos da Plataforma TATAMER
 <!-- Documento de Conhecimento RAG para Indexação e Recuperação Semântica -->
 
 ## 1. Organização dos Diretórios de Código
@@ -21,5 +21,5 @@
 - `src/components/`: Componentes reutilizáveis de interface:
   - `landing/IBJJFRulesSection.tsx`: Seção interativa em 5 abas com regulamento completo de artes marciais.
   - `landing/AcademiesShowcase.tsx`: Vitrine pública de academias clientes ativas.
-  - `ui/FightCoreLogo.tsx`: Identidade visual oficial da plataforma.
+  - `ui/TatamerLogo.tsx`: Identidade visual oficial da plataforma.
 - `src/lib/supabase/`: Clientes do Supabase (Client-side, Server Component, Route Handlers e Admin Client com service_role).

@@ -1,12 +1,17 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkTenantAccess } from "@/lib/rbac";
 
 export async function GET(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
     const supabase = createAdminClient();
 
     const { data: tenant } = await supabase
@@ -46,8 +51,8 @@ export async function GET(
         primaryColor: vi.primaryColor || "#C62828",
         secondaryColor: vi.secondaryColor || "#111111",
         backgroundColor: vi.backgroundColor || "#111111",
-        textColor: vi.textColor || "#F5F5F5",
-        mutedColor: vi.mutedColor || "#777777",
+        textColor: vi.textColor || "#F4F4F1",
+        mutedColor: vi.mutedColor || "#979BA6",
       };
     }
 
@@ -104,6 +109,11 @@ export async function GET(
       max_teachers: 8,
       status: "active",
     };
+
+    if (activeTenant.contact_info && typeof activeTenant.contact_info === "object") {
+      const { whatsapp_config: _wpp, ...safeContact } = activeTenant.contact_info;
+      activeTenant.contact_info = safeContact;
+    }
 
     return NextResponse.json({
       success: true,

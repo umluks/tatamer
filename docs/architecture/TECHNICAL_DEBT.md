@@ -1,4 +1,4 @@
-# ⚠️ FIGHTCORE — TECHNICAL DEBT & RISK INVENTORY
+# ⚠️ TATAMER — TECHNICAL DEBT & RISK INVENTORY
 **Mapeamento de Dívidas Técnicas, Riscos e Ações Mitigadoras**
 
 ---

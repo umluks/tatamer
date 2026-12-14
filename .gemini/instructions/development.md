@@ -1,4 +1,4 @@
-# Padrões de Desenvolvimento — FightCore
+# Padrões de Desenvolvimento — TATAMER
 
 ## 1. Padrões de Código Next.js e React
 - Utilize estritamente tipagem TypeScript em todos os arquivos.

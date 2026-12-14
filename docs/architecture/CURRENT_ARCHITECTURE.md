@@ -1,10 +1,10 @@
-# 🏗️ FIGHTCORE — CURRENT ARCHITECTURE
+# 🏗️ TATAMER — CURRENT ARCHITECTURE
 **Arquitetura Atual da Aplicação (Clean Architecture & Modular Monolith)**
 
 ---
 
 ## 1. Estilo Arquitetural
-O FightCore adota o padrão **Modular Monolith com Clean Architecture** sobre o **Next.js 16+ App Router**. Essa abordagem foi escolhida intencionalmente para evitar a complexidade prematura de microsserviços, garantindo ao mesmo tempo alta coesão e baixo acoplamento entre os módulos.
+O TATAMER adota o padrão **Modular Monolith com Clean Architecture** sobre o **Next.js 16+ App Router**. Essa abordagem foi escolhida intencionalmente para evitar a complexidade prematura de microsserviços, garantindo ao mesmo tempo alta coesão e baixo acoplamento entre os módulos.
 
 ---
 

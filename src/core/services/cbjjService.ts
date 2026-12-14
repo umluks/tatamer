@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — SERVIÇO INTEGRADO OFICIAL DA CBJJ / IBJJF
+ * TATAMER — SERVIÇO INTEGRADO OFICIAL DA CBJJ / IBJJF
  * ==============================================================================
  * Fontes Oficiais Integradas:
  * 1. Livro de Regras & Vídeos: https://cbjj.com.br/books-videos
@@ -90,10 +90,15 @@ export class CBJJService {
 
   /**
    * Calcula a idade oficial CBJJ pelo ano civil (Ano Atual - Ano de Nascimento)
+   * sem deslocamento de fuso horário UTC.
    */
   public static calculateCBJJAge(birthDateString: string): number {
-    const currentYear = 2026;
-    const birthYear = new Date(birthDateString).getFullYear();
+    const currentYear = new Date().getFullYear();
+    const yearPart = String(birthDateString || "").trim().split("T")[0].split("-")[0];
+    const birthYear = Number(yearPart);
+    if (!Number.isFinite(birthYear) || birthYear < 1900) {
+      return 0;
+    }
     return currentYear - birthYear;
   }
 
@@ -452,7 +457,7 @@ export class CBJJService {
    */
   public static async queryCBJJSystem(
     userQuery: string,
-    topicCategory?: "graduation" | "uniform" | "rules" | "all"
+    _topicCategory?: "graduation" | "uniform" | "rules" | "all"
   ): Promise<{
     answer: string;
     sources: string[];
@@ -467,7 +472,7 @@ export class CBJJService {
     });
     const ragContext = RAGService.formatContextForPrompt(chunks);
 
-    const systemPrompt = `Você é o Consultor Técnico e Normativo Oficial da CBJJ / IBJJF integrado à plataforma FightCore.
+    const systemPrompt = `Você é o Consultor Técnico e Normativo Oficial da CBJJ / IBJJF integrado à plataforma TATAMER.
 Sua base de conhecimento unifica os três pilares oficiais da entidade:
 1. Livro Oficial de Regras, Pontuação & Faltas: ${this.OFFICIAL_RULES_VIDEOS}
 2. Regulamento Oficial de Uniformes (Gi & No-Gi): ${this.OFFICIAL_UNIFORMS}
@@ -527,7 +532,7 @@ Com base nos 3 pilares oficiais da CBJJ/IBJJF (Graduação, Uniformes e Livro de
 1. Confirme a adequação da faixa e idade para esta categoria segundo as tabelas oficiais da CBJJ.
 2. Forneça 3 diretrizes essenciais de uniforme oficial (Gi e No-Gi) para este atleta e orientações para o atleta ou seus responsáveis legais.
 3. Se for Kids, forneça recomendações pedagógicas de desenvolvimento motor, disciplina e segurança infantil no tatame. Se for Adulto, ressalte o respeito mútuo, tempos de luta e carência para as próximas graduações.
-4. Conclua com boas-vindas oficiais do tatame FightCore.`;
+4. Conclua com boas-vindas oficiais do tatame TATAMER.`;
 
     const result = await this.queryCBJJSystem(userPrompt, "all");
 

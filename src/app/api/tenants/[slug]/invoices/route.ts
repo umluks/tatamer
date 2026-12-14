@@ -57,12 +57,26 @@ export async function POST(
 
     if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
 
+    if (body.action === "batch_monthly") {
+      const result = await PaymentService.generateMonthlyBatchInvoices(
+        tenant.id,
+        parseFloat(body.amount),
+        body.dueDate,
+        body.referenceMonth,
+        body.notes
+      );
+      return NextResponse.json({ success: true, ...result });
+    }
+
     const invoice = await PaymentService.createInvoice({
       tenantId: tenant.id,
       studentId: body.studentId,
       amount: parseFloat(body.amount),
       dueDate: body.dueDate,
       notes: body.notes,
+      discountAmount: body.discountAmount ? parseFloat(body.discountAmount) : 0,
+      discountReason: body.discountReason,
+      isScholarship: Boolean(body.isScholarship),
     });
 
     return NextResponse.json({ success: true, invoice });

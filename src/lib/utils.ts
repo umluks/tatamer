@@ -51,5 +51,5 @@ export function getContrastTextColor(hexColor?: string): string {
   const g = parseInt(hex.substring(2, 4), 16);
   const b = parseInt(hex.substring(4, 6), 16);
   const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-  return yiq >= 155 ? "#191919" : "#F5F5F5";
+  return yiq >= 155 ? "#1F2126" : "#F4F4F1";
 }

@@ -96,7 +96,7 @@ export function KidsEvaluationModal({ isOpen, onClose, slug, student, onSuccess 
               <p className="text-xs text-zinc-400">Avaliação de conduta, disciplina e respeito.</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-zinc-500 hover:text-white cursor-pointer">
+          <button onClick={onClose} className="text-[#979BA6] hover:text-white cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -140,7 +140,7 @@ export function KidsEvaluationModal({ isOpen, onClose, slug, student, onSuccess 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="p-3.5 rounded-2xl bg-[#0C0C0E] border border-[#24242F] flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase font-bold text-zinc-500">Atleta Kids</span>
+                <span className="text-[10px] uppercase font-bold text-[#979BA6]">Atleta Kids</span>
                 <h4 className="text-sm font-bold text-white">{student.app_users?.full_name}</h4>
               </div>
               <input
@@ -157,7 +157,7 @@ export function KidsEvaluationModal({ isOpen, onClose, slug, student, onSuccess 
               <div className="flex items-center justify-between p-3 rounded-xl bg-[#0C0C0E] border border-[#24242F]">
                 <div>
                   <h5 className="text-xs font-bold text-white">Disciplina & Postura no Tatame</h5>
-                  <p className="text-[10px] text-zinc-500">Atenção ao professor e silêncio na explicação.</p>
+                  <p className="text-[10px] text-[#979BA6]">Atenção ao professor e silêncio na explicação.</p>
                 </div>
                 {renderStars(disciplineScore, setDisciplineScore)}
               </div>
@@ -165,7 +165,7 @@ export function KidsEvaluationModal({ isOpen, onClose, slug, student, onSuccess 
               <div className="flex items-center justify-between p-3 rounded-xl bg-[#0C0C0E] border border-[#24242F]">
                 <div>
                   <h5 className="text-xs font-bold text-white">Respeito aos Pais e Mestres</h5>
-                  <p className="text-[10px] text-zinc-500">Cumprimento do ritual marcial e obediência em casa.</p>
+                  <p className="text-[10px] text-[#979BA6]">Cumprimento do ritual marcial e obediência em casa.</p>
                 </div>
                 {renderStars(respectScore, setRespectScore)}
               </div>
@@ -173,7 +173,7 @@ export function KidsEvaluationModal({ isOpen, onClose, slug, student, onSuccess 
               <div className="flex items-center justify-between p-3 rounded-xl bg-[#0C0C0E] border border-[#24242F]">
                 <div>
                   <h5 className="text-xs font-bold text-white">Foco & Repetição dos Drills</h5>
-                  <p className="text-[10px] text-zinc-500">Dedicação aos exercícios sem se dispersar.</p>
+                  <p className="text-[10px] text-[#979BA6]">Dedicação aos exercícios sem se dispersar.</p>
                 </div>
                 {renderStars(focusScore, setFocusScore)}
               </div>
@@ -181,7 +181,7 @@ export function KidsEvaluationModal({ isOpen, onClose, slug, student, onSuccess 
               <div className="flex items-center justify-between p-3 rounded-xl bg-[#0C0C0E] border border-[#24242F]">
                 <div>
                   <h5 className="text-xs font-bold text-white">Espírito de Equipe & Empatia</h5>
-                  <p className="text-[10px] text-zinc-500">Cuidado com parceiros menores e acolhimento.</p>
+                  <p className="text-[10px] text-[#979BA6]">Cuidado com parceiros menores e acolhimento.</p>
                 </div>
                 {renderStars(teamworkScore, setTeamworkScore)}
               </div>

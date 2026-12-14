@@ -18,10 +18,10 @@ export function AppHeader({
   children,
 }: AppHeaderProps) {
   return (
-    <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-[#414141]">
+    <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-5 border-b border-[#3C4049]">
       <div className="flex items-start sm:items-center space-x-3.5 min-w-0">
         {icon && (
-          <div className="w-12 h-12 rounded-2xl bg-[#292929] border border-[#414141] flex items-center justify-center text-[#FFC107] shrink-0 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-[#25272D] border border-[#3C4049] flex items-center justify-center text-[#FF4D58] shrink-0 shadow-sm">
             {icon}
           </div>
         )}
@@ -33,7 +33,7 @@ export function AppHeader({
             {badge && <div>{badge}</div>}
           </div>
           {description && (
-            <p className="text-xs sm:text-sm text-[#A5A5A5] mt-0.5 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#C4C6CC] mt-0.5 leading-relaxed">
               {description}
             </p>
           )}

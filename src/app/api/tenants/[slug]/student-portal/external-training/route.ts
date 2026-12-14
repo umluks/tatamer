@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkStudentAccess } from "@/lib/rbac";
 
 export async function POST(
   req: NextRequest,
@@ -17,7 +18,13 @@ export async function POST(
       notes,
     } = body;
 
-    if (!studentId || !externalAcademyName) {
+    const access = checkStudentAccess(req, slug, studentId);
+    if (!access.allowed) {
+      return NextResponse.json({ error: access.error }, { status: 401 });
+    }
+    const effectiveStudentId = access.role === "student" && access.studentId ? access.studentId : studentId;
+
+    if (!effectiveStudentId || !externalAcademyName) {
       return NextResponse.json(
         { error: "Aluno e Nome da academia visitada são obrigatórios." },
         { status: 400 }
@@ -35,7 +42,7 @@ export async function POST(
       .from("attendances")
       .insert({
         tenant_id: tenant.id,
-        student_id: studentId,
+        student_id: effectiveStudentId,
         session_date: attendanceDate,
         checked_in_at: new Date().toISOString(),
         checkin_method: "manual",

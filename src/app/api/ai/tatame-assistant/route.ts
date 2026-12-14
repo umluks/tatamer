@@ -1,10 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RAGService } from "@/core/ai/ragService";
 import { MultiLLMService } from "@/core/ai/llmProvider";
+import { verifyAdminToken, verifyTenantAdminToken } from "@/lib/authAdmin";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
+function isAuthorizedStaff(req: NextRequest): boolean {
+  const superToken = req.cookies.get("fc_superadmin_token")?.value;
+  if (superToken && verifyAdminToken(superToken)) return true;
+
+  for (const cookie of req.cookies.getAll()) {
+    if (cookie.name.startsWith("fc_tenant_admin_") && verifyTenantAdminToken(cookie.value)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function POST(req: NextRequest) {
+  if (!isAuthorizedStaff(req)) {
+    return NextResponse.json({ error: "Autenticação necessária para utilizar o Tatame Copilot." }, { status: 401 });
+  }
+  const rl = checkRateLimit(`ai_assistant:${getClientIp(req)}`, 20, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Limite de consultas atingido. Aguarde um minuto." }, { status: 429 });
+  }
   try {
     const body = await req.json();
     const { modality = "Jiu-Jitsu", ageGroup = "Adulto", skillLevel = "Iniciante", topic = "Fundamentos" } = body;
@@ -16,7 +37,7 @@ export async function POST(req: NextRequest) {
     const ragContext = RAGService.formatContextForPrompt(knowledgeChunks);
 
     // 2. Prompt com guardrails e diretrizes especializadas do Tatame Copilot
-    const systemPrompt = `Você é o Tatame Copilot da plataforma FightCore, especialista sênior em metodologia de artes marciais.
+    const systemPrompt = `Você é o Tatame Copilot da plataforma TATAMER, especialista sênior em metodologia de artes marciais.
 Sua missão é gerar um plano de aula dinâmico, seguro e pedagogicamente estruturado para o professor aplicar no tatame.
 Siga rigidamente as normas oficiais da modalidade e nunca sugira técnicas proibidas para a faixa etária ou nível dos alunos.
 

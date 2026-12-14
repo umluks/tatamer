@@ -1,16 +1,17 @@
 {
-  "name": "fightcore",
+  "name": "tatamer",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "typecheck": "tsc --noEmit",
+    "test": "node --import ./scripts/tests/register-alias.mjs --test scripts/tests/*.test.mjs",
     "start": "next start",
     "lint": "eslint",
     "db:sanitize": "node scripts/sanitize-database.mjs",
     "fluxo:completo": "node scripts/executar-fluxo-completo.mjs",
-    "harness:gate": "node scripts/harness/run-quality-gate.mjs",
+    "harness:gate": "node --import ./scripts/tests/register-alias.mjs scripts/harness/run-quality-gate.mjs",
     "harness:eval": "node scripts/harness/eval-ai-agent.mjs",
     "harness:rag": "node scripts/harness/index-knowledge-rag.mjs"
   },

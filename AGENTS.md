@@ -1,8 +1,8 @@
-# FIGHTCORE — AGENTES & WORKSPACE INTELIGENTE
-<!-- Diretrizes, papéis e governança do Ecossistema AI-Native para a Plataforma FightCore -->
+# TATAMER — AGENTES & WORKSPACE INTELIGENTE
+<!-- Diretrizes, papéis e governança do Ecossistema AI-Native para a Plataforma TATAMER -->
 
 ## 1. Visão Geral do Sistema
-O **FightCore** é uma plataforma SaaS B2B Multi-Tenant para gestão integral de academias e dojos de artes marciais (Jiu-Jitsu, Judô, Muay Thai, Boxe, Karatê, MMA, etc.). Cada academia possui isolamento total de dados via Row Level Security (RLS) no PostgreSQL/Supabase.
+O **TATAMER** é uma plataforma SaaS B2B Multi-Tenant para gestão integral de academias e dojos de artes marciais (Jiu-Jitsu, Judô, Muay Thai, Boxe, Karatê, MMA, etc.). Cada academia possui isolamento total de dados via Row Level Security (RLS) no PostgreSQL/Supabase.
 
 ---
 

@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
 
 /**
  * POST /api/admin/plans
- * Cria um novo plano de assinatura na plataforma FightCore.
+ * Cria um novo plano de assinatura na plataforma TATAMER.
  */
 export async function POST(req: NextRequest) {
   try {

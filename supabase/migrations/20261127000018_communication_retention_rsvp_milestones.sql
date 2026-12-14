@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — COMUNICAÇÃO AVANÇADA, RSVP DE EVENTOS & RETENÇÃO (30 DIAS)
+-- TATAMER — COMUNICAÇÃO AVANÇADA, RSVP DE EVENTOS & RETENÇÃO (30 DIAS)
 -- ==============================================================================
 
 -- 1. Suporte a Eventos e RSVP nos Comunicados

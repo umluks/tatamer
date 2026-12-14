@@ -1,4 +1,4 @@
-# Contexto & Metodologia Pedagógica de Lutas — FightCore
+# Contexto & Metodologia Pedagógica de Lutas — TATAMER
 
 ## 1. Jiu-Jitsu Brasileiro (IBJJF / CBJJ)
 - **Sistema Adulto (16+ anos):**

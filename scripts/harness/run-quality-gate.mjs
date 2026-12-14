@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — HARNESS ENGINEERING: EXECUTOR UNIFICADO DE QUALITY GATE
+ * TATAMER — HARNESS ENGINEERING: EXECUTOR UNIFICADO DE QUALITY GATE
  * ==============================================================================
  * Executa todas as baterias de validação automática:
  * 1. Verificação de Ambiente & Conexão Supabase Cloud
@@ -13,7 +13,7 @@ import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
 
 console.log("🛡️  ===============================================================");
-console.log("🛡️  FIGHTCORE HARNESS ENGINEERING — QUALITY GATE & VERIFICAÇÃO");
+console.log("🛡️  TATAMER HARNESS ENGINEERING — QUALITY GATE & VERIFICAÇÃO");
 console.log("🛡️  ===============================================================\n");
 
 let passedCount = 0;
@@ -89,30 +89,44 @@ if (existsSync(agentsPath)) {
   report("Roster de Agentes Especializados", false, "AGENTS.md não encontrado na raiz.");
 }
 
-// 4. Teste Determinístico de Regras CBJJ (Cálculo de Ano Civil)
-const currentYear = 2026;
-const birthYearAdult = 2000;
-const birthYearKid = 2016;
-
-const ageAdult = currentYear - birthYearAdult; // 26 anos -> Adulto
-const ageKid = currentYear - birthYearKid;     // 10 anos -> Kids (Infantil)
-
-const cbjjMathValid = ageAdult === 26 && ageKid === 10;
-report(
-  "Cálculo de Idade Civil CBJJ",
-  cbjjMathValid,
-  `Ano civil correto: Adulto (${ageAdult}a) | Kids (${ageKid}a). Independe de mês de nascimento.`
+// 4. Verificação de Hardening (ausência de segredos hardcoded e presença da migration de segurança)
+const authAdminContent = readFileSync(resolve(process.cwd(), "src/lib/authAdmin.ts"), "utf-8");
+const ensureSuperContent = readFileSync(resolve(process.cwd(), "src/lib/ensureSuperAdmin.ts"), "utf-8");
+const dockerComposeContent = readFileSync(resolve(process.cwd(), "docker-compose.yml"), "utf-8");
+const hardeningMigrationExists = existsSync(
+  resolve(process.cwd(), "supabase/migrations/20261207000021_hardening_rls_indexes_and_saas_tables.sql")
 );
 
-// 5. Teste de Proteção de Faixas Infantis (Kids não podem receber faixa adulta)
-const testKidAge = 10;
-const forbiddenBeltsForKids = ["azul", "roxa", "marrom", "preta"];
-const isProtected = forbiddenBeltsForKids.every((b) => testKidAge < 16);
+const noHardcodedMasterSecrets =
+  !ensureSuperContent.includes("Brasil123") &&
+  !dockerComposeContent.includes("yawtwtiltxzixkytanic") &&
+  !authAdminContent.includes("tatamer-default-jwt-secret-key-2026-dev");
 
 report(
-  "Barreira Normativa Kids vs Adulto",
-  isProtected,
-  "Atletas com menos de 16 anos estão estritamente blindados de receber faixas adultas."
+  "Hardening de Segredos e RLS",
+  noHardcodedMasterSecrets && hardeningMigrationExists,
+  "Sem segredos hardcoded em runtime/Docker e migration de RLS/índices presente."
+);
+
+// 5. Teste Determinístico Real das Regras CBJJ (via módulo TypeScript)
+const { CBJJService } = await import("../../src/core/services/cbjjService.ts").catch(() => ({ CBJJService: null }));
+const currentYear = new Date().getFullYear();
+let cbjjRealValid = false;
+if (CBJJService) {
+  const ageAdult = CBJJService.calculateCBJJAge(`${currentYear - 26}-01-01`);
+  const ageKid = CBJJService.calculateCBJJAge(`${currentYear - 10}-12-31`);
+  const kidBlocked = !CBJJService.validateGraduation({
+    birthDate: `${currentYear - 10}-06-15`,
+    currentBelt: "Branca",
+    targetBelt: "Azul",
+    monthsInCurrentBelt: 24,
+  }).eligible;
+  cbjjRealValid = ageAdult === 26 && ageKid === 10 && kidBlocked;
+}
+report(
+  "Motor Real CBJJ/IBJJF (Ano Civil + Barreira Kids)",
+  cbjjRealValid,
+  "CBJJService calculou idade civil corretamente e bloqueou menor de 16 anos para Faixa Azul."
 );
 
 // 6. Teste de Conformidade de Uniformes

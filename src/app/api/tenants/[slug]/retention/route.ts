@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { RetentionService } from "@/core/services/retentionService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkTenantAccess } from "@/lib/rbac";
 
 export async function GET(
   request: NextRequest,
@@ -8,6 +9,10 @@ export async function GET(
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
     const { searchParams } = new URL(request.url);
     const daysThreshold = parseInt(searchParams.get("days") || "30", 10);
 
@@ -29,6 +34,10 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
     const body = await request.json();
 
     const supabase = createAdminClient();

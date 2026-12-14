@@ -62,7 +62,7 @@ export function MonthlyBirthdaysSlider({ slug, primaryColor = "#C62828" }: Month
   const capitalizedMonth = currentMonth ? currentMonth.charAt(0).toUpperCase() + currentMonth.slice(1) : "Mês";
 
   return (
-    <section className="py-14 bg-[#141414] border-b border-[#333333] relative overflow-hidden">
+    <section className="py-14 bg-[#141414] border-b border-[#2F3239] relative overflow-hidden">
       {/* Luz ambiente de fundo */}
       <div 
         style={{ background: `radial-gradient(circle, ${primaryColor}15 0%, transparent 70%)` }}
@@ -94,14 +94,14 @@ export function MonthlyBirthdaysSlider({ slug, primaryColor = "#C62828" }: Month
           <div className="flex items-center space-x-2 shrink-0">
             <button
               onClick={() => handleScroll("left")}
-              className="p-2.5 rounded-xl bg-[#222222] border border-[#414141] text-zinc-300 hover:text-white hover:bg-[#2c2c2c] transition-colors cursor-pointer"
+              className="p-2.5 rounded-xl bg-[#222222] border border-[#3C4049] text-zinc-300 hover:text-white hover:bg-[#2c2c2c] transition-colors cursor-pointer"
               aria-label="Anterior"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => handleScroll("right")}
-              className="p-2.5 rounded-xl bg-[#222222] border border-[#414141] text-zinc-300 hover:text-white hover:bg-[#2c2c2c] transition-colors cursor-pointer"
+              className="p-2.5 rounded-xl bg-[#222222] border border-[#3C4049] text-zinc-300 hover:text-white hover:bg-[#2c2c2c] transition-colors cursor-pointer"
               aria-label="Próximo"
             >
               <ChevronRight className="w-4 h-4" />
@@ -125,7 +125,7 @@ export function MonthlyBirthdaysSlider({ slug, primaryColor = "#C62828" }: Month
                 className={`shrink-0 w-64 sm:w-72 rounded-3xl p-5 transition-all duration-300 relative flex flex-col justify-between ${
                   isToday
                     ? "bg-gradient-to-b from-[#251A10] to-[#1E1E1E] border-2 border-amber-400/80 shadow-2xl shadow-amber-500/20 scale-[1.02]"
-                    : "bg-[#1C1C1C] border border-[#333333] hover:border-[#4f4f4f]"
+                    : "bg-[#18191C] border border-[#2F3239] hover:border-[#4f4f4f]"
                 }`}
               >
                 {/* Badge de Aniversariante do Dia */}
@@ -141,7 +141,7 @@ export function MonthlyBirthdaysSlider({ slug, primaryColor = "#C62828" }: Month
                     {/* Avatar do Atleta */}
                     <div
                       style={{
-                        borderColor: isToday ? "#F59E0B" : item.beltColor || "#414141",
+                        borderColor: isToday ? "#F59E0B" : item.beltColor || "#3C4049",
                       }}
                       className={`w-13 h-13 rounded-2xl border-2 flex items-center justify-center font-black text-sm shrink-0 overflow-hidden ${
                         isToday ? "bg-amber-500/20 text-amber-300 shadow-md" : "bg-zinc-800 text-zinc-200"
@@ -157,7 +157,7 @@ export function MonthlyBirthdaysSlider({ slug, primaryColor = "#C62828" }: Month
                     <div className="min-w-0 flex-1">
                       <h4 className="font-bold text-sm text-white truncate">{item.name}</h4>
                       <p className="text-[11px] text-zinc-400 flex items-center space-x-1 mt-0.5">
-                        <Award className="w-3 h-3 text-zinc-500 shrink-0" />
+                        <Award className="w-3 h-3 text-[#979BA6] shrink-0" />
                         <span className="truncate">{item.rankName}</span>
                       </p>
                     </div>
@@ -166,15 +166,15 @@ export function MonthlyBirthdaysSlider({ slug, primaryColor = "#C62828" }: Month
 
                 {/* Rodapé com a data e votos */}
                 <div className={`pt-3.5 border-t flex items-center justify-between text-xs ${
-                  isToday ? "border-amber-500/30 text-amber-300" : "border-[#333333] text-zinc-400"
+                  isToday ? "border-amber-500/30 text-amber-300" : "border-[#2F3239] text-zinc-400"
                 }`}>
                   <span className="font-semibold flex items-center space-x-1">
-                    <Cake className={`w-3.5 h-3.5 ${isToday ? "text-amber-400 animate-bounce" : "text-zinc-500"}`} />
+                    <Cake className={`w-3.5 h-3.5 ${isToday ? "text-amber-400 animate-bounce" : "text-[#979BA6]"}`} />
                     <span>Dia {item.birthDay}</span>
                   </span>
 
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                    isToday ? "bg-amber-400 text-slate-950 font-black" : "bg-[#292929] text-zinc-300"
+                    isToday ? "bg-amber-400 text-slate-950 font-black" : "bg-[#25272D] text-zinc-300"
                   }`}>
                     {isToday ? "Parabéns! 🥋" : "Festejando"}
                   </span>

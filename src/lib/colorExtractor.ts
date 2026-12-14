@@ -6,7 +6,7 @@
  * descarta fundos neutros/ruídos e produz paletas harmonizadas e acessíveis (W3C).
  */
 
-import { sanitizeHex, getAccessibleTextColor, generateHoverColor, ThemeTokens, DEFAULT_THEME_TOKENS } from "./themeTokens";
+import { getAccessibleTextColor, generateHoverColor, DEFAULT_THEME_TOKENS } from "./themeTokens";
 
 export interface ExtractedColorCandidate {
   hex: string;

@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — AI EVALUATION HARNESS: AVALIAÇÃO DE QUALIDADE E CONFIABILIDADE
+ * TATAMER — AI EVALUATION HARNESS: AVALIAÇÃO DE QUALIDADE E CONFIABILIDADE
  * ==============================================================================
  * Testa a acurácia técnica dos agentes de IA, detecção de alucinações e
  * conformidade com as regras oficiais de artes marciais.
@@ -33,7 +33,7 @@ const testCases: TestCase[] = [
   },
   {
     name: "Cobrança PIX Direta",
-    query: "Como funciona o pagamento das mensalidades no FightCore?",
+    query: "Como funciona o pagamento das mensalidades no TATAMER?",
     expectedKeyword: "pix",
     category: "faq"
   }
@@ -54,7 +54,7 @@ export async function runAIEvaluationHarness(): Promise<{
     const context = RAGService.formatContextForPrompt(knowledgeChunks);
 
     const response = await MultiLLMService.complete({
-      systemPrompt: `Você é o Tatame Copilot do FightCore. Use apenas técnicas adequadas e o seguinte contexto oficial:\n${context}`,
+      systemPrompt: `Você é o Tatame Copilot do TATAMER. Use apenas técnicas adequadas e o seguinte contexto oficial:\n${context}`,
       prompt: tc.query,
       temperature: 0.2
     });

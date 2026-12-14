@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — SERVICE WORKER & NOTIFICAÇÕES WEB PUSH (PWA)
+ * TATAMER — SERVICE WORKER & NOTIFICAÇÕES WEB PUSH (PWA)
  * ==============================================================================
  * Gerencia a recepção de alertas push em segundo plano para dispositivos
  * Android (Chrome PWA) e iOS 16.4+ (Safari Web Push com PWA na Tela de Início).
@@ -17,10 +17,10 @@ self.addEventListener("activate", (event) => {
 // Recepção de Notificação Web Push
 self.addEventListener("push", (event) => {
   let data = {
-    title: "FightCore Tatame",
+    title: "TATAMER Tatame",
     body: "Você recebeu uma nova notificação da sua academia.",
-    icon: "/fightcore-icon.svg",
-    badge: "/fightcore-icon.svg",
+    icon: "/tatamer-icon.svg",
+    badge: "/tatamer-icon.svg",
     url: "/",
   };
 
@@ -35,14 +35,14 @@ self.addEventListener("push", (event) => {
 
   const notificationOptions = {
     body: data.body,
-    icon: data.icon || "/fightcore-icon.svg",
-    badge: data.badge || "/fightcore-icon.svg",
+    icon: data.icon || "/tatamer-icon.svg",
+    badge: data.badge || "/tatamer-icon.svg",
     vibrate: [100, 50, 100, 50, 100],
     data: {
       url: data.url || "/",
       timestamp: Date.now(),
     },
-    tag: data.tag || "fightcore-alert",
+    tag: data.tag || "tatamer-alert",
     renotify: true,
     actions: [
       {

@@ -3,7 +3,7 @@
 
 ## 1. Tabelas Centrais de Governança Multi-Tenant
 - `tenants`: Registro da academia cliente (`id`, `slug`, `trade_name`, `legal_name`, `cnpj`, `status`, `visual_identity`, `social_links`, `pix_key`, `pix_type`).
-- `subscription_plans`: Planos SaaS FightCore (`id`, `name`, `slug`, `price_cents`, `max_students`, `max_teachers`, `features`).
+- `subscription_plans`: Planos SaaS TATAMER (`id`, `name`, `slug`, `price_cents`, `max_students`, `max_teachers`, `features`).
 - `tenant_subscriptions`: Vínculo ativo da academia com o plano (`id`, `tenant_id`, `plan_id`, `status`, `current_period_end`).
 - `academy_applications`: Candidaturas de adesão de dojos pendentes de aprovação pelo super-admin.
 

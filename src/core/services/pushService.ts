@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — SERVIÇO DE NOTIFICAÇÕES WEB PUSH (PWA)
+ * TATAMER — SERVIÇO DE NOTIFICAÇÕES WEB PUSH (PWA)
  * ==============================================================================
  * Gerencia a assinatura VAPID, armazenamento de tokens por dispositivo
  * e entrega de notificações push nativas com suporte a iOS 16.4+ e Android.
@@ -27,22 +27,19 @@ export interface SaveSubscriptionInput {
   userAgent?: string;
 }
 
-// Configuração segura das credenciais VAPID do FightCore
-const VAPID_PUBLIC_KEY =
-  process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ||
-  "BCTmqlDbr0wkLlIUoYzhpnOLMZm_ip3VMFqle4VY05CvnLgbVsz5GDOTGcYfqhxjS0l6liii6FtnWY9c-KQB4PQ";
+// Credenciais VAPID devem ser fornecidas exclusivamente via variáveis de ambiente
+const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() || "";
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY?.trim() || "";
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT?.trim() || "mailto:contato@tatamer.com.br";
 
-const VAPID_PRIVATE_KEY =
-  process.env.VAPID_PRIVATE_KEY ||
-  "UBxMGg9ecLwSqXrNOmdudNZVqnsd4nBD46WNDAXa0KU";
-
-const VAPID_SUBJECT =
-  process.env.VAPID_SUBJECT || "mailto:contato@fightcore.com.br";
-
-try {
-  setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
-} catch (vapidErr) {
-  console.warn("[PushService] Falha ao configurar VAPID details:", vapidErr);
+let vapidConfigured = false;
+if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
+  try {
+    setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+    vapidConfigured = true;
+  } catch (vapidErr) {
+    console.warn("[PushService] Falha ao configurar VAPID details:", vapidErr);
+  }
 }
 
 export class PushService {
@@ -100,6 +97,7 @@ export class PushService {
     payload: PushPayload,
     tenantId?: string | null
   ): Promise<{ sent: number; failed: number }> {
+    if (!vapidConfigured) return { sent: 0, failed: 0 };
     const supabase = createAdminClient();
 
     let query = supabase
@@ -135,8 +133,8 @@ export class PushService {
           JSON.stringify({
             title: payload.title,
             body: payload.body,
-            icon: payload.icon || "/fightcore-icon.svg",
-            badge: payload.badge || "/fightcore-icon.svg",
+            icon: payload.icon || "/tatamer-icon.svg",
+            badge: payload.badge || "/tatamer-icon.svg",
             url: payload.url || "/",
             tag: payload.tag || "tatame-alert",
           })
@@ -161,8 +159,9 @@ export class PushService {
   static async sendToTenant(
     tenantId: string,
     payload: PushPayload,
-    roleFilter?: "student" | "teacher" | "admin"
+    roleFilter?: "student" | "teacher" | "tenant_admin" | "guardian"
   ): Promise<{ sent: number; failed: number }> {
+    if (!vapidConfigured) return { sent: 0, failed: 0 };
     const supabase = createAdminClient();
 
     let userIds: string[] | null = null;
@@ -213,8 +212,8 @@ export class PushService {
           JSON.stringify({
             title: payload.title,
             body: payload.body,
-            icon: payload.icon || "/fightcore-icon.svg",
-            badge: payload.badge || "/fightcore-icon.svg",
+            icon: payload.icon || "/tatamer-icon.svg",
+            badge: payload.badge || "/tatamer-icon.svg",
             url: payload.url || "/",
             tag: payload.tag || "tatame-broadcast",
           })
@@ -238,13 +237,16 @@ export class PushService {
     subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
     payload: PushPayload
   ) {
+    if (!vapidConfigured) {
+      throw new Error("Chaves VAPID não configuradas no ambiente para envio de Web Push.");
+    }
     return sendNotification(
       subscription,
       JSON.stringify({
         title: payload.title,
         body: payload.body,
-        icon: payload.icon || "/fightcore-icon.svg",
-        badge: payload.badge || "/fightcore-icon.svg",
+        icon: payload.icon || "/tatamer-icon.svg",
+        badge: payload.badge || "/tatamer-icon.svg",
         url: payload.url || "/",
         tag: payload.tag || "test-alert",
       })

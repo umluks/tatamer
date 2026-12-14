@@ -1,5 +1,5 @@
 /**
- * Utilitários de Máscaras e Formatação em Tempo Real para o FightCore
+ * Utilitários de Máscaras e Formatação em Tempo Real para o TATAMER
  * Suporte a: CPF, CNPJ, Telefone/Celular (8 e 9 dígitos), CEP, Data, Hora, Moeda e Email.
  */
 

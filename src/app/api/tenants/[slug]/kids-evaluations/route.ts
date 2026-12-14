@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { KidsEvaluationService } from "@/core/services/kidsEvaluationService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkStudentAccess, checkTenantAccess } from "@/lib/rbac";
 
 export async function GET(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
@@ -13,6 +14,11 @@ export async function GET(
 
     if (!studentId) {
       return NextResponse.json({ success: false, error: "studentId é obrigatório." }, { status: 400 });
+    }
+
+    const access = checkStudentAccess(request, slug, studentId);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
     const supabase = createAdminClient();
@@ -27,11 +33,15 @@ export async function GET(
 }
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 403 });
+    }
     const body = await request.json();
 
     const supabase = createAdminClient();

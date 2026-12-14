@@ -1,9 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CBJJService } from "@/core/services/cbjjService";
+import { verifyAdminToken, verifyTenantAdminToken } from "@/lib/authAdmin";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 
 export const dynamic = "force-dynamic";
 
+function isAuthorizedStaff(req: NextRequest): boolean {
+  const superToken = req.cookies.get("fc_superadmin_token")?.value;
+  if (superToken && verifyAdminToken(superToken)) return true;
+
+  for (const cookie of req.cookies.getAll()) {
+    if (cookie.name.startsWith("fc_tenant_admin_") && verifyTenantAdminToken(cookie.value)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function POST(req: NextRequest) {
+  if (!isAuthorizedStaff(req)) {
+    return NextResponse.json({ error: "Autenticação necessária para consultar o consultor CBJJ." }, { status: 401 });
+  }
+  const rl = checkRateLimit(`ai_cbjj:${getClientIp(req)}`, 20, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json({ error: "Limite de consultas atingido. Aguarde um minuto." }, { status: 429 });
+  }
   try {
     const body = await req.json();
 

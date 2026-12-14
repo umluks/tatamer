@@ -1,87 +1,68 @@
-# 🥋 FIGHTCORE — SaaS Multi-Tenant para Academias de Artes Marciais
+# 🥋 TATAMER — SaaS Multi-Tenant para Academias de Artes Marciais
 
-> **The Core of Every Fight Academy.**  
-> Plataforma SaaS B2B completa para gestão pedagógica, operacional, regulatória e financeira de academias e dojos de artes marciais (Jiu-Jitsu, Judô, Muay Thai, Boxe, Karatê, MMA, Taekwondo, Wrestling e No-Gi).
+> **Sua Academia. Sua Gestão. Sua Evolução.**  
+> Plataforma SaaS B2B completa para gestão pedagógica, operacional, regulatória, de pessoas e financeira de academias e dojos de artes marciais (Jiu-Jitsu, Judô, Muay Thai, Boxe, Karatê, MMA, Taekwondo, Wrestling e No-Gi).
 
 ---
 
 ## 🌟 Visão Geral
 
-O **FightCore** transforma a gestão de artes marciais oferecendo a cada academia cliente um ecossistema digital próprio e isolado, landing page pública customizada, conformidade com federações desportivas oficiais, PWA instalável, portais dedicados (Administrador, Professor, Aluno e Responsável de Menor) e controle de tatame em tempo real.
+O **TATAMER** oferece a cada academia cliente um ecossistema digital próprio e isolado, landing page pública customizada, conformidade com federações desportivas oficiais, PWA instalável, portais dedicados (**Super Admin**, **Administrador da Academia**, **Professor** e **Aluno / Responsável**) e controle operacional em tempo real.
 
 ### Principais Funcionalidades
 
-- **Multi-Tenant Nativo com RLS:** Isolamento estrito de dados no PostgreSQL/Supabase por `tenant_id`. Nenhuma academia tem visibilidade sobre dados de outra.
-- **Tatame Core:** Gestão de atletas (adultos e Kids vinculados a responsáveis legais), chamada de presença mobile-first no tatame, turmas com múltiplos horários e professores responsáveis.
-- **Regulamento Oficial Multimodalidades (9 Modalidades):**
-  - **Jiu-Jitsu Brasileiro (CBJJ / IBJJF):** Ano civil, faixas infantis (13 faixas) e adultas, pontuação oficial, regulamento estrito de kimonos (Branco, Azul Royal e Preto).
-  - **Judô (CBJ / IJF):** Sistema Kodokan, judogis regulamentares, pontuação (Ippon, Waza-ari) e Golden Score.
-  - **Boxe Olímpico & Profissional (CBBoxe / IBA):** Categorias de peso, rounds de combate e regras de luvas/bandagens.
-  - **Muay Thai (CBKB / WMC):** Graduação por Prajied, vestimenta tradicional e regras de cotoveladas/clinch.
-  - **Karatê (CBK / WKF):** Sistema de Kyu/Dan, Karategis homologados e critérios de Ippon/Waza-ari/Yuko.
-  - **MMA (CABMMA / Unified Rules of MMA):** Divisões de peso clássicas, luvas de 4oz e faltas desclassificatórias.
-  - **Taekwondo (CBTKD / World Taekwondo):** Gubs e Dans, Dobok oficial e protetores eletrônicos.
-  - **Wrestling / Luta Olímpica (CBW / UWW):** Estilos Livre e Greco-Romana, malhas de combate e pontuação.
-  - **No-Gi / Submission (ADCC / IBJJF No-Gi):** Rashguards regulamentares e categorias sem quimono.
-- **Calculadora Interativa de Categorias Oficiais:**
-  - Determinação em tempo real de categoria oficial por modalidade com base em peso, idade civil e gênero.
-  - Cálculo de limite de peso, margem/excedente de pesagem e tempo regulamentar de combate.
-  - Exibição contextual nas landing pages: a academia apresenta apenas as modalidades que oferece em sua grade.
-- **Landing Pages Dinâmicas por Academia (`/academia/[slug]`):**
-  - Identidade visual dinâmica (paleta de cores primária e secundária, logotipo oficial e slogan).
-  - Seção institucional com história, valores e metodologia do dojô.
-  - Bloco de **Localização & Mapa**: endereço completo, rotas diretas para Google Maps e Waze, botão de cópia de endereço com feedback visual e mapa interativo embutido.
-  - Grade semanal de horários por turma e faixa etária.
-  - CRM integrado de agendamento de aulas experimentais com redirecionamento contextual para WhatsApp.
-  - Botão flutuante "Chame no Tatame" para atendimento comercial instantâneo.
-- **Conformidade Legal & LGPD:**
-  - Páginas públicas dedicadas para **Termos de Uso** (`/termos-de-uso`) e **Privacidade / LGPD** (`/privacidade`).
-  - Modal interativo legal (`TermsAndPrivacyModal`) disponível em todas as landing pages de clientes.
-- **Diplomas em PDF & Lote ZIP:** Emissão individual com chancela do mestre ou exportação em lote de todos os diplomas da cerimônia compactados em `.zip` (`jspdf` + `jszip`).
-- **Financeiro com PIX Direto (BACEN EMV):** Cobrança de mensalidades diretamente na chave PIX da academia (QR Code oficial e Copia e Cola) sem taxas de gateway e com conciliação manual simplificada.
-- **Painel Super Admin com Gestão de Administradores:**
-  - Visão geral de métricas globais, faturamento estimado e aprovação de academias em 1 clique.
-  - Edição de perfil do administrador com suporte a upload de foto/avatar personalizado.
-  - Navegação intuitiva com logo unificada direcionando à Home (`/`).
+#### 🔐 Segurança, Autenticação & Isolamento Multi-Tenant
+- **RLS Real no PostgreSQL (`src/lib/db.ts`):** Isolamento estrito de dados por `tenant_id` via transações com `SET LOCAL ROLE authenticated` e `set_config('app.current_tenant_id', ...)` (`withTenantDb`), bloqueando leituras e escritas cruzadas entre academias.
+- **Logout Automático por Inatividade Multi-Aba (`InactivityGuard`):** Aplicado em toda a área autenticada (Super Admin, Painel da Academia e Portal do Aluno), sincronizado entre abas via `BroadcastChannel` e `localStorage`, parametrizável por `NEXT_PUBLIC_INACTIVITY_TIMEOUT_MINUTES` (padrão `15` min), com modal de aviso de `60s` e invalidação real da sessão no backend.
+- **RBAC por Perfil & Escopo:** Cookies HMAC HTTP-only isolados (`fc_superadmin_token`, `fc_tenant_admin_<slug>`, `fc_student_token_<slug>`) garantindo que cada perfil (`super_admin`, `tenant_admin`, `teacher`, `student`) acesse apenas seus recursos autorizados.
+
+#### 🎨 Identidade Visual, White-Label & Acessibilidade
+- **Paleta Institucional TATAMER:** Preto Carbono (`#18191C`), Branco Sal (`#F4F4F1`) e Vermelho Tech (`#D9232E` / `#FF4D58` para texto acessível em fundo escuro), atendendo critérios de contraste **WCAG 2.2 AA** e tokens centralizados em `src/lib/themeTokens.ts` e `src/app/globals.css`.
+- **White-Label por Academia:** Personalização individual de cores primária/secundária e **upload/remoção de logotipo** próprio da academia (`tenant_logo` em `tenant_media`), preservada nas landing pages, portais e PWA.
+
+#### 👥 Gestão Centralizada de Pessoas, Docentes & Administradores
+- **Cadastro Centralizado de Pessoas:** Diretório único com busca por nome/e-mail/CPF, filtro por perfil (`Administrador`, `Professor`, `Aluno`, `Responsável`) e status, prevenção contra cadastros duplicados na mesma academia e exclusão inteligente (priorizando inativação lógica quando há histórico de turmas, presenças ou cobranças).
+- **Corpo Docente & Administradores:** CRUD completo de **Professores** (`Visualizar`, `Editar`, `Excluir`) e **Administradores** com **upload, pré-visualização, substituição e remoção de fotos de perfil** armazenadas em `tenant_media` sob RLS (validação de MIME, magic bytes e limite de 2 MB).
+- **Alunos & Ordenação `pt-BR`:** Listagem com ordenação alfabética padrão em português (`Intl.Collator`), busca e paginação.
+- **Responsável Obrigatório para Menores de 18 Anos:** No auto-cadastro do portal do aluno, no cadastro de pessoas e na matrícula/edição administrativa, ao informar data de nascimento de menor de idade os campos **Nome do Responsável** e **Telefone de Contato do Responsável** tornam-se obrigatórios tanto na interface quanto no backend.
+
+#### 🥋 Operação de Tatame, Técnicas, Avisos & Federações
+- **Biblioteca de Técnicas:** Cadastro, edição, visualização e exclusão de técnicas por modalidade e faixa, com suporte a vídeos (incluindo links do YouTube).
+- **Mural de Avisos / Comunicados:** Publicação, visualização detalhada, edição e remoção de avisos com notificação opcional por Push, E-mail e WhatsApp.
+- **Minha Jornada (Portal do Aluno):** Acompanhamento real de faixas, graus (`stripes`), instrutor responsável e histórico de graduações sem dados fictícios.
+- **Regulamento Oficial Multimodalidades (9 Modalidades) & Calculadora de Categorias:** Jiu-Jitsu (CBJJ/IBJJF), Judô (CBJ/IJF), Boxe (CBBoxe/IBA), Muay Thai (CBKB/WMC), Karatê (CBK/WKF), MMA (CABMMA), Taekwondo (CBTKD/WT), Wrestling (CBW/UWW) e No-Gi (ADCC/IBJJF No-Gi).
+- **Diplomas em PDF & Lote ZIP:** Emissão individual ou compactada em `.zip` (`jspdf` + `jszip`).
+
+#### 💰 Financeiro (Aluno, Academia e Super Admin SaaS B2B)
+- **Portal do Aluno (`Minhas Faturas`):** Destaque automático da mensalidade do mês vigente (sem geração fictícia), histórico agrupado por competência, modal de detalhes por status (`pending`, `paid`, `overdue`, `cancelled`), botão para copiar chave PIX com feedback visual e exibição de QR Code real apenas quando a academia possui `pix_settings` configurado.
+- **Financeiro da Academia:** Emissão de cobranças, baixa manual (PIX Direto BACEN EMV / Dinheiro / Cartão), cancelamento preservando histórico, relatórios por competência mensal e bloqueio estrito contra acesso de professores/alunos.
+- **Financeiro SaaS B2B & Monitoramento Global (`/super-admin`):**
+  - KPIs e **MRR real** calculados a partir dos planos contratados em `subscription_plans`.
+  - Gestão de assinaturas das academias, controle de trial, emissão/baixa/cancelamento de faturas B2B (`saas_invoices`) e histórico em `subscription_history`.
+  - **Diretório Global de Usuários** cross-tenant e **Monitoramento da Plataforma** com linha do tempo de `audit_logs`.
+
+#### 🧩 Experiência de Uso & Formulários
+- **Visibilidade de Senha (`PasswordInput`):** Alternância via ícone de olho presente em 100% dos campos de senha da aplicação.
+- **Máscaras Brasileiras (`src/lib/masks.ts`):** Formatação consistente para `CPF`, `CNPJ/CPF`, `telefone`, `CEP`, `e-mail`, horário e moeda (`BRL`).
+- **Conformidade Legal & LGPD:** Páginas dedicadas `/termos-de-uso` e `/privacidade`, além de modal legal nas landing pages dos clientes.
 
 ---
 
-## 🤖 Ecossistema de Engenharia AI-Native (Governança .gemini/)
+## 🗄️ Estrutura Principal de Dados dos Alunos (PostgreSQL)
 
-O FightCore foi arquitetado sob o paradigma de Engenharia de Software Assistida por IA, centralizado no diretório `.gemini/` e governado pelo Google Antigravity:
+No banco PostgreSQL (`schema public`), os dados dos alunos ficam armazenados principalmente em:
+- **`public.app_users`**: `id`, `tenant_id`, `full_name`, `email`, `cpf`, `phone`, `status`, `avatar_url`, `password_hash`, `must_change_password`, `created_at`.
+- **`public.students`** (vinculada por `students.user_id = app_users.id`): `id`, `tenant_id`, `user_id`, `birth_date`, `gender`, `is_minor`, `emergency_contact`, `emergency_phone`, `medical_notes`, `photo_url`, `status`, `waiver_signed_at`, `waiver_signature`, `created_at`.
+- **Tabelas relacionadas**: `public.student_guardians`, `public.guardians`, `public.student_graduations`, `public.invoices`, `public.attendances` e `public.tenant_media`.
 
-```
-[Fase 1: Workspace Inteligente] ──► [Fase 2: Harness Engineering] ──► [Fase 3: RAG (pgvector)]
-                                                                               │
-[Fase 6: Fine-Tuning & Produto] ◄── [Fase 5: AI Evaluation]       ◄── [Fase 4: Multi-LLM]
-```
+---
 
-### 1. Fase 1 — Workspace Inteligente & Roster de Agentes
-- Roster com 8 agentes especialistas registrado em `AGENTS.md`:
-  - `@tatame-copilot`: Especialista em normas CBJJ, IBJJF, CBJ, CBKB e metodologia marcial.
-  - `@saas-architect`: Modelagem relacional, isolamento RLS e segurança multi-tenant.
-  - `@finance-auditor`: Fluxo de caixa de dojos, faturas PIX e combate à inadimplência.
-  - `@frontend-engineer`: Next.js 16 App Router, Tailwind CSS e PWA mobile-first.
-  - `@qa-harness-engineer`: Automação de testes, Quality Gates e verificação de contratos.
-  - `@ai-rag-engineer`: RAG, embeddings e indexação vetorial no pgvector.
-  - `@devops-engineer`: Docker, Docker Compose, variáveis seguras e observabilidade.
-  - `@product-owner`: Métricas SaaS B2B, retenção de atletas e jornada dos dojos.
-- Memória arquitetural em `.gemini/memory/decisions.md` (ADRs) e `.gemini/memory/active-context.md`.
+## 🤖 Ecossistema de Engenharia AI-Native (`.gemini/` & `AGENTS.md`)
 
-### 2. Fase 2 — Harness Engineering & Quality Gate
-- Validação contínua da integridade do software via scripts dedicados:
-  - `npm run harness:gate` — Quality Gate com 7 testes automatizados (ambiente Supabase, governança, idade civil, barreiras Kids vs Adulto, uniformes e seções esportivas).
-  - `npm run harness:eval` — Avaliação de alucinação e fidelidade técnica dos modelos.
-  - `npm run harness:rag` — Sincronização da base vetorial marcial.
-
-### 3. Fase 3 — RAG (pgvector)
-- Base de conhecimento vetorial indexada na tabela `knowledge_chunks` do Supabase Cloud.
-- Recuperação semântica de regras desportivas, esquemas de dados e boas práticas de gestão.
-
-### 4. Fase 4 — Multi-LLM Provider
-- Abstração resiliente em `src/core/ai/llmProvider.ts`:
-  - Suporte a Google Gemini (`gemini-2.5-flash`, `gemini-1.5-pro`), OpenAI (`gpt-4o`, `gpt-4o-mini`), Claude e Mock local.
-  - Roteamento inteligente por perfil de complexidade e controle de custos em USD.
+O TATAMER segue uma arquitetura assistida por agentes especializados descritos em [`AGENTS.md`](AGENTS.md):
+- `@tatame-copilot`, `@saas-architect`, `@finance-auditor`, `@frontend-engineer`, `@qa-harness-engineer`, `@ai-rag-engineer`, `@devops-engineer` e `@product-owner`.
+- **Harness & Qualidade:** `npm run harness:gate`, `npm run harness:eval`, `npm run harness:rag`, além da suíte ponta a ponta `scripts/test-tatamer-e2e.mjs`.
+- **RAG (pgvector) & Multi-LLM:** Base vetorial em `knowledge_chunks` e abstração Multi-LLM em `src/core/ai/llmProvider.ts`.
 
 ---
 
@@ -89,99 +70,105 @@ O FightCore foi arquitetado sob o paradigma de Engenharia de Software Assistida 
 
 | Camada | Tecnologia |
 |---|---|
-| **Framework Fullstack** | React 19 + Next.js 16.4.6 (App Router com Turbopack) |
-| **Estilização** | Tailwind CSS v4 com variáveis dinâmicas de tema por tenant |
-| **Banco de Dados** | Supabase Cloud PostgreSQL 17 com Row Level Security (RLS) nativo |
-| **Busca Vetorial (RAG)** | pgvector 0.8.2 indexado na tabela `knowledge_chunks` |
-| **Multi-LLM Provider** | Google Gemini 2.5 Flash / OpenAI GPT-4o / Claude / Mock Local |
-| **Documentos & Arquivos** | `jspdf` para certificados vetoriais e `jszip` para download em lote |
+| **Framework Fullstack** | React 19 + Next.js 16.4.6 (App Router + Turbopack) |
+| **Estilização** | Tailwind CSS v4 + Tokens WCAG 2.2 AA & White-Label por tenant |
+| **Banco de Dados** | PostgreSQL / Supabase Cloud com RLS transacional (`pg` + `withTenantDb`) |
+| **Busca Vetorial (RAG)** | pgvector (`knowledge_chunks`) |
+| **Multi-LLM Provider** | Google Gemini / OpenAI / Claude / Mock Local |
+| **Documentos & Arquivos** | `jspdf`, `jszip`, `qrcode` e `tenant_media` |
 | **Deploy & Containers** | Docker Multi-Stage Standalone + Docker Compose |
 
 ---
 
 ## 🐳 Executando com Docker Compose
 
-Suba a aplicação com um único comando:
+Suba a aplicação em produção local com um único comando:
 
 ```bash
-docker compose up --build -d
+docker compose up -d --build --remove-orphans
 ```
 
-Serviços iniciados:
-- **`fightcore-app`**: Aplicação Next.js na porta `http://localhost:3000`, conectada diretamente ao Supabase Cloud.
+Serviço iniciado:
+- **`tatamer_app`**: Aplicação Next.js em `http://localhost:3000`, conectada ao PostgreSQL/Supabase via **Session Pooler IPv4** (`aws-1-us-east-2.pooler.supabase.com:5432`) para compatibilidade nativa com contêineres Docker.
 
 Comandos úteis:
 ```bash
-# Visualizar logs em tempo real
-docker compose logs -f fightcore-app
+# Verificar status do contêiner
+docker compose ps
 
-# Encerrar containers
+# Visualizar logs em tempo real
+docker compose logs -f tatamer-app
+
+# Encerrar contêineres
 docker compose down
 ```
 
 ---
 
-## 💻 Desenvolvimento Local & Harness
+## 💻 Desenvolvimento Local, Typecheck e Testes E2E
 
 ### 1. Instalação das dependências
 ```bash
 npm install
 ```
 
-### 2. Executando o Quality Gate do Harness
-Valida contratos, integridade de regras esportivas e governança:
+### 2. Verificação de tipos TypeScript
+```bash
+npm run typecheck
+```
+
+### 3. Suíte Ponta a Ponta (PostgreSQL RLS + HTTP Auth/RBAC + Fluxos)
+Com o banco acessível (e opcionalmente o app rodando em `http://localhost:3000`):
+```bash
+node scripts/test-tatamer-e2e.mjs
+```
+Valida automaticamente:
+- Bloqueio RLS sem `app.current_tenant_id` ativo;
+- Operações `INSERT`/`SELECT`/`UPDATE` em contexto RLS (`announcements`, `techniques`, `invoices`, `tenant_media`);
+- Isolamento estrito entre tenants distintos;
+- Bloqueio anônimo (`401`/`403`) nos endpoints protegidos;
+- Fluxo autenticado Super Admin (`/api/admin/billing`, `/api/admin/monitoring`, CRUD de técnicas e avisos, validação de menor sem responsável e invalidação pós-logout).
+
+### 4. Harness & Servidor de Desenvolvimento
 ```bash
 npm run harness:gate
-```
-
-Executando a suite de AI Evaluation:
-```bash
-npm run harness:eval
-```
-
-### 3. Executando o servidor de desenvolvimento
-```bash
 npm run dev
 ```
 Acesse `http://localhost:3000`.
-
-### 4. Compilação para Produção
-```bash
-npm run build
-```
 
 ---
 
 ## 🧭 Mapa de Rotas e Portais
 
 ### Páginas Públicas & Institucionais
-- `/`: Landing page oficial do FightCore (vitrine de academias e central de regras multimodalidades).
-- `/cadastrar-academia`: Fluxo de cadastro e onboarding de novos dojos com geração de PIX do plano.
-- `/termos-de-uso`: Termos gerais de uso da plataforma SaaS FightCore.
-- `/privacidade`: Política de Privacidade e Tratamento de Dados Pessoais (LGPD).
+- `/`: Landing page oficial do TATAMER (vitrine de academias e central de regras multimodalidades).
+- `/cadastrar-academia`: Onboarding de novas academias.
+- `/termos-de-uso`: Termos gerais de uso da plataforma SaaS TATAMER.
+- `/privacidade`: Política de Privacidade e LGPD.
 
 ### Painel Super Admin
-- `/super-admin`: Painel do Administrador Geral da plataforma (gestão de academias, planos, administradores com avatar e métricas globais).
+- `/super-admin`: Console root da plataforma (academias, planos comerciais, financeiro SaaS B2B, usuários globais, monitoramento/auditoria, administradores master e logs de e-mail).
 
 ### Ecossistema da Academia (`/academia/[slug]`)
-- `/academia/[slug]`: Landing page pública personalizada (cores, logo, biografia, mapa interativo, grade e regras das modalidades da academia).
-- `/academia/[slug]/admin`: Painel de Gestão da Academia (Atletas, Professores, Turmas, Frequência, Faturas PIX, CRM de Leads, Técnicas e Graduações).
-- `/academia/[slug]/professor`: Portal do Professor (chamada ágil mobile-first no tatame e consulta de turmas).
-- `/academia/[slug]/aluno`: Portal do Aluno (histórico de frequência, timeline de faixas/graus, faturas PIX e biblioteca de técnicas).
-- `/academia/[slug]/responsavel`: Portal dos Pais/Responsáveis (acompanhamento pedagógico de filhos Kids, presença e faturas).
+- `/academia/[slug]`: Landing page personalizada da academia (identidade visual, logo, descrição institucional, localização/mapa, grade horária e aula experimental).
+- `/academia/[slug]/admin`: Painel administrativo da academia (Dashboard, Cadastro Centralizado de Pessoas, Alunos, Professores, Administradores, Chamada em Tatame, Turmas, Técnicas, Financeiro & PIX, CRM de Leads, Mural de Avisos, Consultor CBJJ e Dados da Academia).
+- `/academia/[slug]/professor`: Redirecionamento ao ambiente operacional docente autenticado.
+- `/academia/[slug]/aluno`: Portal do Aluno PWA (Minha Jornada, Presenças, Minhas Faturas + PIX, Biblioteca de Técnicas e Avisos).
+- `/academia/[slug]/responsavel`: Redirecionamento para o Portal do Aluno com acompanhamento de menores.
 
 ---
 
-## 🔑 Credenciais Padrão de Homologação
+## 🔑 Acesso Inicial & Ambiente de Homologação
 
-- **Super Administrador Geral:** `lucas.sga@gmail.com` ou CPF `013.343.140-01`
-- **Academias de Demonstração:**
-  - Gracie Barra Matriz: `/academia/gracie-barra-matriz`
-  - Tatame Dojô Central: `/academia/tatame-dojo-central`
-  
+- **Painel Super Admin (`/super-admin`):** `admin@tatamer.com.br`
+- **Exemplos de Academias Ativas:**
+  - `/academia/distrito-61`
+  - `/academia/kronos-fight`
+  - `/academia/apex-combat`
+
 ---
 
 ## 📄 Licença e Direitos
 
-© 2026 **FightCore**. Todos os direitos reservados.  
-*A essência da luta. A gestão da sua academia.*
+© 2026 **TATAMER**. Todos os direitos reservados.  
+*Sua Academia. Sua Gestão. Sua Evolução.*

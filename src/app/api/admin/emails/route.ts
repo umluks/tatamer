@@ -1,8 +1,16 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { EmailService } from "@/core/services/emailService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkSuperAdminAccess } from "@/lib/rbac";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!checkSuperAdminAccess(req)) {
+    return NextResponse.json(
+      { success: false, error: "Acesso restrito ao Super Admin TATAMER." },
+      { status: 403 }
+    );
+  }
+
   try {
     const status = EmailService.getProviderStatus();
     const supabase = createAdminClient();
@@ -25,7 +33,14 @@ export async function GET() {
   }
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  if (!checkSuperAdminAccess(req)) {
+    return NextResponse.json(
+      { success: false, error: "Acesso restrito ao Super Admin TATAMER." },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await req.json();
     const { to, type } = body;
@@ -40,7 +55,7 @@ export async function POST(req: Request) {
     let result;
     if (type === "approved") {
       result = await EmailService.sendAcademyApprovedEmail({
-        ownerName: "Administrador FightCore",
+        ownerName: "Administrador TATAMER",
         ownerEmail: to,
         tradeName: "Academia Exemplo BJJ",
         academyName: "Academia de Lutas Exemplo Ltda",
@@ -48,7 +63,7 @@ export async function POST(req: Request) {
       });
     } else {
       result = await EmailService.sendApplicationReceivedEmail({
-        ownerName: "Administrador FightCore",
+        ownerName: "Administrador TATAMER",
         ownerEmail: to,
         tradeName: "Academia Exemplo BJJ",
         academyName: "Academia de Lutas Exemplo Ltda",
@@ -68,4 +83,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }
 }
-

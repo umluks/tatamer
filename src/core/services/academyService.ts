@@ -3,7 +3,7 @@ import { TenantApplicationInput, ApplicationStatus } from "@/types/tenant.types"
 import { DEFAULT_MODALITIES } from "./modalityDefaults";
 import { slugify } from "@/lib/utils";
 import { EmailService } from "./emailService";
-import { hashPassword } from "@/lib/authAdmin";
+import { hashPassword, generateTempPassword } from "@/lib/authAdmin";
 
 export class AcademyService {
   /**
@@ -54,7 +54,7 @@ export class AcademyService {
       if (defaultPlan) finalPlanId = defaultPlan.id;
     }
 
-    const ownerPassword = input.ownerPassword ? input.ownerPassword.trim() : "Brasil123";
+    const ownerPassword = input.ownerPassword?.trim() || generateTempPassword(12);
     const passwordHash = hashPassword(ownerPassword);
 
     const { data, error } = await supabase
@@ -227,7 +227,7 @@ export class AcademyService {
       .eq("email", app.owner_email)
       .maybeSingle();
 
-    const targetPasswordHash = (app as any).password_hash || hashPassword("Brasil123");
+    const targetPasswordHash = (app as any).password_hash || hashPassword(generateTempPassword(12));
 
     if (existingUser) {
       adminUser = existingUser;
@@ -424,12 +424,12 @@ export class AcademyService {
         primaryColor: "#C62828",
         secondaryColor: "#111111",
         backgroundColor: "#111111",
-        textColor: "#F5F5F5",
-        mutedColor: "#777777",
+        textColor: "#F4F4F1",
+        mutedColor: "#979BA6",
       },
       contact_info: {
-        phone: "(61) 98158-0353",
-        whatsapp: "61981580353",
+        phone: "(61) 3344-0061",
+        whatsapp: "61999996161",
         email: "contato@distrito61.com.br",
         address: {
           street: "SCLS 410 Bloco C",
@@ -442,7 +442,7 @@ export class AcademyService {
       },
       social_links: {
         instagram: "@distrito61lutas",
-        whatsapp: "https://wa.me/5561981580353",
+        whatsapp: "https://wa.me/5561999996161",
       },
       modalities: [
         {
@@ -522,30 +522,9 @@ export class AcademyService {
           primaryColor: vi.primaryColor || "#C62828",
           secondaryColor: vi.secondaryColor || "#111111",
           backgroundColor: vi.backgroundColor || "#111111",
-          textColor: vi.textColor || "#F5F5F5",
-          mutedColor: vi.mutedColor || "#777777",
+          textColor: vi.textColor || "#F4F4F1",
+          mutedColor: vi.mutedColor || "#979BA6",
         };
-      }
-
-      // Garante que o telefone do proprietário esteja presente em contact_info
-      const ci = (tenant.contact_info as any) || {};
-      if (!ci.whatsapp && !ci.phone) {
-        const { data: adminUser } = await supabase
-          .from("app_users")
-          .select("phone")
-          .eq("tenant_id", tenant.id)
-          .not("phone", "is", null)
-          .order("created_at", { ascending: true })
-          .limit(1)
-          .maybeSingle();
-
-        if (adminUser?.phone) {
-          tenant.contact_info = {
-            ...ci,
-            whatsapp: adminUser.phone,
-            phone: adminUser.phone,
-          };
-        }
       }
 
       return tenant;
@@ -600,12 +579,12 @@ export class AcademyService {
           slug: t.slug,
           trade_name: t.trade_name || t.legal_name,
           legal_name: t.legal_name,
-          description: t.description || "Academia credenciada à plataforma FightCore.",
+          description: t.description || "Academia credenciada à plataforma TATAMER.",
           modalities: modalitiesList.length > 0 ? modalitiesList : ["Artes Marciais"],
           city: address.city || contactInfo.city || "Brasil",
           state: address.state || contactInfo.state || "BR",
           logoUrl,
-          primaryColor: visualIdentity.primaryColor || "#FFC107",
+          primaryColor: visualIdentity.primaryColor || "#D9232E",
           isOfficial: false,
         };
       });

@@ -1,5 +1,5 @@
 export type UserRole = 
-  | "super_admin"     // Administrador Geral FightCore
+  | "super_admin"     // Administrador Geral TATAMER
   | "tenant_admin"    // Proprietário / Gerente da Academia
   | "teacher"         // Professor / Instrutor
   | "student"         // Aluno / Atleta

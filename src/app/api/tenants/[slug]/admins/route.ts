@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
-import { verifyTenantAdminToken } from "@/app/api/tenants/[slug]/admin-auth/route";
-import { verifyAdminToken, hashPassword } from "@/lib/authAdmin";
+import { verifyAdminToken, verifyTenantAdminToken, hashPassword, generateTempPassword } from "@/lib/authAdmin";
 import { EmailService } from "@/core/services/emailService";
 
 export const dynamic = "force-dynamic";
@@ -68,6 +67,7 @@ export async function GET(
           phone,
           cpf,
           status,
+          avatar_url,
           created_at
         )
       `)
@@ -85,6 +85,7 @@ export async function GET(
       phone: ur.app_users.phone,
       cpf: ur.app_users.cpf,
       status: ur.app_users.status,
+      avatarUrl: ur.app_users.avatar_url || null,
       role: ur.role,
       createdAt: ur.app_users.created_at,
     }));
@@ -133,7 +134,7 @@ export async function POST(
     }
 
     // Se senha não for informada, adota a senha padrão de primeiro acesso
-    const defaultInitialPassword = "Tatame@123";
+    const defaultInitialPassword = generateTempPassword(12);
     const finalPassword = password && password.trim().length > 0 ? password.trim() : defaultInitialPassword;
 
     if (finalPassword.length < 6) {

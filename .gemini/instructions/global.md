@@ -1,4 +1,4 @@
-# Diretrizes Globais de Engenharia — FightCore
+# Diretrizes Globais de Engenharia — TATAMER
 
 ## 1. Idioma e Comunicação
 - Toda a comunicação técnica, comentários, documentações e explicações devem ser redigidos em português do Brasil (pt-BR).

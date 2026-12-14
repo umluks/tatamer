@@ -1,11 +1,11 @@
 /**
  * ==============================================================================
- * FIGHTCORE — SERVIÇO DE RAG (RETRIEVAL-AUGMENTED GENERATION)
+ * TATAMER — SERVIÇO DE RAG (RETRIEVAL-AUGMENTED GENERATION)
  * ==============================================================================
  * Fornece contexto semântico e regras oficiais de luta para os agentes de IA.
  */
 
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
 
 export interface KnowledgeChunk {
   id: string;
@@ -18,8 +18,43 @@ export interface KnowledgeChunk {
 
 export class RAGService {
   /**
+   * Gera embedding vetorial (768 dimensões) quando há provedor configurado.
+   */
+  private static async generateQueryEmbedding(text: string): Promise<number[] | null> {
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 8_000);
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/text-embedding-004:embedContent?key=${geminiKey}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({
+              model: "models/text-embedding-004",
+              content: { parts: [{ text }] },
+            }),
+          }
+        );
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.embedding?.values) && data.embedding.values.length > 0) {
+            return data.embedding.values;
+          }
+        }
+      } catch {
+        // Fallback silencioso para busca textual
+      }
+    }
+    return null;
+  }
+
+  /**
    * Busca conhecimento relevante por similaridade vetorial (pgvector)
-   * ou por busca de termos caso não haja vetor passado.
+   * com fallback para busca multi-termo no Supabase.
    */
   static async queryKnowledge(
     queryText: string,
@@ -32,7 +67,37 @@ export class RAGService {
     const { category, tenantId, limit = 4 } = options;
 
     try {
-      // Busca no Supabase com filtros de categoria e tenant
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const supabaseKey =
+        typeof window === "undefined"
+          ? process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+          : process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+      if (!supabaseUrl || !supabaseKey) {
+        return [];
+      }
+
+      const supabase = createClient(supabaseUrl, supabaseKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+
+      // 1. Tenta busca vetorial (pgvector) se houver embedding disponível
+      const embedding = await this.generateQueryEmbedding(queryText);
+      if (embedding) {
+        const { data: rpcData, error: rpcError } = await supabase.rpc("match_knowledge_chunks", {
+          query_embedding: embedding,
+          match_threshold: 0.45,
+          match_count: limit,
+          filter_category: category || null,
+          filter_tenant_id: tenantId || null,
+        });
+
+        if (!rpcError && Array.isArray(rpcData) && rpcData.length > 0) {
+          return rpcData as KnowledgeChunk[];
+        }
+      }
+
+      // 2. Fallback para busca multi-palavra-chave
       let query = supabase
         .from("knowledge_chunks")
         .select("id, title, content, category, metadata");
@@ -45,10 +110,16 @@ export class RAGService {
         query = query.or(`tenant_id.is.null,tenant_id.eq.${tenantId}`);
       }
 
-      // Busca textual combinada
-      const keywords = queryText.toLowerCase().split(" ").filter((w) => w.length > 3);
+      const keywords = queryText
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, " ")
+        .split(/\s+/)
+        .filter((w) => w.length > 3)
+        .slice(0, 4);
+
       if (keywords.length > 0) {
-        query = query.ilike("content", `%${keywords[0]}%`);
+        const orFilter = keywords.map((k) => `content.ilike.%${k}%,title.ilike.%${k}%`).join(",");
+        query = query.or(orFilter);
       }
 
       const { data, error } = await query.limit(limit);
@@ -72,7 +143,7 @@ export class RAGService {
     if (!chunks.length) return "";
 
     return (
-      "\n--- CONTEXTO DE CONHECIMENTO OFICIAL (FIGHTCORE RAG) ---\n" +
+      "\n--- CONTEXTO DE CONHECIMENTO OFICIAL (TATAMER RAG) ---\n" +
       chunks
         .map(
           (c, i) =>

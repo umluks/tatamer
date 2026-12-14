@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — FLUXO COMPLETO DE GESTÃO DE ACADEMIA DE ARTES MARCIAIS
+ * TATAMER — FLUXO COMPLETO DE GESTÃO DE ACADEMIA DE ARTES MARCIAIS
  * ==============================================================================
  * Executa ponta a ponta o ciclo completo de um Dojô:
  * 1. Identificação / Preparação do Tenant (Academia de Luta)
@@ -100,7 +100,7 @@ function generatePixPayload({ key, receiverName, city, amount, reference }) {
 
 async function runCompleteFlow() {
   console.log("\n==============================================================================");
-  console.log("🥋 FIGHTCORE — EXECUÇÃO DO FLUXO COMPLETO DO TATAME");
+  console.log("🥋 TATAMER — EXECUÇÃO DO FLUXO COMPLETO DO TATAME");
   console.log("==============================================================================\n");
 
   // ----------------------------------------------------------------------------

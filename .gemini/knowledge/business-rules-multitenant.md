@@ -1,4 +1,4 @@
-# Regras de Negócio Multi-Tenant & Planos SaaS (FightCore)
+# Regras de Negócio Multi-Tenant & Planos SaaS (TATAMER)
 <!-- Documento de Conhecimento RAG para Indexação e Recuperação Semântica -->
 
 ## 1. Princípio Fundamental de Isolamento

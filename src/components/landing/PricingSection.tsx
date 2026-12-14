@@ -63,28 +63,28 @@ export function PricingSection() {
   ];
 
   return (
-    <section id="planos" className="py-20 bg-[#1C1C1C] border-t border-[#414141]">
+    <section id="planos" className="py-20 bg-[#18191C] border-t border-[#3C4049]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-12">
-          <span className="text-[11px] font-tech font-bold uppercase tracking-widest text-[#FFC107] block mb-2">
+          <span className="text-[11px] font-tech font-bold uppercase tracking-widest text-[#FF4D58] block mb-2">
             PLANOS
           </span>
           <h2 className="text-2xl sm:text-4xl font-monolith font-bold text-white tracking-wide uppercase">
             Aliança Institucional Clara e Transparente
           </h2>
-          <p className="mt-3 text-xs sm:text-sm text-[#A5A5A5] leading-relaxed font-mono">
+          <p className="mt-3 text-xs sm:text-sm text-[#C4C6CC] leading-relaxed font-mono">
             Sem fidelidade abusiva, sem comissões sobre as suas mensalidades. Escolha a escala da sua academia.
           </p>
 
           {/* Toggle Sólido Mensal / Anual */}
-          <div className="mt-6 inline-flex items-center p-1 rounded bg-[#292929] border border-[#414141]">
+          <div className="mt-6 inline-flex items-center p-1 rounded bg-[#25272D] border border-[#3C4049]">
             <button
               type="button"
               onClick={() => setBillingCycle("monthly")}
               className={`px-4 py-1.5 rounded text-xs font-mono font-bold transition-colors cursor-pointer ${
                 billingCycle === "monthly"
-                  ? "bg-[#292929] text-white"
-                  : "text-[#A5A5A5] hover:text-white"
+                  ? "bg-[#D9232E] text-white"
+                  : "text-[#C4C6CC] hover:text-white"
               }`}
             >
               MENSAL
@@ -95,8 +95,8 @@ export function PricingSection() {
               onClick={() => setBillingCycle("annual")}
               className={`px-4 py-1.5 rounded text-xs font-mono font-bold transition-colors cursor-pointer flex items-center space-x-1.5 ${
                 billingCycle === "annual"
-                  ? "bg-[#FFC107] text-white"
-                  : "text-[#A5A5A5] hover:text-white"
+                  ? "bg-[#D9232E] text-white"
+                  : "text-[#C4C6CC] hover:text-white"
               }`}
             >
               <span>ANUAL</span>
@@ -117,40 +117,40 @@ export function PricingSection() {
                 key={plan.name}
                 className={`p-6 sm:p-8 rounded flex flex-col justify-between transition-colors ${
                   plan.highlight
-                    ? "bg-[#292929] border-2 border-[#FFC107]"
-                    : "bg-[#191919] border border-[#414141]"
+                    ? "bg-[#25272D] border-2 border-[#D9232E]"
+                    : "bg-[#1F2126] border border-[#3C4049]"
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
                     <h3 className="text-lg font-bold text-white uppercase font-mono">{plan.name}</h3>
                     {plan.badge && (
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#FFC107] text-white uppercase">
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#D9232E] text-white uppercase">
                         {plan.badge}
                       </span>
                     )}
                   </div>
 
-                  <p className="text-xs text-[#A5A5A5] mt-2 leading-relaxed min-h-[36px]">
+                  <p className="text-xs text-[#C4C6CC] mt-2 leading-relaxed min-h-[36px]">
                     {plan.desc}
                   </p>
 
-                  <div className="mt-6 pb-6 border-b border-[#414141]">
+                  <div className="mt-6 pb-6 border-b border-[#3C4049]">
                     <div className="flex items-baseline space-x-1">
-                      <span className="text-xs font-mono text-[#A5A5A5]">R$</span>
+                      <span className="text-xs font-mono text-[#C4C6CC]">R$</span>
                       <span className="text-3xl sm:text-4xl font-mono font-bold text-white">
                         {price}
                       </span>
-                      <span className="text-xs font-mono text-[#A5A5A5]">/mês</span>
+                      <span className="text-xs font-mono text-[#C4C6CC]">/mês</span>
                     </div>
-                    <p className="text-[10px] font-mono text-[#A5A5A5] mt-1">
+                    <p className="text-[10px] font-mono text-[#C4C6CC] mt-1">
                       {billingCycle === "annual" ? "Faturamento anual garantido" : "Cobrança mensal sem fidelidade"}
                     </p>
                   </div>
 
                   {/* Lista de Recursos */}
                   <div className="mt-6 space-y-3">
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#A5A5A5] block">
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#C4C6CC] block">
                       Capacidades Inclusas:
                     </span>
                     {plan.features.map((feature, fIdx) => (
@@ -162,13 +162,13 @@ export function PricingSection() {
                   </div>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-[#414141]">
+                <div className="mt-8 pt-4 border-t border-[#3C4049]">
                   <Link
-                    href="/cadastrar-academia"
+                    href={`/cadastrar-academia?plan=${plan.name.toLowerCase()}&billing=${billingCycle}`}
                     className={`w-full py-2.5 rounded font-mono font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center cursor-pointer ${
                       plan.highlight
-                        ? "bg-[#FFC107] hover:bg-[#E5A900] text-white border border-[#FFC107]"
-                        : "bg-[#292929] hover:bg-[#292929] text-white border border-[#414141]"
+                        ? "bg-[#D9232E] hover:bg-[#B51A24] text-white border border-[#D9232E]"
+                        : "bg-[#25272D] hover:bg-[#2F3239] text-white border border-[#3C4049]"
                     }`}
                   >
                     Cadastrar no {plan.name}

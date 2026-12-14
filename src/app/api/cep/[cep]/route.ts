@@ -22,7 +22,7 @@ export async function GET(
 
       const viacepRes = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`, {
         signal: controller.signal,
-        headers: { "User-Agent": "FightCore/1.0" },
+        headers: { "User-Agent": "TATAMER/1.0" },
       });
       clearTimeout(timeoutId);
 
@@ -47,7 +47,7 @@ export async function GET(
     // 2. Fallback via BrasilAPI
     try {
       const brasilApiRes = await fetch(`https://brasilapi.com.br/api/cep/v1/${cleanCep}`, {
-        headers: { "User-Agent": "FightCore/1.0" },
+        headers: { "User-Agent": "TATAMER/1.0" },
       });
 
       if (brasilApiRes.ok) {

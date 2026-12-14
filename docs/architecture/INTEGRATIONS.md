@@ -1,4 +1,4 @@
-# 🔌 FIGHTCORE — INTEGRATIONS & PROTOCOLS
+# 🔌 TATAMER — INTEGRATIONS & PROTOCOLS
 **Integrações Externas, Protocolos de Pagamento e Serviços**
 
 ---

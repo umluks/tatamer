@@ -5,7 +5,7 @@ async function runDatabaseSanitization() {
   await client.connect();
 
   console.log("==============================================================================");
-  console.log("🥋 FIGHTCORE — SANITIZAÇÃO INTEGRAL DO BANCO DE DADOS POSTGRESQL");
+  console.log("🥋 TATAMER — SANITIZAÇÃO INTEGRAL DO BANCO DE DADOS POSTGRESQL");
   console.log("==============================================================================\n");
 
   try {
@@ -242,6 +242,49 @@ async function runDatabaseSanitization() {
       WHERE status = 'pending' AND due_date < CURRENT_DATE;
     `);
     console.log(`   ✓ Faturas vencidas atualizadas para 'overdue': ${invoicesOverdueRes.rowCount}`);
+
+    // -------------------------------------------------------------------------
+    // 7. SANITIZAÇÃO DE MARCA LEGADA (fightcore / figthcore -> TATAMER)
+    // -------------------------------------------------------------------------
+    console.log("\n🏷️ [7/7] Verificando e sanitizando referências legadas de marca no banco...");
+    const brandColsRes = await client.query(`
+      SELECT c.table_name, c.column_name, c.data_type
+      FROM information_schema.columns c
+      JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+      WHERE c.table_schema = 'public'
+        AND t.table_type = 'BASE TABLE'
+        AND c.data_type IN ('text', 'character varying', 'json', 'jsonb')
+      ORDER BY c.table_name, c.ordinal_position;
+    `);
+
+    let brandUpdated = 0;
+    for (const col of brandColsRes.rows) {
+      const qCol = `"${col.column_name}"`;
+      const qTbl = `"public"."${col.table_name}"`;
+      if (col.table_name === "platform_admins") continue;
+      if (col.data_type === "jsonb" || col.data_type === "json") {
+        const r = await client.query(`
+          UPDATE ${qTbl}
+          SET ${qCol} = REGEXP_REPLACE(
+            REGEXP_REPLACE(${qCol}::text, 'fig(ht|th)core\\.com\\.br', 'tatamer.com.br', 'gi'),
+            'fig(ht|th)core', 'TATAMER', 'gi'
+          )::${col.data_type}
+          WHERE ${qCol}::text ~* 'fig(ht|th)core';
+        `);
+        brandUpdated += r.rowCount || 0;
+      } else {
+        const r = await client.query(`
+          UPDATE ${qTbl}
+          SET ${qCol} = REGEXP_REPLACE(
+            REGEXP_REPLACE(${qCol}, 'fig(ht|th)core\\.com\\.br', 'tatamer.com.br', 'gi'),
+            'fig(ht|th)core', 'TATAMER', 'gi'
+          )
+          WHERE ${qCol} ~* 'fig(ht|th)core';
+        `);
+        brandUpdated += r.rowCount || 0;
+      }
+    }
+    console.log(`   ✓ Registros de marca legada sanitizados para TATAMER: ${brandUpdated}`);
 
     console.log("\n==============================================================================");
     console.log("🎉 SANITIZAÇÃO DO BANCO DE DADOS CONCLUÍDA COM 100% DE SUCESSO!");

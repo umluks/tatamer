@@ -1,12 +1,12 @@
-# 🥋 FIGHTCORE — SYSTEM OVERVIEW
+# 🥋 TATAMER — SYSTEM OVERVIEW
 **Visão Geral do Sistema e Arquitetura de Negócio**
 
 ---
 
 ## 1. Identidade e Propósito
-O **FightCore** (*"The Core of Every Fight Academy"*) é uma plataforma SaaS B2B Multi-Tenant projetada especificamente para modernizar, profissionalizar e automatizar a gestão integral de academias, dojos e centros de treinamento de artes marciais.
+O **TATAMER** (*"The Core of Every Fight Academy"*) é uma plataforma SaaS B2B Multi-Tenant projetada especificamente para modernizar, profissionalizar e automatizar a gestão integral de academias, dojos e centros de treinamento de artes marciais.
 
-Diferente de sistemas genéricos de academia que tratam musculação e aulas coletivas da mesma forma, o FightCore é construído com profundidade nas necessidades pedagógicas, de graduação e de segurança próprias dos esportes de combate.
+Diferente de sistemas genéricos de academia que tratam musculação e aulas coletivas da mesma forma, o TATAMER é construído com profundidade nas necessidades pedagógicas, de graduação e de segurança próprias dos esportes de combate.
 
 ---
 
@@ -41,7 +41,7 @@ A plataforma é multi-modalidade por design, desacoplando regras fixas e permiti
 [ADMIN]    [PROFESSOR]   [ALUNO/RESP]         [ADMIN]    [PROFESSOR]   [ALUNO/RESP]
 ```
 
-1. **Super Administrador (FightCore):** Controla as candidaturas de onboarding, ativação de planos, suspensão e saúde global do SaaS.
+1. **Super Administrador (TATAMER):** Controla as candidaturas de onboarding, ativação de planos, suspensão e saúde global do SaaS.
 2. **Administrador da Academia:** Controla turmas, professores, atletas, cobranças PIX, comunicados, CRM e emite diplomas em lote.
 3. **Professor / Instrutor:** Acessa interface mobile-first de tatame para chamada instantânea de presença e consulta técnica.
 4. **Aluno / Atleta:** Visualiza sua jornada de graduação, tempo restante para a próxima faixa, frequência e faturas PIX com QR Code.
@@ -49,7 +49,7 @@ A plataforma é multi-modalidade por design, desacoplando regras fixas e permiti
 
 ---
 
-## 4. Pilares de Engenharia do FightCore
+## 4. Pilares de Engenharia do TATAMER
 - **Multi-Tenancy Sagrado:** Isolamento de dados inviolável garantido via PostgreSQL Row Level Security (RLS). Nenhuma academia pode consultar ou vazar dados para outra.
 - **Zero Taxa de Intermediação Financeira:** Geração nativa de BR Code PIX EMV BACEN com baixa manual pelo administrador.
 - **Clean Architecture Modular:** Domínio puro isolado em `src/core/services/` desacoplado da camada de transporte HTTP.

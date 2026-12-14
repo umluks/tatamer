@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Users, AlertTriangle, MessageSquare, Check, RefreshCw, Flame, Clock, HeartHandshake } from "lucide-react";
+import { MessageSquare, Check, RefreshCw, HeartHandshake } from "lucide-react";
 
 interface RetentionRecoveryWidgetProps {
   slug: string;
@@ -107,7 +107,7 @@ export function RetentionRecoveryWidget({ slug }: RetentionRecoveryWidgetProps) 
           <span className="text-xs text-zinc-400 font-medium">Saúde da Frequência Ativa</span>
           <div className="flex items-baseline space-x-2 mt-1">
             <h4 className="text-2xl font-black text-emerald-400">{healthRate}%</h4>
-            <span className="text-[10px] text-zinc-500">frequentando regularmente</span>
+            <span className="text-[10px] text-[#979BA6]">frequentando regularmente</span>
           </div>
         </div>
 
@@ -115,7 +115,7 @@ export function RetentionRecoveryWidget({ slug }: RetentionRecoveryWidgetProps) 
           <span className="text-xs text-zinc-400 font-medium">Alunos para Resgate</span>
           <div className="flex items-baseline space-x-2 mt-1">
             <h4 className="text-2xl font-black text-amber-400">{atRiskCount}</h4>
-            <span className="text-[10px] text-zinc-500">necessitam de contato</span>
+            <span className="text-[10px] text-[#979BA6]">necessitam de contato</span>
           </div>
         </div>
 
@@ -123,7 +123,7 @@ export function RetentionRecoveryWidget({ slug }: RetentionRecoveryWidgetProps) 
           <span className="text-xs text-zinc-400 font-medium">Risco Crítico (20+ dias)</span>
           <div className="flex items-baseline space-x-2 mt-1">
             <h4 className="text-2xl font-black text-rose-400">{criticalCount}</h4>
-            <span className="text-[10px] text-zinc-500">iminência de cancelamento</span>
+            <span className="text-[10px] text-[#979BA6]">iminência de cancelamento</span>
           </div>
         </div>
       </div>
@@ -133,7 +133,7 @@ export function RetentionRecoveryWidget({ slug }: RetentionRecoveryWidgetProps) 
         <div className="p-8 text-center rounded-2xl bg-[#0C0C0E] border border-[#24242F] space-y-2">
           <Check className="w-8 h-8 text-emerald-400 mx-auto" />
           <h4 className="text-sm font-bold text-white">Tatame Cheio e Frequência Exemplar!</h4>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-[#979BA6]">
             Nenhum atleta ativo ausente há mais de {threshold} dias no momento.
           </p>
         </div>
@@ -178,7 +178,7 @@ export function RetentionRecoveryWidget({ slug }: RetentionRecoveryWidgetProps) 
                     <p className="text-xs text-zinc-400 mt-0.5">
                       {st.rankName} &bull; {st.modalityName}
                       {st.lastAttendanceDate && (
-                        <span className="text-zinc-500 text-[11px] ml-1.5">
+                        <span className="text-[#979BA6] text-[11px] ml-1.5">
                           (Último treino: {new Date(st.lastAttendanceDate + "T00:00:00").toLocaleDateString("pt-BR")})
                         </span>
                       )}
@@ -199,7 +199,7 @@ export function RetentionRecoveryWidget({ slug }: RetentionRecoveryWidgetProps) 
                       <span>Resgatar no WhatsApp</span>
                     </a>
                   ) : (
-                    <span className="text-[11px] text-zinc-500 italic">Sem telefone cadastrado</span>
+                    <span className="text-[11px] text-[#979BA6] italic">Sem telefone cadastrado</span>
                   )}
 
                   <button

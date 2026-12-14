@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — TABELA DE INSCRIÇÕES DE NOTIFICAÇÕES WEB PUSH (PWA)
+-- TATAMER — TABELA DE INSCRIÇÕES DE NOTIFICAÇÕES WEB PUSH (PWA)
 -- ==============================================================================
 
 CREATE TABLE IF NOT EXISTS push_subscriptions (

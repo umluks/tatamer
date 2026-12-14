@@ -75,7 +75,7 @@
       <polygon points="-30,30 25,30 45,55 -10,55" fill="url(#redCoreGrad)" opacity="0.95"/>
     </g>
 
-    <!-- TIPOGRAFIA REDESENHADA: FIGHTCORE -->
+    <!-- TIPOGRAFIA REDESENHADA: TATAMER -->
     <g transform="translate(500, 385)">
       <!-- FIGHT em Branco Puro, Tracking elegante, visual esportivo moderno -->
       <text x="-95" y="0" 

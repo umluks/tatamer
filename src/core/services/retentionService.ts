@@ -1,7 +1,9 @@
 import { createAdminClient } from "@/lib/supabase/server";
+import { withTenantDb } from "@/lib/db";
 import { WhatsAppService } from "@/core/services/whatsappService";
 import { PushService } from "@/core/services/pushService";
 import { EmailService } from "@/core/services/emailService";
+import { escapeHtml } from "@/lib/sanitize";
 
 export interface AbsentStudentInfo {
   studentId: string;
@@ -19,80 +21,92 @@ export interface AbsentStudentInfo {
 
 export class RetentionService {
   /**
-   * Consulta alunos ativos que estão sem realizar check-in há X dias (Padrão: 30 dias).
+   * Consulta alunos ativos sem check-in há X dias (query agregada sem N+1, sob RLS).
    */
   static async getAbsentStudents(
     tenantId: string,
     daysThreshold: number = 30
   ): Promise<AbsentStudentInfo[]> {
-    const supabase = createAdminClient();
-    const now = new Date();
+    return withTenantDb(tenantId, async (client) => {
+      const { rows } = await client.query(
+        `SELECT
+           s.id AS student_id,
+           s.is_minor,
+           s.created_at,
+           u.full_name,
+           u.email,
+           u.phone,
+           (SELECT MAX(a.session_date) FROM public.attendances a WHERE a.student_id = s.id AND a.tenant_id = s.tenant_id) AS last_attendance_date,
+           (
+             SELECT rc.rank_name
+             FROM public.student_graduations sg
+             JOIN public.ranks_config rc ON rc.id = sg.rank_id
+             WHERE sg.student_id = s.id AND sg.tenant_id = s.tenant_id
+             ORDER BY sg.graduation_date DESC, sg.created_at DESC
+             LIMIT 1
+           ) AS rank_name,
+           (
+             SELECT sg.stripes
+             FROM public.student_graduations sg
+             WHERE sg.student_id = s.id AND sg.tenant_id = s.tenant_id
+             ORDER BY sg.graduation_date DESC, sg.created_at DESC
+             LIMIT 1
+           ) AS stripes,
+           (
+             SELECT gu.full_name
+             FROM public.student_guardians stg
+             JOIN public.guardians g ON g.id = stg.guardian_id
+             JOIN public.app_users gu ON gu.id = g.user_id
+             WHERE stg.student_id = s.id AND stg.tenant_id = s.tenant_id
+             LIMIT 1
+           ) AS guardian_name,
+           (
+             SELECT gu.phone
+             FROM public.student_guardians stg
+             JOIN public.guardians g ON g.id = stg.guardian_id
+             JOIN public.app_users gu ON gu.id = g.user_id
+             WHERE stg.student_id = s.id AND stg.tenant_id = s.tenant_id
+             LIMIT 1
+           ) AS guardian_phone
+         FROM public.students s
+         JOIN public.app_users u ON u.id = s.user_id
+         WHERE s.tenant_id = $1 AND s.status = 'active'`,
+        [tenantId]
+      );
 
-    // 1. Busca todos os alunos ativos da academia
-    const { data: students, error } = await supabase
-      .from("students")
-      .select(`
-        id,
-        is_minor,
-        created_at,
-        app_users!inner(id, full_name, email, phone),
-        student_guardians(
-          guardians(
-            app_users(full_name, phone)
-          )
-        ),
-        student_graduations(
-          stripes,
-          modality_ranks(name)
-        )
-      `)
-      .eq("tenant_id", tenantId)
-      .eq("status", "active");
+      const now = Date.now();
+      const absentStudents: AbsentStudentInfo[] = [];
 
-    if (error || !students) return [];
+      for (const r of rows) {
+        const lastDateRaw = r.last_attendance_date || r.created_at;
+        const lastMs = new Date(lastDateRaw).getTime();
+        const diffDays = Math.floor((now - lastMs) / (1000 * 60 * 60 * 24));
 
-    const absentStudents: AbsentStudentInfo[] = [];
+        if (diffDays >= daysThreshold) {
+          const lastDateFormatted = r.last_attendance_date
+            ? r.last_attendance_date instanceof Date
+              ? r.last_attendance_date.toISOString().split("T")[0]
+              : String(r.last_attendance_date).split("T")[0]
+            : null;
 
-    // 2. Para cada aluno, busca a data da última presença registrada
-    for (const st of students) {
-      const { data: lastAtt } = await supabase
-        .from("attendances")
-        .select("session_date, checked_in_at")
-        .eq("tenant_id", tenantId)
-        .eq("student_id", st.id)
-        .order("session_date", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      const lastDateStr = lastAtt?.session_date || lastAtt?.checked_in_at || st.created_at;
-      const lastDate = new Date(lastDateStr);
-      const diffMs = now.getTime() - lastDate.getTime();
-      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-
-      if (diffDays >= daysThreshold) {
-        const latestGrad = st.student_graduations?.[0];
-        const studentUser: any = Array.isArray(st.app_users) ? st.app_users[0] : st.app_users;
-        const guardiansList: any = st.student_guardians;
-        const firstGuardian: any = Array.isArray(guardiansList) ? guardiansList[0]?.guardians : null;
-        const guardianUser: any = Array.isArray(firstGuardian?.app_users) ? firstGuardian?.app_users[0] : firstGuardian?.app_users;
-
-        absentStudents.push({
-          studentId: st.id,
-          fullName: studentUser?.full_name || "Atleta",
-          phone: studentUser?.phone || null,
-          email: studentUser?.email || null,
-          isMinor: st.is_minor || false,
-          guardianName: guardianUser?.full_name || null,
-          guardianPhone: guardianUser?.phone || null,
-          lastAttendanceDate: lastAtt?.session_date || null,
-          daysAbsent: diffDays,
-          rankName: (latestGrad?.modality_ranks as any)?.name || "Faixa Branca",
-          stripes: latestGrad?.stripes || 0,
-        });
+          absentStudents.push({
+            studentId: r.student_id,
+            fullName: r.full_name || "Atleta",
+            phone: r.phone || null,
+            email: r.email || null,
+            isMinor: Boolean(r.is_minor),
+            guardianName: r.guardian_name || null,
+            guardianPhone: r.guardian_phone || null,
+            lastAttendanceDate: lastDateFormatted,
+            daysAbsent: diffDays,
+            rankName: r.rank_name || "Faixa Branca",
+            stripes: Number(r.stripes || 0),
+          });
+        }
       }
-    }
 
-    return absentStudents.sort((a, b) => b.daysAbsent - a.daysAbsent);
+      return absentStudents.sort((a, b) => b.daysAbsent - a.daysAbsent);
+    });
   }
 
   /**
@@ -107,7 +121,6 @@ export class RetentionService {
     const { tenantId, studentId, daysAbsent, customMessage } = params;
     const supabase = createAdminClient();
 
-    // 1. Busca dados da academia e do aluno
     const { data: tenant } = await supabase
       .from("tenants")
       .select("slug, trade_name, name")
@@ -128,6 +141,7 @@ export class RetentionService {
         )
       `)
       .eq("id", studentId)
+      .eq("tenant_id", tenantId)
       .single();
 
     if (!student || !tenant) {
@@ -137,7 +151,7 @@ export class RetentionService {
     const academyName = tenant.trade_name || tenant.name || "Tatame";
     const studentUser: any = Array.isArray(student.app_users) ? student.app_users[0] : student.app_users;
     const studentName = studentUser?.full_name || "Guerreiro";
-    const origin = process.env.NEXT_PUBLIC_APP_URL || "https://fightcore.com.br";
+    const origin = process.env.NEXT_PUBLIC_APP_URL || "https://tatamer.com.br";
     const portalUrl = `${origin}/academia/${tenant.slug}/aluno`;
 
     let targetPhone: string | null = null;
@@ -154,7 +168,7 @@ export class RetentionService {
       targetPhone = studentUser?.phone || null;
     }
 
-    const defaultMsg = 
+    const defaultMsg =
       `🥋 *${academyName.toUpperCase()} | SENTIMOS SUA FALTA NO TATAME!*\n\n` +
       `Olá, *${greetingName}*!\n\n` +
       `Notamos que já se passaram *${daysAbsent} dias* desde o seu último treino conosco.\n\n` +
@@ -164,42 +178,42 @@ export class RetentionService {
       `_Mensagem carinhosa da equipe ${academyName}._`;
 
     const finalMessage = customMessage || defaultMsg;
-
     let wppSuccess = false;
 
-    // 1. WhatsApp 1 a 1
     if (targetPhone) {
       const res = await WhatsAppService.sendTextMessage(targetPhone, finalMessage, tenantId);
       wppSuccess = res.success;
     }
 
-    // 2. Push Notification no PWA
     if (student.user_id) {
-      await PushService.sendToUser(student.user_id, {
-        title: `🥋 ${academyName}: Sentimos sua falta!`,
-        body: `Já faz ${daysAbsent} dias do seu último treino. Que tal voltar ao tatame esta semana?`,
-        url: `/academia/${tenant.slug}/aluno`,
-        tag: `retention-${studentId}`,
-      }, tenantId).catch(() => {});
+      await PushService.sendToUser(
+        student.user_id,
+        {
+          title: `🥋 ${academyName}: Sentimos sua falta!`,
+          body: `Já faz ${daysAbsent} dias do seu último treino. Que tal voltar ao tatame esta semana?`,
+          url: `/academia/${tenant.slug}/aluno`,
+          tag: `retention-${studentId}`,
+        },
+        tenantId
+      ).catch(() => {});
     }
 
-    // 3. E-mail Institucional
-    if (studentUser?.email) {
+    if (studentUser?.email && !String(studentUser.email).endsWith("@tatamer.internal")) {
+      const safeAcademy = escapeHtml(academyName);
+      const safeStudent = escapeHtml(studentName);
       await EmailService.sendEmail({
         to: studentUser.email,
         subject: `🥋 ${academyName}: Sentimos sua falta no tatame!`,
         html: `
-          <div style="font-family: Arial, sans-serif; background-color: #0A0A0C; color: #FFF; padding: 24px;">
-            <div style="max-width: 560px; margin: 0 auto; background-color: #14141A; border: 1px solid #27272A; border-radius: 16px; padding: 24px;">
-              <h2 style="color: #FF2E4D; margin-top: 0;">🥋 ${academyName}</h2>
-              <p>Olá, <strong>${studentName}</strong>!</p>
-              <p style="color: #D4D4D8; line-height: 1.6;">
+          <div style="font-family: Arial, sans-serif; background-color: #18191C; color: #F4F4F1; padding: 24px;">
+            <div style="max-width: 560px; margin: 0 auto; background-color: #25272D; border: 1px solid #3C4049; border-radius: 16px; padding: 24px;">
+              <h2 style="color: #FF4D58; margin-top: 0;">🥋 ${safeAcademy}</h2>
+              <p>Olá, <strong>${safeStudent}</strong>!</p>
+              <p style="color: #C4C6CC; line-height: 1.6;">
                 Notamos que já faz <strong>${daysAbsent} dias</strong> desde o seu último treino no tatame.
-                Sua disciplina e presença fazem falta nos treinos e na evolução da turma!
               </p>
-              <p style="color: #A1A1AA;">Que tal programar seu retorno esta semana? Os treinos continuam a todo vapor.</p>
               <div style="text-align: center; margin: 24px 0;">
-                <a href="${portalUrl}" style="background-color: #FF2E4D; color: #FFF; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; display: inline-block;">Ver Horários & Check-in</a>
+                <a href="${portalUrl}" style="background-color: #D9232E; color: #F4F4F1; text-decoration: none; padding: 12px 24px; border-radius: 10px; font-weight: bold; display: inline-block;">Ver Horários & Check-in</a>
               </div>
             </div>
           </div>
@@ -208,16 +222,17 @@ export class RetentionService {
       }).catch(() => {});
     }
 
-    // 4. Registro no log de retenção
     try {
-      await supabase.from("retention_logs").insert({
-        tenant_id: tenantId,
-        student_id: studentId,
-        days_absent: daysAbsent,
-        channel: "all",
-        message_sent: finalMessage,
+      await withTenantDb(tenantId, async (client) => {
+        await client.query(
+          `INSERT INTO public.retention_logs (tenant_id, student_id, days_absent, channel, message_sent)
+           VALUES ($1, $2, $3, 'all', $4)`,
+          [tenantId, studentId, daysAbsent, finalMessage]
+        );
       });
-    } catch (_) {}
+    } catch {
+      // Não-bloqueante
+    }
 
     return { success: true, wppSuccess, studentName, daysAbsent };
   }
@@ -239,9 +254,8 @@ export class RetentionService {
           daysAbsent: student.daysAbsent,
         });
         sentCount++;
-        // Delay de segurança entre envios
-        await new Promise((r) => setTimeout(r, 600));
-      } catch (err) {
+        await new Promise((r) => setTimeout(r, 300));
+      } catch {
         failedCount++;
       }
     }

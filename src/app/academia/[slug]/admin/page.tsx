@@ -2,6 +2,7 @@
 
 import { useEffect, useState, use, useMemo } from "react";
 import Link from "next/link";
+import { usePersistedTab } from "@/lib/usePersistedTab";
 import { 
   Users, 
   Calendar, 
@@ -11,7 +12,6 @@ import {
   Search, 
   CheckCircle2, 
   XCircle, 
-  ArrowLeft, 
   Shield, 
   Sparkles, 
   Baby, 
@@ -20,7 +20,6 @@ import {
   AlertCircle,
   RefreshCw,
   Phone,
-  Flame,
   Check,
   CreditCard,
   QrCode,
@@ -31,33 +30,33 @@ import {
   MessageSquare,
   BookOpen,
   Bell,
-  Video,
   Send,
   Lock,
-  LogOut,
   KeyRound,
   ShieldCheck,
   Edit2,
   Trash2,
   Power,
   Globe,
-  Home,
   Mail,
   Camera,
   X,
   MapPin,
   Eye,
-  Building2,
-  Settings
+  Building2
 } from "lucide-react";
-import { formatCurrency, maskCpf, maskPhone, maskPixKey, maskEmail, maskTime, getContrastTextColor } from "@/lib/utils";
+import { formatCurrency, maskCpf, maskPhone, maskPixKey, maskEmail, maskCep, maskCurrency, unmaskCurrency, getContrastTextColor } from "@/lib/utils";
 import { QRCodeDisplay } from "@/components/ui/QRCodeDisplay";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import { InactivityGuard } from "@/components/auth/InactivityGuard";
+import { VisualIdentityManager } from "@/components/tatame/VisualIdentityManager";
+import { PeopleManagementSection } from "@/components/tatame/PeopleManagementSection";
+import { TechniquesLibrarySection } from "@/components/tatame/TechniquesLibrarySection";
 import { PushNotificationToggle } from "@/components/pwa/PushNotificationToggle";
 import { generatePixPayload } from "@/lib/pix";
 import { AppSidebar, NavCategory } from "@/components/layout/AppSidebar";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { MetricCard } from "@/components/ui/MetricCard";
-import { FilterBar } from "@/components/ui/FilterBar";
 
 interface AdminDashboardProps {
   params: Promise<{ slug: string }>;
@@ -66,9 +65,9 @@ interface AdminDashboardProps {
 export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
   const { slug } = use(params);
 
-  const [activeTab, setActiveTab] = useState<
-    "dashboard" | "students" | "teachers" | "admins" | "classes" | "attendance" | "financial" | "crm" | "techniques" | "announcements" | "cbjj" | "settings"
-  >("dashboard");
+  const [activeTab, setActiveTab] = usePersistedTab<
+    "dashboard" | "people" | "students" | "teachers" | "admins" | "classes" | "attendance" | "financial" | "crm" | "techniques" | "announcements" | "cbjj" | "settings"
+  >("dashboard", ["dashboard", "people", "students", "teachers", "admins", "classes", "attendance", "financial", "crm", "techniques", "announcements", "cbjj", "settings"]);
 
   // Estados do Consultor de Graduação CBJJ / IBJJF
   const [cbjjQuery, setCbjjQuery] = useState("");
@@ -94,8 +93,18 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
   // Estados de Modais
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false);
   const [isTeacherModalOpen, setIsTeacherModalOpen] = useState(false);
+  const [viewingTeacher, setViewingTeacher] = useState<any | null>(null);
+  const [editingTeacher, setEditingTeacher] = useState<any | null>(null);
+  const [teacherPhotoUrl, setTeacherPhotoUrl] = useState("");
+  const [pendingTeacherPhotoFile, setPendingTeacherPhotoFile] = useState<File | null>(null);
+  const [isTeacherSaving, setIsTeacherSaving] = useState(false);
+  const [isUploadingTeacherPhoto, setIsUploadingTeacherPhoto] = useState(false);
+  const [teacherModalError, setTeacherModalError] = useState("");
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [adminEditing, setAdminEditing] = useState<any | null>(null);
+  const [adminPhotoUrl, setAdminPhotoUrl] = useState("");
+  const [pendingAdminPhotoFile, setPendingAdminPhotoFile] = useState<File | null>(null);
+  const [isUploadingAdminPhoto, setIsUploadingAdminPhoto] = useState(false);
   const [adminForm, setAdminForm] = useState({
     fullName: "",
     email: "",
@@ -115,6 +124,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
   const [isPayInvoiceModalOpen, setIsPayInvoiceModalOpen] = useState(false);
   const [isTechniqueModalOpen, setIsTechniqueModalOpen] = useState(false);
   const [isAnnouncementModalOpen, setIsAnnouncementModalOpen] = useState(false);
+  const [editingAnnouncement, setEditingAnnouncement] = useState<any | null>(null);
+  const [viewingAnnouncement, setViewingAnnouncement] = useState<any | null>(null);
 
   const [selectedInvoice, setSelectedInvoice] = useState<any>(null);
   const [selectedStudentForGraduation, setSelectedStudentForGraduation] = useState<any>(null);
@@ -204,8 +215,12 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     videoUrl: "",
   });
 
-  // Estados de Aprovação de Alunos (Auto-cadastro pelo Portal)
+  // Estados de Aprovação, Busca, Ordenação e Paginação de Alunos
   const [studentStatusFilter, setStudentStatusFilter] = useState<"all" | "active" | "inactive" | "pending" | "rejected">("all");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [studentSortBy, setStudentSortBy] = useState<"name_asc" | "name_desc" | "newest" | "oldest">("name_asc");
+  const [studentPage, setStudentPage] = useState(1);
+  const STUDENTS_PER_PAGE = 15;
   const [isApprovingModalOpen, setIsApprovingModalOpen] = useState(false);
   const [studentToApprove, setStudentToApprove] = useState<any | null>(null);
   const [approvalForm, setApprovalForm] = useState({
@@ -337,12 +352,12 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     setEditStudentForm({
       fullName: st.app_users?.full_name || "",
       email: st.app_users?.email || "",
-      cpf: st.app_users?.cpf || "",
-      phone: st.app_users?.phone || "",
+      cpf: st.app_users?.cpf ? maskCpf(st.app_users.cpf) : "",
+      phone: st.app_users?.phone ? maskPhone(st.app_users.phone) : "",
       birthDate: st.birth_date || "",
       gender: st.gender || "male",
       emergencyContact: st.emergency_contact || (st.student_guardians?.[0]?.guardians?.app_users?.full_name || ""),
-      emergencyPhone: st.emergency_phone || (st.student_guardians?.[0]?.guardians?.app_users?.phone || ""),
+      emergencyPhone: maskPhone(st.emergency_phone || (st.student_guardians?.[0]?.guardians?.app_users?.phone || "")),
       bloodType: st.blood_type || "",
       medicalNotes: st.medical_notes || "",
       status: st.status || "active",
@@ -351,19 +366,32 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     setIsEditStudentModalOpen(true);
   };
 
+  const isMinorChronological = (birthDateStr: string): boolean => {
+    if (!birthDateStr) return false;
+    const birth = new Date(`${birthDateStr}T12:00:00`);
+    if (Number.isNaN(birth.getTime())) return false;
+    const now = new Date();
+    let exactAge = now.getFullYear() - birth.getFullYear();
+    if (
+      now.getMonth() < birth.getMonth() ||
+      (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())
+    ) {
+      exactAge -= 1;
+    }
+    return exactAge < 18;
+  };
+
+  // Validação de menor de idade (exigido para atletas)
   const handleSaveStudentEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStudentForEdit) return;
     setIsSavingStudentEdit(true);
     setEditStudentError("");
 
-    // Validação de menor de idade por ano civil (exigido para atletas ativos)
-    const birthYear = editStudentForm.birthDate ? parseInt(editStudentForm.birthDate.split("-")[0], 10) : 0;
-    const currentYear = new Date().getFullYear();
-    const age = birthYear > 0 ? (currentYear - birthYear) : 20;
-    if (age < 18 && editStudentForm.status === "active") {
+    const minorCheck = isMinorChronological(editStudentForm.birthDate);
+    if (minorCheck) {
       if (!editStudentForm.emergencyContact?.trim() || !editStudentForm.emergencyPhone?.trim()) {
-        setEditStudentError("Atletas ativos menores de 18 anos exigem obrigatoriamente Nome e Telefone do Contato de Emergência.");
+        setEditStudentError("Para alunos menores de 18 anos, é obrigatório preencher o Nome e Telefone do Responsável.");
         setIsSavingStudentEdit(false);
         return;
       }
@@ -654,7 +682,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     endTime: "20:30",
   });
 
-  // Formulário Novo Professor
+  // Formulário Novo / Editar Professor
   const [teacherForm, setTeacherForm] = useState({
     fullName: "",
     email: "",
@@ -663,6 +691,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     biography: "",
     federationRegistry: "",
     password: "",
+    isActive: true,
     sendWelcomeEmail: true,
   });
 
@@ -679,7 +708,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
   const [descriptionDraft, setDescriptionDraft] = useState("");
   const [isSavingDescription, setIsSavingDescription] = useState(false);
 
-  const primaryColor = data?.tenant?.visual_identity?.primaryColor || "#FFC107";
+  const primaryColor = data?.tenant?.visual_identity?.primaryColor || "#D9232E";
   const secondaryColor = data?.tenant?.visual_identity?.secondaryColor || "#FFFFFF";
   const textColorOnPrimary = getContrastTextColor(primaryColor);
   const textColorOnSecondary = getContrastTextColor(secondaryColor);
@@ -987,16 +1016,35 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const parsedAmount = typeof invoiceForm.amount === "string" && invoiceForm.amount.includes("R$")
+        ? unmaskCurrency(invoiceForm.amount)
+        : Number(String(invoiceForm.amount).replace(",", "."));
       const res = await fetch(`/api/tenants/${slug}/invoices`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(invoiceForm),
+        body: JSON.stringify({
+          ...invoiceForm,
+          amount: parsedAmount,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Erro ao gerar fatura.");
 
       setFeedback("Cobrança gerada com sucesso!");
       setIsInvoiceModalOpen(false);
+      loadData();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleCancelInvoice = async (invoiceId: string) => {
+    if (!confirm("Deseja cancelar esta cobrança pendente? O registro será preservado no histórico como cancelado.")) return;
+    try {
+      const res = await fetch(`/api/tenants/${slug}/invoices/${invoiceId}/pay`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao cancelar cobrança.");
+      setFeedback("Cobrança cancelada mantendo o histórico.");
       loadData();
     } catch (err: any) {
       alert(err.message);
@@ -1048,20 +1096,55 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     }
   };
 
-  // Publicar Comunicado
+  // Abrir Modal Novo / Editar / Visualizar Comunicado
+  const handleOpenNewAnnouncement = () => {
+    setEditingAnnouncement(null);
+    setAnnouncementForm({ title: "", content: "", targetType: "all" });
+    setIsAnnouncementModalOpen(true);
+  };
+
+  const handleOpenEditAnnouncement = (ann: any) => {
+    setEditingAnnouncement(ann);
+    setAnnouncementForm({
+      title: ann.title || "",
+      content: ann.content || "",
+      targetType: (ann.target_type || "all") as "all" | "modality" | "class",
+    });
+    setIsAnnouncementModalOpen(true);
+  };
+
+  // Publicar ou Editar Comunicado
   const handleCreateAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const isEditing = !!editingAnnouncement;
       const res = await fetch(`/api/tenants/${slug}/announcements`, {
-        method: "POST",
+        method: isEditing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(announcementForm),
+        body: JSON.stringify(
+          isEditing ? { ...announcementForm, id: editingAnnouncement.id } : announcementForm
+        ),
       });
       const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao publicar comunicado.");
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao salvar comunicado.");
 
-      setFeedback("Comunicado publicado no mural com sucesso!");
+      setFeedback(isEditing ? "Comunicado atualizado com sucesso!" : "Comunicado publicado no mural com sucesso!");
       setIsAnnouncementModalOpen(false);
+      setEditingAnnouncement(null);
+      setAnnouncementForm({ title: "", content: "", targetType: "all" });
+      loadData();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  };
+
+  const handleDeleteAnnouncement = async (ann: any) => {
+    if (!confirm(`Deseja excluir o aviso "${ann.title}"?`)) return;
+    try {
+      const res = await fetch(`/api/tenants/${slug}/announcements?id=${ann.id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao excluir aviso.");
+      setFeedback("Comunicado excluído com sucesso!");
       loadData();
     } catch (err: any) {
       alert(err.message);
@@ -1138,13 +1221,11 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
       return;
     }
     const birthYear = new Date(birthDate).getFullYear();
-    const age = 2026 - birthYear;
+    const age = new Date().getFullYear() - birthYear;
     const isKids = age < 16;
-    const isMinor = age < 18;
+    const isMinor = isMinorChronological(birthDate) || age < 18;
 
-    if (isMinor) {
-      setStudentForm((prev) => ({ ...prev, isMinor: true }));
-    }
+    setStudentForm((prev) => ({ ...prev, isMinor }));
 
     // Validação estrita: Normas e faixas da CBJJ/IBJJF somente quando marcado Jiu-Jitsu
     const targetModId = modalityId || studentForm.initialModalityId;
@@ -1338,19 +1419,142 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     }
   };
 
+  const handleOpenNewTeacher = () => {
+    setEditingTeacher(null);
+    setTeacherPhotoUrl("");
+    setPendingTeacherPhotoFile(null);
+    setTeacherModalError("");
+    setTeacherForm({
+      fullName: "",
+      email: "",
+      phone: "",
+      cpf: "",
+      biography: "",
+      federationRegistry: "",
+      password: "",
+      isActive: true,
+      sendWelcomeEmail: true,
+    });
+    setIsTeacherModalOpen(true);
+  };
+
+  const handleOpenEditTeacher = (t: any) => {
+    setEditingTeacher(t);
+    setTeacherPhotoUrl(t.photo_url || t.app_users?.avatar_url || "");
+    setPendingTeacherPhotoFile(null);
+    setTeacherModalError("");
+    setTeacherForm({
+      fullName: t.app_users?.full_name || "",
+      email: t.app_users?.email || "",
+      phone: t.app_users?.phone ? maskPhone(t.app_users.phone) : "",
+      cpf: t.app_users?.cpf ? maskCpf(t.app_users.cpf) : "",
+      biography: t.biography || "",
+      federationRegistry: t.federation_registry || "",
+      password: "",
+      isActive: t.is_active !== false,
+      sendWelcomeEmail: false,
+    });
+    setIsTeacherModalOpen(true);
+  };
+
+  const handleUploadTeacherPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp", "image/svg+xml"].includes(file.type)) {
+      setTeacherModalError("Formato inválido. Utilize PNG, JPG, WebP ou SVG.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setTeacherModalError("A foto deve ter no máximo 2MB.");
+      return;
+    }
+    setTeacherModalError("");
+
+    if (!editingTeacher) {
+      setPendingTeacherPhotoFile(file);
+      setTeacherPhotoUrl(URL.createObjectURL(file));
+      return;
+    }
+
+    setIsUploadingTeacherPhoto(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("ownerType", "teacher_photo");
+      fd.append("ownerId", editingTeacher.id);
+      const res = await fetch(`/api/tenants/${slug}/upload`, { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Falha no upload da foto.");
+      setTeacherPhotoUrl(json.url);
+      setFeedback("Foto do professor atualizada com sucesso!");
+      loadData();
+    } catch (err: any) {
+      setTeacherModalError(err.message);
+    } finally {
+      setIsUploadingTeacherPhoto(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleRemoveTeacherPhoto = async () => {
+    if (!editingTeacher) {
+      setPendingTeacherPhotoFile(null);
+      setTeacherPhotoUrl("");
+      return;
+    }
+    setIsUploadingTeacherPhoto(true);
+    try {
+      const res = await fetch(`/api/tenants/${slug}/upload?ownerType=teacher_photo&ownerId=${editingTeacher.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao remover foto.");
+      setTeacherPhotoUrl("");
+      setFeedback("Foto do professor removida.");
+      loadData();
+    } catch (err: any) {
+      setTeacherModalError(err.message);
+    } finally {
+      setIsUploadingTeacherPhoto(false);
+    }
+  };
+
   const handleCreateTeacher = async (e: React.FormEvent) => {
     e.preventDefault();
+    setTeacherModalError("");
+    setIsTeacherSaving(true);
     try {
-      const res = await fetch(`/api/tenants/${slug}/teachers`, {
-        method: "POST",
+      const isEditing = !!editingTeacher;
+      const url = isEditing
+        ? `/api/tenants/${slug}/teachers/${editingTeacher.id}`
+        : `/api/tenants/${slug}/teachers`;
+      const method = isEditing ? "PATCH" : "POST";
+
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(teacherForm),
       });
       const json = await res.json();
-      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao cadastrar professor.");
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao salvar professor.");
 
-      setFeedback(json.message || "Professor cadastrado com sucesso com perfil de tatame!");
+      if (!isEditing && pendingTeacherPhotoFile && json.teacher?.id) {
+        const fd = new FormData();
+        fd.append("file", pendingTeacherPhotoFile);
+        fd.append("ownerType", "teacher_photo");
+        fd.append("ownerId", json.teacher.id);
+        await fetch(`/api/tenants/${slug}/upload`, { method: "POST", body: fd });
+      }
+
+      setFeedback(
+        isEditing
+          ? "Dados do professor atualizados com sucesso!"
+          : json.message || "Professor cadastrado com sucesso com perfil de tatame!"
+      );
       setIsTeacherModalOpen(false);
+      setEditingTeacher(null);
+      setPendingTeacherPhotoFile(null);
+      setTeacherPhotoUrl("");
       setTeacherForm({
         fullName: "",
         email: "",
@@ -1359,8 +1563,27 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         biography: "",
         federationRegistry: "",
         password: "",
+        isActive: true,
         sendWelcomeEmail: true,
       });
+      loadData();
+    } catch (err: any) {
+      setTeacherModalError(err.message);
+    } finally {
+      setIsTeacherSaving(false);
+    }
+  };
+
+  const handleDeleteTeacher = async (t: any) => {
+    const teacherName = t.app_users?.full_name || "este professor";
+    if (!confirm(`Deseja excluir o professor "${teacherName}"? As turmas associadas ficarão sem docente vinculado até nova atribuição.`)) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/tenants/${slug}/teachers/${t.id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao excluir professor.");
+      setFeedback("Professor excluído com sucesso!");
       loadData();
     } catch (err: any) {
       alert(err.message);
@@ -1369,6 +1592,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
   const handleOpenNewAdmin = () => {
     setAdminEditing(null);
+    setAdminPhotoUrl("");
+    setPendingAdminPhotoFile(null);
     setAdminForm({
       fullName: "",
       email: "",
@@ -1385,11 +1610,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
   const handleOpenEditAdmin = (admin: any) => {
     setAdminEditing(admin);
+    setAdminPhotoUrl(admin.avatarUrl || "");
+    setPendingAdminPhotoFile(null);
     setAdminForm({
       fullName: admin.fullName || "",
       email: admin.email || "",
-      phone: admin.phone || "",
-      cpf: admin.cpf || "",
+      phone: admin.phone ? maskPhone(admin.phone) : "",
+      cpf: admin.cpf ? maskCpf(admin.cpf) : "",
       status: admin.status || "active",
       password: "",
       passwordConfirm: "",
@@ -1397,6 +1624,68 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     });
     setAdminFormError("");
     setIsAdminModalOpen(true);
+  };
+
+  const handleUploadAdminPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/webp", "image/svg+xml"].includes(file.type)) {
+      setAdminFormError("Formato inválido. Utilize PNG, JPG, WebP ou SVG.");
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setAdminFormError("A foto deve ter no máximo 2MB.");
+      return;
+    }
+    setAdminFormError("");
+
+    if (!adminEditing) {
+      setPendingAdminPhotoFile(file);
+      setAdminPhotoUrl(URL.createObjectURL(file));
+      return;
+    }
+
+    setIsUploadingAdminPhoto(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("ownerType", "user_avatar");
+      fd.append("ownerId", adminEditing.id);
+      const res = await fetch(`/api/tenants/${slug}/upload`, { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Falha no upload da foto.");
+      setAdminPhotoUrl(json.url);
+      setFeedback("Foto do administrador atualizada com sucesso!");
+      loadData();
+    } catch (err: any) {
+      setAdminFormError(err.message);
+    } finally {
+      setIsUploadingAdminPhoto(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleRemoveAdminPhoto = async () => {
+    if (!adminEditing) {
+      setPendingAdminPhotoFile(null);
+      setAdminPhotoUrl("");
+      return;
+    }
+    setIsUploadingAdminPhoto(true);
+    try {
+      const res = await fetch(`/api/tenants/${slug}/upload?ownerType=user_avatar&ownerId=${adminEditing.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.error || "Erro ao remover foto.");
+      setAdminPhotoUrl("");
+      setFeedback("Foto do administrador removida.");
+      loadData();
+    } catch (err: any) {
+      setAdminFormError(err.message);
+    } finally {
+      setIsUploadingAdminPhoto(false);
+    }
   };
 
   const handleSaveAdmin = async (e: React.FormEvent) => {
@@ -1451,9 +1740,19 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "Erro ao salvar administrador.");
 
+      if (!isEditing && pendingAdminPhotoFile && json.admin?.id) {
+        const fd = new FormData();
+        fd.append("file", pendingAdminPhotoFile);
+        fd.append("ownerType", "user_avatar");
+        fd.append("ownerId", json.admin.id);
+        await fetch(`/api/tenants/${slug}/upload`, { method: "POST", body: fd });
+      }
+
       setFeedback(isEditing ? "Administrador atualizado com sucesso!" : (json.message || "Novo administrador cadastrado com sucesso!"));
       setIsAdminModalOpen(false);
       setAdminEditing(null);
+      setPendingAdminPhotoFile(null);
+      setAdminPhotoUrl("");
       loadData();
     } catch (err: any) {
       setAdminFormError(err.message);
@@ -1649,7 +1948,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
   if (isCheckingAuth) {
     return (
-      <div className="min-h-screen bg-[#1C1C1C] text-zinc-100 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#18191C] text-zinc-100 flex items-center justify-center p-4">
         <div className="flex flex-col items-center space-y-4">
           <RefreshCw className="w-8 h-8 text-cyan-400 animate-spin" />
           <p className="text-sm text-zinc-400 font-semibold">Validando permissões de administrador...</p>
@@ -1660,8 +1959,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
   if (!adminUser) {
     return (
-      <div className="min-h-screen bg-[#1C1C1C] text-zinc-100 flex flex-col justify-center items-center p-4">
-        <div className="w-full max-w-md bg-[#292929] border border-[#414141] rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+      <div className="min-h-screen bg-[#18191C] text-zinc-100 flex flex-col justify-center items-center p-4">
+        <div className="w-full max-w-md bg-[#25272D] border border-[#3C4049] rounded-3xl p-8 shadow-2xl relative overflow-hidden">
           <div
             className="absolute top-0 right-0 w-48 h-48 opacity-10 rounded-full blur-3xl pointer-events-none"
             style={{ backgroundColor: primaryColor }}
@@ -1669,7 +1968,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
           <div className="text-center mb-6">
             {logoUrl ? (
-              <div className="w-20 h-20 rounded-2xl mx-auto p-1 border border-[#414141] shadow-xl bg-[#191919] flex items-center justify-center mb-3">
+              <div className="w-20 h-20 rounded-2xl mx-auto p-1 border border-[#3C4049] shadow-xl bg-[#1F2126] flex items-center justify-center mb-3">
                 <img
                   src={logoUrl}
                   alt="Logo"
@@ -1691,7 +1990,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               Acesso Restrito &bull; Gestão &bull; Administrador & Professores
             </span>
             <h2 className="text-2xl font-black text-white mt-2">Área Administrativa & Docente</h2>
-            <p className="text-xs text-[#A5A5A5] mt-1">
+            <p className="text-xs text-[#C4C6CC] mt-1">
               {data?.tenant?.trade_name || slug.toUpperCase()} &bull; Gestão do Tatame & Chamadas
             </p>
           </div>
@@ -1705,12 +2004,12 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
           <form onSubmit={handleAdminLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#A5A5A5] mb-1">E-mail ou CPF do Administrador ou Professor</label>
+              <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">E-mail ou CPF do Administrador ou Professor</label>
               <input
                 type="text"
                 required
                 placeholder="email@academia.com ou CPF"
-                className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] transition-colors"
+                className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#D9232E] transition-colors"
                 value={loginIdentifier}
                 onChange={(e) => setLoginIdentifier(e.target.value)}
               />
@@ -1718,7 +2017,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-semibold text-[#A5A5A5]">Senha de Acesso</label>
+                <label className="text-xs font-semibold text-[#C4C6CC]">Senha de Acesso</label>
                 <button
                   type="button"
                   onClick={() => {
@@ -1726,16 +2025,15 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     setForgotSuccess(false);
                     setIsForgotPasswordOpen(true);
                   }}
-                  className="text-xs text-[#FFC107] hover:text-[#E5A900] font-semibold transition-colors cursor-pointer"
+                  className="text-xs text-[#FF4D58] hover:text-[#B51A24] font-semibold transition-colors cursor-pointer"
                 >
                   Esqueceu sua senha?
                 </button>
               </div>
-              <input
-                type="password"
+      <PasswordInput
                 required
                 placeholder="••••••••"
-                className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#FFC107] transition-colors"
+                className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-[#D9232E] transition-colors"
                 value={loginPassword}
                 onChange={(e) => setLoginPassword(e.target.value)}
               />
@@ -1752,10 +2050,10 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             </button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-[#414141] text-center">
+          <div className="mt-6 pt-4 border-t border-[#3C4049] text-center">
             <Link
               href={`/academia/${slug}`}
-              className="text-xs text-[#A5A5A5] hover:text-white transition-colors"
+              className="text-xs text-[#C4C6CC] hover:text-white transition-colors"
             >
               &larr; Voltar para a Landing Page Pública
             </Link>
@@ -1764,21 +2062,21 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
           {/* Modal Recuperação de Senha */}
           {isForgotPasswordOpen && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-              <div className="bg-[#292929] border border-[#414141] w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
+              <div className="bg-[#25272D] border border-[#3C4049] w-full max-w-md rounded-2xl p-6 shadow-2xl relative">
                 <button
                   onClick={() => setIsForgotPasswordOpen(false)}
-                  className="absolute top-4 right-4 text-[#A5A5A5] hover:text-white p-1 rounded-lg hover:bg-[#333333] transition-colors cursor-pointer"
+                  className="absolute top-4 right-4 text-[#C4C6CC] hover:text-white p-1 rounded-lg hover:bg-[#2F3239] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
 
                 <div className="flex items-center space-x-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#191919] border border-[#414141] flex items-center justify-center text-[#FFC107]">
+                  <div className="w-10 h-10 rounded-xl bg-[#1F2126] border border-[#3C4049] flex items-center justify-center text-[#FF4D58]">
                     <KeyRound className="w-5 h-5" />
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-white">Recuperar Acesso ao Tatame</h3>
-                    <p className="text-xs text-[#A5A5A5]">Administradores e Professores do Dojô</p>
+                    <p className="text-xs text-[#C4C6CC]">Administradores e Professores do Dojô</p>
                   </div>
                 </div>
 
@@ -1788,49 +2086,49 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400 mt-0.5" />
                       <div>
                         <p className="font-semibold mb-1 text-emerald-200">Solicitação Registrada com Sucesso!</p>
-                        <p className="text-[#F5F5F5] leading-relaxed">
+                        <p className="text-[#F4F4F1] leading-relaxed">
                           Se o e-mail ou CPF informado estiver vinculado como administrador ou professor deste dojô, as instruções de redefinição e desbloqueio foram despachadas.
                         </p>
                       </div>
                     </div>
 
-                    <div className="p-3 bg-[#191919] border border-[#414141] rounded-xl text-xs space-y-2">
-                      <div className="flex items-center space-x-2 text-[#A5A5A5]">
-                        <ShieldCheck className="w-4 h-4 text-[#FFC107] shrink-0" />
+                    <div className="p-3 bg-[#1F2126] border border-[#3C4049] rounded-xl text-xs space-y-2">
+                      <div className="flex items-center space-x-2 text-[#C4C6CC]">
+                        <ShieldCheck className="w-4 h-4 text-[#FF4D58] shrink-0" />
                         <span className="font-semibold text-white">Acesso Rápido para Gestão da Academia:</span>
                       </div>
-                      <p className="text-[#A5A5A5] text-[11px] leading-relaxed">
-                        Caso necessite de redefinição imediata de credenciais ou suporte urgente no dojô, contate o administrador mestre da academia ou o suporte da plataforma FightCore.
+                      <p className="text-[#C4C6CC] text-[11px] leading-relaxed">
+                        Caso necessite de redefinição imediata de credenciais ou suporte urgente no dojô, contate o administrador mestre da academia ou o suporte da plataforma TATAMER.
                       </p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => setIsForgotPasswordOpen(false)}
-                      className="w-full py-2.5 rounded-xl bg-[#333333] hover:bg-[#414141] text-white font-semibold text-xs transition-colors cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-[#2F3239] hover:bg-[#3C4049] text-white font-semibold text-xs transition-colors cursor-pointer"
                     >
                       Voltar ao Login
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleForgotPassword} className="space-y-4">
-                    <p className="text-xs text-[#A5A5A5] leading-relaxed">
+                    <p className="text-xs text-[#C4C6CC] leading-relaxed">
                       Informe o e-mail cadastrado ou o CPF do administrador/professor da academia para receber as instruções de recuperação.
                     </p>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#A5A5A5] mb-1">
+                      <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">
                         E-mail ou CPF cadastrado
                       </label>
                       <div className="relative">
-                        <Mail className="w-4 h-4 text-[#A5A5A5] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <Mail className="w-4 h-4 text-[#C4C6CC] absolute left-3.5 top-1/2 -translate-y-1/2" />
                         <input
                           type="text"
                           required
                           value={forgotIdentifier}
                           onChange={(e) => setForgotIdentifier(e.target.value)}
                           placeholder="seu-email@academia.com ou CPF"
-                          className="w-full bg-[#191919] border border-[#414141] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-[#777777] focus:outline-none focus:border-[#FFC107] transition-colors"
+                          className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-[#979BA6] focus:outline-none focus:border-[#D9232E] transition-colors"
                         />
                       </div>
                     </div>
@@ -1839,7 +2137,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       <button
                         type="button"
                         onClick={() => setIsForgotPasswordOpen(false)}
-                        className="flex-1 py-2.5 rounded-xl border border-[#414141] bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 font-semibold text-xs transition-colors cursor-pointer"
+                        className="flex-1 py-2.5 rounded-xl border border-[#3C4049] bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 font-semibold text-xs transition-colors cursor-pointer"
                       >
                         Cancelar
                       </button>
@@ -1869,7 +2167,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
     );
   }
 
-  // Organização dos Módulos para a Sidebar SaaS FightCore
+  // Organização dos Módulos para a Sidebar SaaS TATAMER
   const pendingCount = students.filter((s) => s.status === "pending").length;
   const newLeadsCount = leads.filter((l) => l.status === "new").length;
 
@@ -1881,7 +2179,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             { id: "attendance", label: "Chamada em Tatame", icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" /> },
             { id: "classes", label: `Turmas (${classes.length})`, icon: <Calendar className="w-4 h-4" /> },
             { id: "techniques", label: `Técnicas (${techniques.length})`, icon: <BookOpen className="w-4 h-4 text-cyan-400" /> },
-            ...(hasJiuJitsu ? [{ id: "cbjj", label: "Consultor CBJJ", icon: <Award className="w-4 h-4 text-[#FFC107]" /> }] : []),
+            ...(hasJiuJitsu ? [{ id: "cbjj", label: "Consultor CBJJ", icon: <Award className="w-4 h-4 text-[#FF4D58]" /> }] : []),
           ],
         },
         {
@@ -1905,12 +2203,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             { id: "attendance", label: "Chamada em Tatame", icon: <CheckCircle2 className="w-4 h-4 text-emerald-400" /> },
             { id: "classes", label: `Turmas (${classes.length})`, icon: <Calendar className="w-4 h-4" /> },
             { id: "techniques", label: `Técnicas (${techniques.length})`, icon: <BookOpen className="w-4 h-4 text-cyan-400" /> },
-            ...(hasJiuJitsu ? [{ id: "cbjj", label: "Consultor CBJJ", icon: <Award className="w-4 h-4 text-[#FFC107]" /> }] : []),
+            ...(hasJiuJitsu ? [{ id: "cbjj", label: "Consultor CBJJ", icon: <Award className="w-4 h-4 text-[#FF4D58]" /> }] : []),
           ],
         },
         {
           title: "Pessoas & Atletas",
           items: [
+            { id: "people", label: "Cadastro de Pessoas", icon: <Users className="w-4 h-4 text-[#FF4D58]" /> },
             { id: "students", label: `Alunos (${students.length})`, icon: <Users className="w-4 h-4" />, badge: pendingCount > 0 ? pendingCount : undefined },
             { id: "teachers", label: `Professores (${teachers.length})`, icon: <Shield className="w-4 h-4 text-blue-400" /> },
             { id: "admins", label: `Administradores (${admins.length})`, icon: <ShieldCheck className="w-4 h-4 text-purple-400" /> },
@@ -1933,7 +2232,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
       ];
 
   return (
-    <div className="min-h-screen bg-[#1C1C1C] text-[#F5F5F5] flex flex-col lg:flex-row selection:bg-[#FFC107] selection:text-[#191919]">
+    <div className="min-h-screen bg-[#18191C] text-[#F4F4F1] flex flex-col lg:flex-row selection:bg-[#D9232E] selection:text-[#F4F4F1]">
+      <InactivityGuard
+        enabled={Boolean(adminUser)}
+        scopeKey={`tenant_admin_${slug}`}
+        onLogout={handleAdminLogout}
+        userLabel={adminUser?.fullName || adminUser?.email}
+      />
       {/* Sidebar Lateral SaaS Fixa */}
       <AppSidebar
         activeId={activeTab}
@@ -1941,7 +2246,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         onSelect={(id) => setActiveTab(id as any)}
         academyName={data?.tenant?.trade_name || "Painel da Academia"}
         academyLogoUrl={logoUrl}
-        academyInitials={data?.tenant?.trade_name?.substring(0, 2).toUpperCase() || "FC"}
+        academyInitials={data?.tenant?.trade_name?.substring(0, 2).toUpperCase() || "TT"}
         primaryColor={primaryColor}
         user={adminUser ? {
           name: adminUser.fullName || "Admin",
@@ -1958,14 +2263,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
       />
 
       {/* Container de Conteúdo à Direita */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#1C1C1C]">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen bg-[#18191C]">
         {/* Top Header Discreto */}
-        <header className="h-16 px-4 sm:px-8 border-b border-[#414141] bg-[#191919]/90 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between">
+        <header className="h-16 px-4 sm:px-8 border-b border-[#3C4049] bg-[#1F2126]/90 backdrop-blur-md sticky top-0 z-20 flex items-center justify-between">
           <div className="flex items-center space-x-2.5 min-w-0">
-            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#A5A5A5] truncate">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-[#C4C6CC] truncate">
               {adminUser?.role === "teacher" ? "Módulo Docente" : "Administração SaaS"}
             </span>
-            <span className="text-xs text-[#414141]">&bull;</span>
+            <span className="text-xs text-[#3C4049]">&bull;</span>
             <span className="text-xs sm:text-sm font-black text-white truncate">
               {sidebarCategories.flatMap(c => c.items).find(i => i.id === activeTab)?.label.split(" (")[0] || "Módulo"}
             </span>
@@ -1974,7 +2279,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 ? "bg-purple-950/60 text-purple-300 border-purple-700"
                 : adminUser?.role === "teacher"
                 ? "bg-blue-950/60 text-blue-300 border-blue-800"
-                : "bg-[#292929] text-[#FFC107] border-[#FFC107]/40"
+                : "bg-[#25272D] text-[#FF4D58] border-[#D9232E]/40"
             }`}>
               {adminUser?.role === "super_admin" || adminUser?.isSuperAdmin
                 ? "Super Admin"
@@ -2001,8 +2306,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             {(adminUser?.role === "super_admin" || adminUser?.isSuperAdmin) && (
               <Link
                 href="/super-admin"
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#292929] hover:bg-[#333333] border border-[#FFC107]/40 text-[#FFC107] text-xs font-bold transition-all shadow-sm group"
-                title="Voltar ao Painel Geral FightCore Super Admin"
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#25272D] hover:bg-[#2F3239] border border-[#D9232E]/40 text-[#FF4D58] text-xs font-bold transition-all shadow-sm group"
+                title="Voltar ao Painel Geral TATAMER Super Admin"
               >
                 <Shield className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
                 <span className="hidden sm:inline">Super Admin</span>
@@ -2012,10 +2317,10 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             {/* Sincronização */}
             <button
               onClick={loadData}
-              className="p-2 rounded-xl bg-[#292929] border border-[#414141] hover:border-[#FFC107] text-[#A5A5A5] hover:text-white transition-colors cursor-pointer"
+              className="p-2 rounded-xl bg-[#25272D] border border-[#3C4049] hover:border-[#D9232E] text-[#C4C6CC] hover:text-white transition-colors cursor-pointer"
               title="Atualizar dados"
             >
-              <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? "animate-spin text-[#FFC107]" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isLoading ? "animate-spin text-[#FF4D58]" : ""}`} />
             </button>
           </div>
         </header>
@@ -2030,13 +2335,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         )}
 
         {/* TRAVA E MENSAGEM PARA PERFIL DOCENTE (LIMITADO AO TATAME) */}
-        {adminUser?.role === "teacher" && ["dashboard", "financial", "crm", "teachers", "admins"].includes(activeTab) && (
-          <div className="p-8 sm:p-12 text-center text-zinc-400 bg-[#292929] rounded-3xl border border-[#414141] max-w-lg mx-auto space-y-4 shadow-2xl my-8">
-            <div className="w-16 h-16 rounded-2xl bg-[#333333] border border-[#414141] text-[#FFC107] flex items-center justify-center mx-auto shadow-lg">
+        {adminUser?.role === "teacher" && ["dashboard", "people", "financial", "crm", "teachers", "admins", "settings"].includes(activeTab) && (
+          <div className="p-8 sm:p-12 text-center text-zinc-400 bg-[#25272D] rounded-3xl border border-[#3C4049] max-w-lg mx-auto space-y-4 shadow-2xl my-8">
+            <div className="w-16 h-16 rounded-2xl bg-[#2F3239] border border-[#3C4049] text-[#FF4D58] flex items-center justify-center mx-auto shadow-lg">
               <Shield className="w-8 h-8" />
             </div>
             <div>
-              <span className="text-[10px] uppercase font-bold tracking-widest px-3 py-1 rounded-full bg-[#191919] text-[#FFC107] border border-[#414141]">
+              <span className="text-[10px] uppercase font-bold tracking-widest px-3 py-1 rounded-full bg-[#1F2126] text-[#FF4D58] border border-[#3C4049]">
                 Perfil de Acesso Docente
               </span>
               <h3 className="text-xl font-black text-white mt-3">Acesso Exclusivo à Rotina de Tatame</h3>
@@ -2062,7 +2367,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {activeTab === "dashboard" && adminUser?.role !== "teacher" && (
           <div className="space-y-6">
             <AppHeader
-              icon={<Sparkles className="w-6 h-6 text-[#FFC107]" />}
+              icon={<Sparkles className="w-6 h-6 text-[#FF4D58]" />}
               title="Dashboard Executivo"
               description="Visão consolidada da operação do tatame, atletas matriculados, receitas e alertas operacionais."
               actions={
@@ -2070,14 +2375,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <Link
                     href={`/academia/${slug}`}
                     target="_blank"
-                    className="px-3.5 py-2 rounded-xl bg-[#292929] hover:bg-[#333333] border border-[#414141] text-xs font-bold text-white flex items-center space-x-1.5 transition-all shadow-sm"
+                    className="px-3.5 py-2 rounded-xl bg-[#25272D] hover:bg-[#2F3239] border border-[#3C4049] text-xs font-bold text-white flex items-center space-x-1.5 transition-all shadow-sm"
                   >
-                    <Globe className="w-3.5 h-3.5 text-[#FFC107]" />
+                    <Globe className="w-3.5 h-3.5 text-[#FF4D58]" />
                     <span>Ver Landing Page</span>
                   </Link>
                   <button
                     onClick={() => setActiveTab("attendance")}
-                    className="px-4 py-2 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] text-xs font-black flex items-center space-x-1.5 transition-all shadow-md shadow-[#FFC107]/20 cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] text-xs font-black flex items-center space-x-1.5 transition-all shadow-md shadow-[#D9232E]/20 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Chamada ao Vivo</span>
@@ -2104,8 +2409,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     </div>
                     <h4 className="text-sm sm:text-base font-bold text-white mt-1">
                       {students.filter((s) => s.status === "pending").length === 1
-                        ? "1 Novo Atleta Aguardando Aprovação no Dojo"
-                        : `${students.filter((s) => s.status === "pending").length} Novos Atletas Aguardando Aprovação no Dojo`}
+                        ? "1 Novo Atleta Aguardando Aprovação no Tatame"
+                        : `${students.filter((s) => s.status === "pending").length} Novos Atletas Aguardando Aprovação no Tatame`}
                     </h4>
                     <p className="text-xs text-zinc-300 mt-0.5">
                       Alunos realizaram auto-cadastro pelo portal e aguardam liberação da administração para acessar o tatame.
@@ -2127,7 +2432,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             )}
 
             {/* Banner de Acesso Rápido à Landing Page Pública */}
-            <div className="p-4 sm:p-5 rounded-3xl bg-[#191919] border border-[#414141] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+            <div className="p-4 sm:p-5 rounded-3xl bg-[#1F2126] border border-[#3C4049] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
               <div className="flex items-center space-x-3.5">
                 <div className="w-11 h-11 rounded-2xl bg-cyan-950/60 border border-cyan-800/60 flex items-center justify-center text-cyan-400 shrink-0">
                   <Globe className="w-5 h-5" />
@@ -2146,7 +2451,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               <div className="flex items-center space-x-2 shrink-0">
                 <Link
                   href={`/academia/${slug}`}
-                  className="px-4 py-2.5 rounded-xl bg-[#333333] hover:bg-[#414141] border border-[#414141] hover:border-cyan-500/50 text-white text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
+                  className="px-4 py-2.5 rounded-xl bg-[#2F3239] hover:bg-[#3C4049] border border-[#3C4049] hover:border-cyan-500/50 text-white text-xs font-bold flex items-center space-x-2 transition-all shadow-sm"
                 >
                   <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
                   <span>Acessar Landing Page</span>
@@ -2158,7 +2463,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       setFeedback("Link da landing page copiado para a área de transferência!");
                     }
                   }}
-                  className="p-2.5 rounded-xl bg-[#292929] hover:bg-[#333333] border border-[#414141] text-zinc-300 hover:text-white transition-colors cursor-pointer"
+                  className="p-2.5 rounded-xl bg-[#25272D] hover:bg-[#2F3239] border border-[#3C4049] text-zinc-300 hover:text-white transition-colors cursor-pointer"
                   title="Copiar link da landing page"
                 >
                   <Copy className="w-4 h-4" />
@@ -2167,8 +2472,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             </div>
 
             {/* Card Destaque: Descrição Institucional da Academia (Exibida na Landing Page) */}
-            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] shadow-xl relative overflow-hidden">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#414141]">
+            <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] shadow-xl relative overflow-hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#3C4049]">
                 <div className="flex items-center space-x-3.5">
                   <div className="w-11 h-11 rounded-2xl bg-amber-950/60 border border-amber-800/60 flex items-center justify-center text-amber-400 shrink-0">
                     <FileText className="w-5 h-5" />
@@ -2194,7 +2499,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       setDescriptionDraft(data?.tenant?.description || "");
                       setIsEditingDescription(true);
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-[#333333] hover:bg-[#414141] border border-[#414141] hover:border-amber-500/50 text-white text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer self-start sm:self-auto shrink-0"
+                    className="px-3.5 py-2 rounded-xl bg-[#2F3239] hover:bg-[#3C4049] border border-[#3C4049] hover:border-amber-500/50 text-white text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer self-start sm:self-auto shrink-0"
                   >
                     <Edit2 className="w-3.5 h-3.5 text-amber-400" />
                     <span>Editar Descrição</span>
@@ -2209,14 +2514,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     value={descriptionDraft}
                     onChange={(e) => setDescriptionDraft(e.target.value)}
                     placeholder="Conte a história, os valores marciais, a metodologia e a missão da sua academia..."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-2xl p-4 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-400 leading-relaxed font-normal resize-y"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-2xl p-4 text-xs sm:text-sm text-white focus:outline-none focus:border-amber-400 leading-relaxed font-normal resize-y"
                     required
                   />
                   <div className="flex items-center justify-end space-x-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setIsEditingDescription(false)}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#292929] hover:bg-[#333333] text-zinc-400 hover:text-white border border-[#414141] cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#25272D] hover:bg-[#2F3239] text-zinc-400 hover:text-white border border-[#3C4049] cursor-pointer"
                     >
                       Cancelar
                     </button>
@@ -2232,7 +2537,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   </div>
                 </form>
               ) : (
-                <div className="mt-4 p-4 rounded-2xl bg-[#191919] border border-[#414141]">
+                <div className="mt-4 p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049]">
                   <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed italic whitespace-pre-line">
                     &ldquo;{data?.tenant?.description || "Nenhuma descrição institucional cadastrada ainda. Clique em Editar para apresentar a história da sua academia na Landing Page."}&rdquo;
                   </p>
@@ -2249,7 +2554,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 ].filter(Boolean).join(" • ") : null;
 
                 return (
-                  <div className="mt-4 pt-4 border-t border-[#414141] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-zinc-400">
+                  <div className="mt-4 pt-4 border-t border-[#3C4049] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-zinc-400">
                     <div className="flex items-center space-x-2 min-w-0">
                       <MapPin className="w-4 h-4 text-cyan-400 shrink-0" />
                       <span className="truncate">
@@ -2270,7 +2575,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             </div>
 
             {/* Card Destaque: Plano Contratado & Assinatura SaaS */}
-            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl relative overflow-hidden">
+            <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xl relative overflow-hidden">
               <div className="flex items-start space-x-4">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-950 border border-emerald-800/80 flex items-center justify-center shrink-0 text-emerald-400">
                   <Shield className="w-6 h-6" />
@@ -2304,14 +2609,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="px-3.5 py-2 rounded-xl bg-[#191919] border border-[#414141] text-xs">
+                <div className="px-3.5 py-2 rounded-xl bg-[#1F2126] border border-[#3C4049] text-xs">
                   <span className="text-[10px] text-slate-500 block uppercase font-bold">Status do Tenant</span>
                   <span className="font-semibold text-emerald-400 flex items-center space-x-1 mt-0.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>Regular & Ativo</span>
                   </span>
                 </div>
-                <div className="px-3.5 py-2 rounded-xl bg-[#191919] border border-[#414141] text-xs">
+                <div className="px-3.5 py-2 rounded-xl bg-[#1F2126] border border-[#3C4049] text-xs">
                   <span className="text-[10px] text-slate-500 block uppercase font-bold">Cobrança</span>
                   <span className="font-semibold text-white mt-0.5 block">Recorrência Mensal</span>
                 </div>
@@ -2323,7 +2628,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 title="Alunos Ativos"
                 value={data?.stats?.activeStudents || 0}
                 subtitle={`Total: ${data?.stats?.totalStudents || 0} matriculados (${data?.stats?.minorStudents || 0} Kids)`}
-                icon={<Users className="w-5 h-5 text-[#FFC107]" />}
+                icon={<Users className="w-5 h-5 text-[#FF4D58]" />}
                 highlight
                 onClick={() => setActiveTab("students")}
               />
@@ -2332,7 +2637,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 title="Professores"
                 value={data?.stats?.teachersCount || 0}
                 subtitle="Corpo docente habilitado"
-                icon={<Shield className="w-5 h-5 text-[#FFC107]" />}
+                icon={<Shield className="w-5 h-5 text-[#FF4D58]" />}
                 onClick={() => setActiveTab("teachers")}
               />
 
@@ -2340,7 +2645,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 title="Turmas Ativas"
                 value={data?.stats?.classesCount || 0}
                 subtitle="Horários na grade semanal"
-                icon={<Calendar className="w-5 h-5 text-[#FFC107]" />}
+                icon={<Calendar className="w-5 h-5 text-[#FF4D58]" />}
                 onClick={() => setActiveTab("classes")}
               />
 
@@ -2354,7 +2659,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             </div>
 
             {/* Aniversariantes do Mês */}
-            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141]">
+            <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049]">
               <div className="flex items-center space-x-2 text-cyan-400 mb-4">
                 <Sparkles className="w-5 h-5" />
                 <h3 className="font-bold text-white text-base">Aniversariantes Deste Mês</h3>
@@ -2365,7 +2670,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {data.stats.birthdaysThisMonth.map((b: any) => (
-                    <div key={b.id} className="p-4 rounded-2xl bg-[#191919] border border-[#414141] flex items-center justify-between">
+                    <div key={b.id} className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] flex items-center justify-between">
                       <div>
                         <p className="font-bold text-sm text-white">{b.fullName}</p>
                         <p className="text-xs text-zinc-400">
@@ -2383,11 +2688,20 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
           </div>
         )}
 
+        {/* ABA: CADASTRO CENTRALIZADO DE PESSOAS */}
+        {activeTab === "people" && adminUser?.role !== "teacher" && (
+          <PeopleManagementSection
+            slug={slug}
+            canManageAdminsAndStaff={adminUser?.role !== "teacher"}
+            onChanged={loadData}
+          />
+        )}
+
         {/* ABA: ALUNOS & LOTE DE DIPLOMAS */}
         {activeTab === "students" && (
           <div className="space-y-6">
             <AppHeader
-              icon={<Users className="w-6 h-6 text-[#FFC107]" />}
+              icon={<Users className="w-6 h-6 text-[#FF4D58]" />}
               title="Atletas & Matrículas"
               description="Gestão completa de alunos adultos e categorias infantis (Kids), prontuário médico e graduações."
               actions={
@@ -2395,16 +2709,16 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <button
                     onClick={handleDownloadBatchZip}
                     disabled={isDownloadingZip}
-                    className="px-4 py-2.5 rounded-xl font-bold text-xs bg-[#292929] hover:bg-[#333333] text-white border border-[#414141] flex items-center space-x-2 transition-all disabled:opacity-50 cursor-pointer shadow-sm"
+                    className="px-4 py-2.5 rounded-xl font-bold text-xs bg-[#25272D] hover:bg-[#2F3239] text-white border border-[#3C4049] flex items-center space-x-2 transition-all disabled:opacity-50 cursor-pointer shadow-sm"
                     title="Gera um pacote ZIP com os diplomas em PDF de todos os alunos graduados"
                   >
-                    <Download className="w-4 h-4 text-[#FFC107]" />
+                    <Download className="w-4 h-4 text-[#FF4D58]" />
                     <span>{isDownloadingZip ? "Compactando..." : "Diplomas em ZIP"}</span>
                   </button>
 
                   <button
                     onClick={() => setIsStudentModalOpen(true)}
-                    className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md shadow-[#FFC107]/20 flex items-center space-x-2 hover:scale-[1.02] transition-all cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] shadow-md shadow-[#D9232E]/20 flex items-center space-x-2 hover:scale-[1.02] transition-all cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Matricular Novo Aluno</span>
@@ -2413,10 +2727,42 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               }
             />
 
+            {/* Busca e Ordenação Alfabética pt-BR */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="md:col-span-2 relative">
+                <Search className="w-4 h-4 text-[#979BA6] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={studentSearch}
+                  onChange={(e) => {
+                    setStudentSearch(e.target.value);
+                    setStudentPage(1);
+                  }}
+                  placeholder="Pesquisar aluno por nome completo, e-mail ou CPF..."
+                  className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-[#D9232E]"
+                />
+              </div>
+
+              <select
+                value={studentSortBy}
+                onChange={(e) => {
+                  setStudentSortBy(e.target.value as any);
+                  setStudentPage(1);
+                }}
+                aria-label="Ordenar alunos"
+                className="bg-[#1F2126] border border-[#3C4049] rounded-xl px-3.5 py-2.5 text-xs text-[#F4F4F1] focus:outline-none focus:border-[#D9232E]"
+              >
+                <option value="name_asc">Ordem Alfabética (A → Z)</option>
+                <option value="name_desc">Ordem Alfabética (Z → A)</option>
+                <option value="newest">Matrículas Mais Recentes</option>
+                <option value="oldest">Matrículas Mais Antigas</option>
+              </select>
+            </div>
+
             {/* Filtros de Status (Todos, Ativos, Inativos, Aguardando Aprovação, Recusados) */}
-            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[#191919] border border-[#414141]">
+            <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-[#1F2126] border border-[#3C4049]">
               <button
-                onClick={() => setStudentStatusFilter("all")}
+                onClick={() => { setStudentStatusFilter("all"); setStudentPage(1); }}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   studentStatusFilter === "all"
                     ? "bg-zinc-700 text-white shadow"
@@ -2452,7 +2798,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 onClick={() => setStudentStatusFilter("pending")}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 cursor-pointer ${
                   studentStatusFilter === "pending"
-                    ? "bg-amber-500 text-[#191919] font-black shadow"
+                    ? "bg-amber-500 text-[#1F2126] font-black shadow"
                     : "text-amber-400 hover:text-amber-300"
                 }`}
               >
@@ -2477,20 +2823,39 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             </div>
 
             {/* Listagem de Alunos */}
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl overflow-hidden">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl overflow-hidden">
               {(() => {
-                const filtered = students.filter((st) => {
-                  if (studentStatusFilter === "all") return true;
-                  if (studentStatusFilter === "active") return st.status === "active";
-                  if (studentStatusFilter === "inactive") return st.status === "inactive";
-                  if (studentStatusFilter === "pending") return st.status === "pending";
-                  if (studentStatusFilter === "rejected") return st.status === "rejected";
-                  return true;
-                });
+                const ptBrCollator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
+                const currentYear = new Date().getFullYear();
+                const searchLower = studentSearch.trim().toLowerCase();
+                const searchDigits = studentSearch.replace(/\D/g, "");
+
+                const filtered = students
+                  .filter((st) => {
+                    if (studentStatusFilter !== "all" && st.status !== studentStatusFilter) return false;
+                    if (!searchLower) return true;
+                    return (
+                      st.app_users?.full_name?.toLowerCase().includes(searchLower) ||
+                      st.app_users?.email?.toLowerCase().includes(searchLower) ||
+                      (searchDigits && st.app_users?.cpf?.includes(searchDigits))
+                    );
+                  })
+                  .sort((a, b) => {
+                    const nameA = (a.app_users?.full_name || "").trim();
+                    const nameB = (b.app_users?.full_name || "").trim();
+                    if (studentSortBy === "name_desc") return ptBrCollator.compare(nameB, nameA);
+                    if (studentSortBy === "newest") return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+                    if (studentSortBy === "oldest") return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+                    return ptBrCollator.compare(nameA, nameB);
+                  });
+
+                const totalPages = Math.max(1, Math.ceil(filtered.length / STUDENTS_PER_PAGE));
+                const safePage = Math.min(studentPage, totalPages);
+                const paginated = filtered.slice((safePage - 1) * STUDENTS_PER_PAGE, safePage * STUDENTS_PER_PAGE);
 
                 if (filtered.length === 0) {
                   return (
-                    <div className="p-16 text-center text-slate-500">
+                    <div className="p-16 text-center text-[#979BA6]">
                       <p className="text-sm">
                         {studentStatusFilter === "pending"
                           ? "Nenhuma matrícula aguardando aprovação no momento."
@@ -2505,8 +2870,9 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 }
 
                 return (
-                  <div className="divide-y divide-slate-800 overflow-x-auto">
-                    {filtered.map((st) => {
+                  <>
+                  <div className="divide-y divide-[#3C4049] overflow-x-auto">
+                    {paginated.map((st) => {
                       const currentGraduation = st.student_graduations?.[0];
                       const isPending = st.status === "pending";
                       const isRejected = st.status === "rejected";
@@ -2522,12 +2888,12 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                               ? "bg-rose-950/10 border-l-4 border-rose-700 hover:bg-rose-950/20 opacity-80"
                               : isInactive
                               ? "bg-zinc-900/40 border-l-4 border-amber-600/70 hover:bg-zinc-900/60 opacity-85"
-                              : "hover:bg-[#333333]/40"
+                              : "hover:bg-[#2F3239]/40"
                           }`}
                         >
                           <div className="flex items-start space-x-4">
                             {st.photo_url ? (
-                              <div className="w-12 h-12 rounded-2xl overflow-hidden border border-[#414141] bg-black shrink-0">
+                              <div className="w-12 h-12 rounded-2xl overflow-hidden border border-[#3C4049] bg-black shrink-0">
                                 <img
                                   src={st.photo_url}
                                   alt={st.app_users?.full_name || "Foto Aluno"}
@@ -2564,14 +2930,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                                 )}
 
                                 {st.is_minor ? (
-                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-950 text-pink-400 border border-pink-900 flex items-center space-x-1">
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-pink-950 text-pink-300 border border-pink-900 flex items-center space-x-1">
                                     <Baby className="w-3 h-3" />
-                                    <span>Kids {st.birth_date ? `(${2026 - parseInt(st.birth_date.split("-")[0], 10)} anos)` : ""}</span>
+                                    <span>Kids {st.birth_date ? `(${currentYear - parseInt(st.birth_date.split("-")[0], 10)} anos)` : ""}</span>
                                   </span>
                                 ) : (
                                   st.birth_date && (
-                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-950 text-blue-400 border border-blue-900">
-                                      {2026 - parseInt(st.birth_date.split("-")[0], 10) >= 30 ? "Master" : "Adulto"} ({2026 - parseInt(st.birth_date.split("-")[0], 10)} anos)
+                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-950 text-blue-300 border border-blue-900">
+                                      {currentYear - parseInt(st.birth_date.split("-")[0], 10) >= 30 ? "Master" : "Adulto"} ({currentYear - parseInt(st.birth_date.split("-")[0], 10)} anos)
                                     </span>
                                   )
                                 )}
@@ -2588,7 +2954,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                                       backgroundColor: currentGraduation.ranks_config?.belt_color || "#333",
                                       color: currentGraduation.ranks_config?.belt_color === "#FFFFFF" ? "#000" : "#FFF",
                                     }}
-                                    className="px-2.5 py-0.5 rounded text-[10px] font-bold border border-[#414141]"
+                                    className="px-2.5 py-0.5 rounded text-[10px] font-bold border border-[#3C4049]"
                                   >
                                     {currentGraduation.ranks_config?.rank_name} {currentGraduation.stripes > 0 ? `(${currentGraduation.stripes}º Grau)` : ""}
                                   </span>
@@ -2599,7 +2965,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                                 )}
 
                                 {st.is_minor && st.student_guardians?.[0]?.guardians?.app_users && (
-                                  <span className="text-[10px] text-zinc-300 bg-[#191919] px-2 py-0.5 rounded border border-[#414141]">
+                                  <span className="text-[10px] text-zinc-300 bg-[#1F2126] px-2 py-0.5 rounded border border-[#3C4049]">
                                     Resp.: <strong className="text-white">{st.student_guardians[0].guardians.app_users.full_name}</strong> ({st.student_guardians[0].guardians.app_users.phone || "s/ tel"})
                                   </span>
                                 )}
@@ -2643,7 +3009,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                                   className={`p-2 rounded-xl border transition-colors cursor-pointer ${
                                     isInactive
                                       ? "bg-amber-950/50 hover:bg-amber-900 border-amber-700/70 text-amber-300"
-                                      : "bg-zinc-800 hover:bg-zinc-700 border-[#414141] text-emerald-400 hover:text-emerald-300"
+                                      : "bg-zinc-800 hover:bg-zinc-700 border-[#3C4049] text-emerald-400 hover:text-emerald-300"
                                   }`}
                                   title={isInactive ? "Reativar matrícula do aluno" : "Inativar matrícula do aluno"}
                                 >
@@ -2706,6 +3072,35 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       );
                     })}
                   </div>
+                  {totalPages > 1 && (
+                    <div className="px-5 py-4 border-t border-[#3C4049] bg-[#1F2126] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#C4C6CC]">
+                      <span>
+                        Exibindo {(safePage - 1) * STUDENTS_PER_PAGE + 1}–{Math.min(safePage * STUDENTS_PER_PAGE, filtered.length)} de {filtered.length} atletas
+                      </span>
+                      <div className="flex items-center space-x-2">
+                        <button
+                          type="button"
+                          disabled={safePage <= 1}
+                          onClick={() => setStudentPage((p) => Math.max(1, p - 1))}
+                          className="px-3 py-1.5 rounded-lg bg-[#25272D] border border-[#3C4049] disabled:opacity-40 hover:border-[#D9232E] cursor-pointer"
+                        >
+                          Anterior
+                        </button>
+                        <span className="font-mono font-bold text-[#F4F4F1]">
+                          Página {safePage} de {totalPages}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={safePage >= totalPages}
+                          onClick={() => setStudentPage((p) => Math.min(totalPages, p + 1))}
+                          className="px-3 py-1.5 rounded-lg bg-[#25272D] border border-[#3C4049] disabled:opacity-40 hover:border-[#D9232E] cursor-pointer"
+                        >
+                          Próxima
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  </>
                 );
               })()}
             </div>
@@ -2716,13 +3111,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {activeTab === "teachers" && adminUser?.role !== "teacher" && (
           <div className="space-y-6">
             <AppHeader
-              icon={<Shield className="w-6 h-6 text-[#FFC107]" />}
+              icon={<Shield className="w-6 h-6 text-[#FF4D58]" />}
               title="Corpo Docente"
               description="Professores, mestres e instrutores credenciados para conduzir turmas e chamadas."
               actions={
                 <button
-                  onClick={() => setIsTeacherModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md shadow-[#FFC107]/20 flex items-center space-x-2 transition-all cursor-pointer"
+                  onClick={handleOpenNewTeacher}
+                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] shadow-md shadow-[#D9232E]/20 flex items-center space-x-2 transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Novo Professor</span>
@@ -2731,21 +3126,81 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             />
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {teachers.map((t) => (
-                <div key={t.id} className="p-6 rounded-2xl bg-[#292929] border border-[#414141]">
-                  <div className="w-12 h-12 rounded-2xl bg-blue-950 border border-blue-800 flex items-center justify-center font-bold text-white mb-4">
-                    {t.app_users?.full_name?.substring(0, 2).toUpperCase() || "PR"}
+              {teachers.map((t) => {
+                const photo = t.photo_url || t.app_users?.avatar_url;
+                return (
+                  <div key={t.id} className="p-6 rounded-2xl bg-[#25272D] border border-[#3C4049] flex flex-col justify-between shadow-lg">
+                    <div>
+                      <div className="flex items-center justify-between mb-4">
+                        {photo ? (
+                          <img
+                            src={photo}
+                            alt={t.app_users?.full_name || "Professor"}
+                            className="w-14 h-14 rounded-2xl object-cover border border-[#3C4049] bg-[#18191C]"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-2xl bg-blue-950 border border-blue-800 flex items-center justify-center font-bold text-white text-base">
+                            {t.app_users?.full_name?.substring(0, 2).toUpperCase() || "PR"}
+                          </div>
+                        )}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                            t.is_active !== false
+                              ? "bg-emerald-950/80 text-emerald-400 border border-emerald-800/80"
+                              : "bg-zinc-800 text-zinc-400 border border-zinc-700"
+                          }`}
+                        >
+                          {t.is_active !== false ? "Ativo" : "Inativo"}
+                        </span>
+                      </div>
+
+                      <h4 className="font-bold text-lg text-white">{t.app_users?.full_name}</h4>
+                      <p className="text-xs text-zinc-400">{t.app_users?.email}</p>
+                      {t.app_users?.phone && (
+                        <p className="text-xs text-zinc-300 mt-1 flex items-center space-x-1.5">
+                          <Phone className="w-3 h-3 text-[#979BA6]" />
+                          <span>{maskPhone(t.app_users.phone)}</span>
+                        </p>
+                      )}
+                      {t.federation_registry && (
+                        <p className="text-xs text-cyan-400 mt-2">Reg. Federação: {t.federation_registry}</p>
+                      )}
+                      {t.biography && (
+                        <p className="text-xs text-zinc-400 mt-3 line-clamp-2">{t.biography}</p>
+                      )}
+                    </div>
+
+                    <div className="mt-5 pt-4 border-t border-[#3C4049] flex items-center justify-end space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => setViewingTeacher(t)}
+                        className="px-3 py-2 rounded-xl bg-[#1F2126] hover:bg-[#2F3239] text-zinc-200 text-xs font-semibold flex items-center space-x-1.5 border border-[#3C4049] cursor-pointer"
+                        title="Visualizar ficha do professor"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>Visualizar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditTeacher(t)}
+                        className="px-3 py-2 rounded-xl bg-[#2F3239] hover:bg-zinc-700 text-zinc-100 text-xs font-semibold flex items-center space-x-1.5 border border-[#3C4049] cursor-pointer"
+                        title="Editar dados e foto do professor"
+                      >
+                        <Edit2 className="w-3.5 h-3.5 text-blue-400" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTeacher(t)}
+                        className="p-2 rounded-xl bg-red-950/40 hover:bg-red-900/60 border border-red-800/40 text-red-400 cursor-pointer"
+                        title="Excluir professor"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <h4 className="font-bold text-lg text-white">{t.app_users?.full_name}</h4>
-                  <p className="text-xs text-zinc-400">{t.app_users?.email}</p>
-                  {t.federation_registry && (
-                    <p className="text-xs text-cyan-400 mt-2">Reg. Federação: {t.federation_registry}</p>
-                  )}
-                  {t.biography && (
-                    <p className="text-xs text-zinc-400 mt-3 line-clamp-2">{t.biography}</p>
-                  )}
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -2754,13 +3209,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {activeTab === "admins" && adminUser?.role !== "teacher" && (
           <div className="space-y-6">
             <AppHeader
-              icon={<ShieldCheck className="w-6 h-6 text-[#FFC107]" />}
+              icon={<ShieldCheck className="w-6 h-6 text-[#FF4D58]" />}
               title="Administradores da Academia"
               description="Gestores com acesso ao painel administrativo, matrículas, faturas e controle operacional."
               actions={
                 <button
                   onClick={handleOpenNewAdmin}
-                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md shadow-[#FFC107]/20 flex items-center space-x-2 transition-all cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] shadow-md shadow-[#D9232E]/20 flex items-center space-x-2 transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Novo Administrador</span>
@@ -2769,7 +3224,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             />
 
             {admins.length === 0 ? (
-              <div className="p-12 text-center text-zinc-400 bg-[#292929] rounded-2xl border border-[#414141]">
+              <div className="p-12 text-center text-zinc-400 bg-[#25272D] rounded-2xl border border-[#3C4049]">
                 <ShieldCheck className="w-10 h-10 text-purple-400 mx-auto mb-3" />
                 <h3 className="text-base font-bold text-white">Nenhum administrador listado</h3>
                 <p className="text-xs text-zinc-400 mt-1 max-w-sm mx-auto">
@@ -2789,13 +3244,21 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 {admins.map((adm) => (
                   <div
                     key={adm.id}
-                    className="p-6 rounded-2xl bg-[#292929] border border-[#414141] flex flex-col justify-between hover:border-[#414141] transition-all shadow-lg"
+                    className="p-6 rounded-2xl bg-[#25272D] border border-[#3C4049] flex flex-col justify-between hover:border-[#3C4049] transition-all shadow-lg"
                   >
                     <div>
                       <div className="flex items-center justify-between mb-4">
-                        <div className="w-12 h-12 rounded-2xl bg-purple-950/80 border border-purple-800 flex items-center justify-center font-bold text-purple-300">
-                          {adm.fullName?.substring(0, 2).toUpperCase() || "AD"}
-                        </div>
+                        {adm.avatarUrl ? (
+                          <img
+                            src={adm.avatarUrl}
+                            alt={adm.fullName || "Administrador"}
+                            className="w-14 h-14 rounded-2xl object-cover border border-[#3C4049] bg-[#18191C]"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-2xl bg-purple-950/80 border border-purple-800 flex items-center justify-center font-bold text-purple-300">
+                            {adm.fullName?.substring(0, 2).toUpperCase() || "AD"}
+                          </div>
+                        )}
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                             adm.status === "active"
@@ -2810,29 +3273,29 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       <h4 className="font-bold text-lg text-white">{adm.fullName}</h4>
                       <p className="text-xs text-zinc-400 mt-0.5">{adm.email}</p>
 
-                      <div className="mt-4 pt-4 border-t border-[#414141] space-y-1.5 text-xs text-zinc-400">
+                      <div className="mt-4 pt-4 border-t border-[#3C4049] space-y-1.5 text-xs text-zinc-400">
                         {adm.phone && (
                           <p className="flex items-center space-x-2">
-                            <Phone className="w-3.5 h-3.5 text-zinc-500" />
+                            <Phone className="w-3.5 h-3.5 text-[#979BA6]" />
                             <span>{maskPhone(adm.phone)}</span>
                           </p>
                         )}
                         {adm.cpf && (
                           <p className="flex items-center space-x-2 font-mono">
-                            <span className="text-zinc-500 text-[10px]">CPF:</span>
+                            <span className="text-[#979BA6] text-[10px]">CPF:</span>
                             <span>{maskCpf(adm.cpf)}</span>
                           </p>
                         )}
-                        <p className="text-[11px] text-zinc-500 pt-1">
+                        <p className="text-[11px] text-[#979BA6] pt-1">
                           Perfil: <strong>Administrador do Dojô</strong>
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-6 pt-4 border-t border-[#414141] flex items-center justify-end space-x-2">
+                    <div className="mt-6 pt-4 border-t border-[#3C4049] flex items-center justify-end space-x-2">
                       <button
                         onClick={() => handleOpenEditAdmin(adm)}
-                        className="px-3.5 py-2 rounded-xl bg-[#333333] hover:bg-[#333333] text-zinc-200 text-xs font-semibold flex items-center space-x-1.5 transition-colors border border-[#414141] cursor-pointer"
+                        className="px-3.5 py-2 rounded-xl bg-[#2F3239] hover:bg-[#2F3239] text-zinc-200 text-xs font-semibold flex items-center space-x-1.5 transition-colors border border-[#3C4049] cursor-pointer"
                         title="Editar dados cadastrais e senha"
                       >
                         <Edit2 className="w-3.5 h-3.5 text-blue-400" />
@@ -2862,13 +3325,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {activeTab === "classes" && (
           <div className="space-y-6">
             <AppHeader
-              icon={<Calendar className="w-6 h-6 text-[#FFC107]" />}
+              icon={<Calendar className="w-6 h-6 text-[#FF4D58]" />}
               title="Grade de Turmas & Horários"
               description="Gerenciamento de turmas, modalidades, horários semanais e professores responsáveis."
               actions={
                 <button
                   onClick={() => setIsClassModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md shadow-[#FFC107]/20 flex items-center space-x-2 transition-all cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] shadow-md shadow-[#D9232E]/20 flex items-center space-x-2 transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Criar Nova Turma</span>
@@ -2878,7 +3341,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
             <div className="space-y-4">
               {classes.map((c) => (
-                <div key={c.id} className="p-6 rounded-2xl bg-[#292929] border border-[#414141] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div key={c.id} className="p-6 rounded-2xl bg-[#25272D] border border-[#3C4049] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div>
                     <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded bg-blue-950 text-cyan-400 border border-blue-900">
                       {c.modalities?.name} &bull; {c.age_group}
@@ -2891,7 +3354,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
                   <div className="flex flex-wrap gap-2">
                     {(c.class_schedules || []).map((s: any) => (
-                      <span key={s.id} className="px-3 py-1 rounded-xl text-xs font-semibold bg-[#191919] border border-[#414141] text-slate-200">
+                      <span key={s.id} className="px-3 py-1 rounded-xl text-xs font-semibold bg-[#1F2126] border border-[#3C4049] text-slate-200">
                         {daysOfWeek[s.day_of_week]}: {s.start_time.substring(0, 5)} - {s.end_time.substring(0, 5)}
                       </span>
                     ))}
@@ -2911,24 +3374,24 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               description="Acompanhe os check-ins realizados pelos atletas ou lance presenças da turma em tempo real."
             />
 
-            <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] flex items-center space-x-3 text-xs text-zinc-300">
+            <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] flex items-center space-x-3 text-xs text-zinc-300">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
               <span>
                 <strong>Chamada Autônoma:</strong> Os check-ins nas aulas são realizados diretamente pelos próprios alunos através dos seus respectivos <strong>Painéis do Aluno</strong> (com janela de 24h antes a 3h após a aula). O painel abaixo permite visualizar as presenças confirmadas pelos atletas e realizar ajustes manuais caso necessário.
               </span>
             </div>
 
-            <div className="p-6 rounded-2xl bg-[#292929] border border-[#414141] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="p-6 rounded-2xl bg-[#25272D] border border-[#3C4049] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <h3 className="text-base font-bold text-white">Controle de Presença da Turma</h3>
-                <p className="text-xs text-[#A5A5A5]">Selecione a turma e a data para gerenciar as presenças no tatame.</p>
+                <p className="text-xs text-[#C4C6CC]">Selecione a turma e a data para gerenciar as presenças no tatame.</p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                 <select
                   value={selectedClassId}
                   onChange={(e) => setSelectedClassId(e.target.value)}
-                  className="bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                  className="bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                 >
                   {classes.map((c) => (
                     <option key={c.id} value={c.id}>{c.name} ({c.modalities?.name})</option>
@@ -2939,7 +3402,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   type="date"
                   value={rollCallDate}
                   onChange={(e) => setRollCallDate(e.target.value)}
-                  className="bg-[#191919] border border-[#414141] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
+                  className="bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
                 />
 
                 <button
@@ -2953,7 +3416,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               </div>
             </div>
 
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl p-6">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl p-6">
               {students.length === 0 ? (
                 <p className="text-xs text-slate-500 text-center py-10">Nenhum aluno cadastrado para esta turma.</p>
               ) : (
@@ -2966,7 +3429,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                         className={`p-4 rounded-2xl border transition-all flex items-center justify-between ${
                           isPresent
                             ? "bg-blue-950/40 border-cyan-500/50"
-                            : "bg-[#191919] border-[#414141]"
+                            : "bg-[#1F2126] border-[#3C4049]"
                         }`}
                       >
                         <div>
@@ -3009,7 +3472,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               actions={
                 <button
                   onClick={() => setIsInvoiceModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md shadow-[#FFC107]/20 flex items-center space-x-2 transition-all cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] shadow-md shadow-[#D9232E]/20 flex items-center space-x-2 transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Emitir Nova Cobrança</span>
@@ -3029,7 +3492,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 title="A Receber (No Prazo)"
                 value={formatCurrency(financialReport?.totalPending || 0)}
                 subtitle={`${financialReport?.counts?.pending || 0} faturas pendentes`}
-                icon={<Clock className="w-5 h-5 text-[#FFC107]" />}
+                icon={<Clock className="w-5 h-5 text-[#FF4D58]" />}
               />
 
               <MetricCard
@@ -3048,7 +3511,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             </div>
 
             {/* Configuração PIX da Academia */}
-            <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] shadow-xl">
+            <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] shadow-xl">
               <div className="flex items-center space-x-2 text-cyan-400 mb-2">
                 <QrCode className="w-5 h-5 text-cyan-400" />
                 <h3 className="font-bold text-white text-base">Configuração da Chave PIX da Academia</h3>
@@ -3063,7 +3526,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Tipo de Chave *</label>
                     <select
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
                       value={pixSettings.keyType}
                       onChange={(e) => {
                         const newType = e.target.value as any;
@@ -3094,7 +3557,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                         pixSettings.keyType === "phone" ? "(11) 99999-9999" :
                         pixSettings.keyType === "email" ? "contato@academia.com.br" : "Chave EVP ou Token"
                       }
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
                       value={pixSettings.pixKey}
                       onChange={(e) => setPixSettings({ ...pixSettings, pixKey: maskPixKey(e.target.value, pixSettings.keyType) })}
                     />
@@ -3108,7 +3571,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       step="0.01"
                       min="0"
                       placeholder="Ex: 150.00 (ou em branco p/ livre)"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
                       value={pixSettings.amount || ""}
                       onChange={(e) => setPixSettings({ ...pixSettings, amount: e.target.value })}
                     />
@@ -3123,11 +3586,11 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       type="text"
                       required
                       placeholder="Nome oficial da academia ou titular"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
                       value={pixSettings.receiverName}
                       onChange={(e) => setPixSettings({ ...pixSettings, receiverName: e.target.value })}
                     />
-                    <span className="text-[10px] text-zinc-500 mt-1 block">
+                    <span className="text-[10px] text-[#979BA6] mt-1 block">
                       Nome que os alunos verão no comprovante bancário (máx 25 caracteres pelo BACEN).
                     </span>
                   </div>
@@ -3139,7 +3602,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     </label>
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <label className="cursor-pointer px-4 py-2.5 bg-[#292929] hover:bg-[#333333] border border-[#414141] rounded-xl text-xs font-semibold text-zinc-200 flex items-center space-x-2 transition-all shadow-sm">
+                        <label className="cursor-pointer px-4 py-2.5 bg-[#25272D] hover:bg-[#2F3239] border border-[#3C4049] rounded-xl text-xs font-semibold text-zinc-200 flex items-center space-x-2 transition-all shadow-sm">
                           <Upload className="w-3.5 h-3.5 text-cyan-400" />
                           <span>Selecionar Imagem do QR Code</span>
                           <input
@@ -3149,12 +3612,12 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                             onChange={handleQrCodeFileUpload}
                           />
                         </label>
-                        <span className="text-[10px] text-zinc-500">ou informe a URL</span>
+                        <span className="text-[10px] text-[#979BA6]">ou informe a URL</span>
                       </div>
                       <input
                         type="url"
                         placeholder="https://.../meu-qrcode.png"
-                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                        className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-cyan-500 transition-colors"
                         value={pixSettings.qrCodeCustomImageUrl}
                         onChange={(e) => setPixSettings({ ...pixSettings, qrCodeCustomImageUrl: e.target.value })}
                       />
@@ -3168,7 +3631,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 {/* VISUALIZAÇÃO DO QR CODE GERADO AUTOMATICAMENTE OU PRÓPRIO */}
                 <div className="pt-2">
                   {autoGeneratedPix ? (
-                    <div className="p-6 rounded-2xl bg-[#191919] border border-emerald-500/30 flex flex-col md:flex-row items-center gap-6 shadow-inner">
+                    <div className="p-6 rounded-2xl bg-[#1F2126] border border-emerald-500/30 flex flex-col md:flex-row items-center gap-6 shadow-inner">
                       <div className="shrink-0 bg-white p-2 rounded-2xl shadow-lg">
                         {pixSettings.qrCodeCustomImageUrl ? (
                           <img
@@ -3208,7 +3671,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           <button
                             type="button"
                             onClick={() => copyToClipboard(autoGeneratedPix.payload)}
-                            className="px-4 py-2 rounded-xl text-xs font-bold bg-[#292929] hover:bg-[#333333] text-white border border-[#414141] flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
+                            className="px-4 py-2 rounded-xl text-xs font-bold bg-[#25272D] hover:bg-[#2F3239] text-white border border-[#3C4049] flex items-center space-x-1.5 transition-all shadow-sm cursor-pointer"
                           >
                             <Copy className="w-3.5 h-3.5 text-cyan-400" />
                             <span>Copiar Código Copia e Cola</span>
@@ -3228,7 +3691,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       </div>
                     </div>
                   ) : (
-                    <div className="p-6 rounded-2xl bg-[#191919]/60 border border-dashed border-[#414141] text-center text-zinc-500">
+                    <div className="p-6 rounded-2xl bg-[#1F2126]/60 border border-dashed border-[#3C4049] text-center text-[#979BA6]">
                       <p className="text-xs">
                         Preencha a chave PIX acima para gerar o QR Code oficial automaticamente.
                       </p>
@@ -3249,9 +3712,30 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               </form>
             </div>
 
+            {/* Histórico Financeiro por Competência */}
+            {financialReport?.monthlyHistory?.length > 0 && (
+              <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] space-y-4">
+                <h3 className="font-bold text-base text-[#F4F4F1]">Histórico Financeiro por Competência</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {financialReport.monthlyHistory.slice(0, 8).map((mh: any) => {
+                    const [yr, mo] = String(mh.month).split("-");
+                    const label = new Date(Number(yr), Number(mo) - 1, 1).toLocaleString("pt-BR", { month: "short", year: "numeric" });
+                    return (
+                      <div key={mh.month} className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] space-y-1.5">
+                        <p className="text-xs font-black uppercase text-[#F4F4F1]">{label}</p>
+                        <p className="text-xs text-emerald-300">Recebido: <strong>{formatCurrency(mh.paid)}</strong></p>
+                        <p className="text-xs text-[#C4C6CC]">Pendente: {formatCurrency(mh.pending)}</p>
+                        {mh.overdue > 0 && <p className="text-xs text-red-300">Vencido: {formatCurrency(mh.overdue)}</p>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Faturas */}
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl overflow-hidden">
-              <div className="p-6 border-b border-[#414141]">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl overflow-hidden">
+              <div className="p-6 border-b border-[#3C4049]">
                 <h3 className="font-bold text-base text-white">Faturas Emitidas</h3>
               </div>
 
@@ -3262,7 +3746,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               ) : (
                 <div className="divide-y divide-slate-800 overflow-x-auto">
                   {invoices.map((inv) => (
-                    <div key={inv.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#333333]/40">
+                    <div key={inv.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#2F3239]/40">
                       <div className="flex items-start space-x-4">
                         <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center font-bold text-white shrink-0">
                           <DollarSign className="w-5 h-5 text-emerald-400" />
@@ -3273,28 +3757,30 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                             <span
                               className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                                 inv.status === "paid"
-                                  ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                                  ? "bg-emerald-950 text-emerald-300 border border-emerald-700"
                                   : inv.status === "overdue"
-                                  ? "bg-red-950 text-red-400 border border-red-800"
-                                  : "bg-amber-950 text-amber-400 border border-amber-800"
+                                  ? "bg-red-950 text-red-300 border border-red-700"
+                                  : inv.status === "cancelled"
+                                  ? "bg-zinc-800 text-[#C4C6CC] border border-zinc-600"
+                                  : "bg-amber-950 text-amber-300 border border-amber-700"
                               }`}
                             >
-                              {inv.status === "paid" ? "Pago" : inv.status === "overdue" ? "Vencido" : "Pendente"}
+                              {inv.status === "paid" ? "Pago" : inv.status === "overdue" ? "Vencido" : inv.status === "cancelled" ? "Cancelada" : "Pendente"}
                             </span>
                           </div>
-                          <p className="text-xs text-zinc-400 mt-1">
-                            Vencimento: {new Date(inv.due_date).toLocaleDateString("pt-BR")} {inv.notes && `&bull; ${inv.notes}`}
+                          <p className="text-xs text-[#C4C6CC] mt-1">
+                            Vencimento: {new Date(inv.due_date + "T12:00:00").toLocaleDateString("pt-BR")} {inv.notes && `• ${inv.notes}`}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex items-center space-x-4 self-end sm:self-center">
+                      <div className="flex items-center space-x-3 self-end sm:self-center">
                         <span className="text-base font-black text-white">{formatCurrency(Number(inv.amount))}</span>
-                        {inv.status !== "paid" && (
+                        {inv.status !== "paid" && inv.status !== "cancelled" && (
                           <div className="flex items-center space-x-2">
                             <button
                               onClick={() => handleOpenPixModal(inv)}
-                              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-950 text-cyan-300 border border-blue-800 hover:bg-blue-900 flex items-center space-x-1.5"
+                              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-950 text-cyan-300 border border-blue-800 hover:bg-blue-900 flex items-center space-x-1.5 cursor-pointer"
                             >
                               <QrCode className="w-3.5 h-3.5" />
                               <span>PIX</span>
@@ -3304,10 +3790,18 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                                 setSelectedInvoice(inv);
                                 setIsPayInvoiceModalOpen(true);
                               }}
-                              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center space-x-1.5"
+                              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center space-x-1.5 cursor-pointer"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>Baixa</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCancelInvoice(inv.id)}
+                              className="p-2 rounded-xl text-xs font-bold bg-red-950/60 hover:bg-red-900/70 text-red-300 border border-red-700/50 cursor-pointer"
+                              title="Cancelar cobrança"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         )}
@@ -3324,12 +3818,12 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {activeTab === "crm" && adminUser?.role !== "teacher" && (
           <div className="space-y-6">
             <AppHeader
-              icon={<MessageSquare className="w-6 h-6 text-[#FFC107]" />}
+              icon={<MessageSquare className="w-6 h-6 text-[#FF4D58]" />}
               title="Funil de Captação & Leads"
               description="Contatos interessados captados pela landing page pública da academia para conversão no WhatsApp."
             />
 
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl overflow-hidden">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl overflow-hidden">
               {leads.length === 0 ? (
                 <div className="p-16 text-center text-slate-500">
                   <p className="text-sm">Nenhum lead de aula experimental recebido ainda.</p>
@@ -3343,7 +3837,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     )}`;
 
                     return (
-                      <div key={ld.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#333333]/40">
+                      <div key={ld.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#2F3239]/40">
                         <div>
                           <div className="flex items-center space-x-2">
                             <h4 className="font-bold text-base text-white">{ld.name}</h4>
@@ -3382,7 +3876,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           <select
                             value={ld.status}
                             onChange={(e) => handleUpdateLeadStatus(ld.id, e.target.value)}
-                            className="bg-[#191919] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                            className="bg-[#1F2126] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                           >
                             <option value="new">Novo Lead</option>
                             <option value="scheduled">Agendado</option>
@@ -3402,69 +3896,25 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
         {/* ABA: BIBLIOTECA DE TÉCNICAS */}
         {activeTab === "techniques" && (
-          <div className="space-y-6">
-            <AppHeader
-              icon={<BookOpen className="w-6 h-6 text-[#FFC107]" />}
-              title="Biblioteca Técnica & Currículo"
-              description="Repositório pedagógico de golpes, posições fundamentais e vídeos de treinamento."
-              actions={
-                <button
-                  onClick={() => setIsTechniqueModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md shadow-[#FFC107]/20 flex items-center space-x-2 transition-all cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Nova Técnica</span>
-                </button>
-              }
-            />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {techniques.length === 0 ? (
-                <p className="text-xs text-slate-500 col-span-3 text-center py-12">Nenhuma técnica cadastrada ainda.</p>
-              ) : (
-                techniques.map((tech) => (
-                  <div key={tech.id} className="p-6 rounded-2xl bg-[#292929] border border-[#414141] flex flex-col justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-950 text-cyan-400 border border-blue-900">
-                        {tech.category} &bull; {tech.modalities?.name}
-                      </span>
-                      <h4 className="font-bold text-base text-white mt-2">{tech.title}</h4>
-                      {tech.description && (
-                        <p className="text-xs text-zinc-400 mt-2 line-clamp-3 leading-relaxed">{tech.description}</p>
-                      )}
-                    </div>
-
-                    {tech.video_url && (
-                      <div className="mt-4 pt-4 border-t border-[#414141]">
-                        <a
-                          href={tech.video_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center space-x-1.5 text-xs text-cyan-400 hover:text-cyan-300 font-semibold"
-                        >
-                          <Video className="w-4 h-4" />
-                          <span>Assistir Vídeo Demonstrativo</span>
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+          <TechniquesLibrarySection
+            slug={slug}
+            techniques={techniques}
+            modalities={data?.tenant?.modalities || []}
+            onRefresh={loadData}
+          />
         )}
 
         {/* ABA: MURAL DE COMUNICADOS */}
         {activeTab === "announcements" && (
           <div className="space-y-6">
             <AppHeader
-              icon={<Bell className="w-6 h-6 text-[#FFC107]" />}
+              icon={<Bell className="w-6 h-6 text-[#FF4D58]" />}
               title="Mural de Comunicados"
               description="Avisos oficiais, eventos e comunicados transmitidos aos alunos e responsáveis."
               actions={
                 <button
-                  onClick={() => setIsAnnouncementModalOpen(true)}
-                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#FFC107] hover:bg-[#E5A900] text-[#191919] shadow-md shadow-[#FFC107]/20 flex items-center space-x-2 transition-all cursor-pointer"
+                  onClick={handleOpenNewAnnouncement}
+                  className="px-4 py-2.5 rounded-xl font-black text-xs bg-[#D9232E] hover:bg-[#B51A24] text-[#F4F4F1] shadow-md shadow-[#D9232E]/20 flex items-center space-x-2 transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Publicar Aviso</span>
@@ -3477,17 +3927,52 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 <p className="text-xs text-slate-500 text-center py-12">Nenhum comunicado publicado no mural.</p>
               ) : (
                 announcements.map((ann) => (
-                  <div key={ann.id} className="p-6 rounded-2xl bg-[#292929] border border-[#414141]">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-900">
-                        Comunicado Geral
-                      </span>
-                      <span className="text-xs text-slate-500">
-                        {new Date(ann.created_at).toLocaleDateString("pt-BR")}
-                      </span>
+                  <div key={ann.id} className="p-6 rounded-2xl bg-[#25272D] border border-[#3C4049] space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center space-x-2">
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-900">
+                          {ann.target_type === "modality"
+                            ? "Por Modalidade"
+                            : ann.target_type === "class"
+                            ? "Por Turma"
+                            : "Comunicado Geral"}
+                        </span>
+                        <span className="text-xs text-zinc-400">
+                          {new Date(ann.created_at).toLocaleDateString("pt-BR")}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center space-x-2">
+                        <button
+                          type="button"
+                          onClick={() => setViewingAnnouncement(ann)}
+                          className="px-3 py-1.5 rounded-lg bg-[#1F2126] hover:bg-[#2F3239] border border-[#3C4049] text-zinc-200 text-xs font-semibold flex items-center space-x-1 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>Visualizar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditAnnouncement(ann)}
+                          className="px-3 py-1.5 rounded-lg bg-[#2F3239] hover:bg-zinc-700 border border-[#3C4049] text-zinc-100 text-xs font-semibold flex items-center space-x-1 cursor-pointer"
+                        >
+                          <Edit2 className="w-3.5 h-3.5 text-blue-400" />
+                          <span>Editar</span>
+                        </button>
+                        {adminUser?.role !== "teacher" && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAnnouncement(ann)}
+                            className="p-1.5 rounded-lg bg-red-950/40 hover:bg-red-900/60 border border-red-800/40 text-red-400 cursor-pointer"
+                            title="Excluir aviso"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <h3 className="font-bold text-lg text-white">{ann.title}</h3>
-                    <p className="text-xs text-zinc-300 mt-2 leading-relaxed whitespace-pre-line">{ann.content}</p>
+                    <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-line line-clamp-3">{ann.content}</p>
                   </div>
                 ))
               )}
@@ -3499,12 +3984,12 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {activeTab === "cbjj" && hasJiuJitsu && (
           <div className="space-y-6">
             <AppHeader
-              icon={<Award className="w-6 h-6 text-[#FFC107]" />}
+              icon={<Award className="w-6 h-6 text-[#FF4D58]" />}
               title="Central Normativa CBJJ / IBJJF"
               description="Auditor inteligente de graduações, regras oficiais, tempos de carência e normas de uniformes."
             />
             {/* Header da Central Normativa */}
-            <div className="p-6 rounded-3xl bg-[#292929] border border-amber-500/30 shadow-xl">
+            <div className="p-6 rounded-3xl bg-[#25272D] border border-amber-500/30 shadow-xl">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="flex items-center space-x-4">
                   <div className="w-14 h-14 rounded-2xl bg-amber-500 flex items-center justify-center text-slate-950 font-black shadow-md shrink-0">
@@ -3529,7 +4014,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     href="https://cbjj.com.br/graduation-system"
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-2 rounded-xl bg-[#191919]/80 hover:bg-[#292929] border border-[#414141] hover:border-amber-500/40 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center space-x-1.5"
+                    className="px-3 py-2 rounded-xl bg-[#1F2126]/80 hover:bg-[#25272D] border border-[#3C4049] hover:border-amber-500/40 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center space-x-1.5"
                   >
                     <span>Graduações</span>
                     <ExternalLink className="w-3 h-3 text-amber-400" />
@@ -3538,7 +4023,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     href="https://cbjj.com.br/uniform"
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-2 rounded-xl bg-[#191919]/80 hover:bg-[#292929] border border-[#414141] hover:border-cyan-500/40 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center space-x-1.5"
+                    className="px-3 py-2 rounded-xl bg-[#1F2126]/80 hover:bg-[#25272D] border border-[#3C4049] hover:border-cyan-500/40 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center space-x-1.5"
                   >
                     <span>Uniformes</span>
                     <ExternalLink className="w-3 h-3 text-cyan-400" />
@@ -3547,10 +4032,10 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     href="https://cbjj.com.br/books-videos"
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-2 rounded-xl bg-[#191919]/80 hover:bg-[#292929] border border-[#414141] hover:border-[#FFC107]/40 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center space-x-1.5"
+                    className="px-3 py-2 rounded-xl bg-[#1F2126]/80 hover:bg-[#25272D] border border-[#3C4049] hover:border-[#D9232E]/40 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center space-x-1.5"
                   >
                     <span>Livro de Regras & Vídeos</span>
-                    <ExternalLink className="w-3 h-3 text-[#FFC107]" />
+                    <ExternalLink className="w-3 h-3 text-[#FF4D58]" />
                   </a>
                 </div>
               </div>
@@ -3559,9 +4044,9 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             {/* Grid Principal: Chat Normativo + Validador de Atletas */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
               {/* Coluna 1: Consultor Inteligente (Chat LLM com 3 áreas temáticas) */}
-              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] shadow-xl flex flex-col justify-between">
+              <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] shadow-xl flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center space-x-2 text-[#FFC107] mb-2">
+                  <div className="flex items-center space-x-2 text-[#FF4D58] mb-2">
                     <Sparkles className="w-5 h-5" />
                     <h3 className="font-bold text-white text-base">Consultor Inteligente CBJJ / IBJJF</h3>
                   </div>
@@ -3580,7 +4065,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           setCbjjQuery(q);
                           handleQueryCbjj(undefined, q);
                         }}
-                        className="px-2 py-0.5 rounded-md bg-[#191919] border border-[#414141] hover:border-amber-500/50 text-[11px] text-zinc-400 hover:text-amber-300 transition-all"
+                        className="px-2 py-0.5 rounded-md bg-[#1F2126] border border-[#3C4049] hover:border-amber-500/50 text-[11px] text-zinc-400 hover:text-amber-300 transition-all"
                       >
                         Idade Faixa Azul?
                       </button>
@@ -3591,14 +4076,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           setCbjjQuery(q);
                           handleQueryCbjj(undefined, q);
                         }}
-                        className="px-2 py-0.5 rounded-md bg-[#191919] border border-[#414141] hover:border-amber-500/50 text-[11px] text-zinc-400 hover:text-amber-300 transition-all"
+                        className="px-2 py-0.5 rounded-md bg-[#1F2126] border border-[#3C4049] hover:border-amber-500/50 text-[11px] text-zinc-400 hover:text-amber-300 transition-all"
                       >
                         Carência Roxa ➔ Marrom?
                       </button>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
-                      <span className="text-[10px] text-[#FFC107] font-bold uppercase self-center mr-1">Uniformes:</span>
+                      <span className="text-[10px] text-[#FF4D58] font-bold uppercase self-center mr-1">Uniformes:</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -3606,7 +4091,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           setCbjjQuery(q);
                           handleQueryCbjj(undefined, q);
                         }}
-                        className="px-2 py-0.5 rounded-md bg-[#191919] border border-[#414141] hover:border-[#FFC107]/50 text-[11px] text-zinc-400 hover:text-[#FFC107] transition-all"
+                        className="px-2 py-0.5 rounded-md bg-[#1F2126] border border-[#3C4049] hover:border-[#D9232E]/50 text-[11px] text-zinc-400 hover:text-[#FF4D58] transition-all"
                       >
                         Cores Permitidas de Kimono?
                       </button>
@@ -3617,14 +4102,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           setCbjjQuery(q);
                           handleQueryCbjj(undefined, q);
                         }}
-                        className="px-2 py-0.5 rounded-md bg-[#191919] border border-[#414141] hover:border-[#FFC107]/50 text-[11px] text-zinc-400 hover:text-[#FFC107] transition-all"
+                        className="px-2 py-0.5 rounded-md bg-[#1F2126] border border-[#3C4049] hover:border-[#D9232E]/50 text-[11px] text-zinc-400 hover:text-[#FF4D58] transition-all"
                       >
                         Regulamento No-Gi?
                       </button>
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
-                      <span className="text-[10px] text-[#FFC107] font-bold uppercase self-center mr-1">Combate:</span>
+                      <span className="text-[10px] text-[#FF4D58] font-bold uppercase self-center mr-1">Combate:</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -3632,7 +4117,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           setCbjjQuery(q);
                           handleQueryCbjj(undefined, q);
                         }}
-                        className="px-2 py-0.5 rounded-md bg-[#191919] border border-[#414141] hover:border-[#FFC107]/50 text-[11px] text-zinc-400 hover:text-[#FFC107] transition-all"
+                        className="px-2 py-0.5 rounded-md bg-[#1F2126] border border-[#3C4049] hover:border-[#D9232E]/50 text-[11px] text-zinc-400 hover:text-[#FF4D58] transition-all"
                       >
                         Faltas Gravíssimas (DQ)?
                       </button>
@@ -3643,7 +4128,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           setCbjjQuery(q);
                           handleQueryCbjj(undefined, q);
                         }}
-                        className="px-2 py-0.5 rounded-md bg-[#191919] border border-[#414141] hover:border-[#FFC107]/50 text-[11px] text-zinc-400 hover:text-[#FFC107] transition-all"
+                        className="px-2 py-0.5 rounded-md bg-[#1F2126] border border-[#3C4049] hover:border-[#D9232E]/50 text-[11px] text-zinc-400 hover:text-[#FF4D58] transition-all"
                       >
                         Tabela de Pontos?
                       </button>
@@ -3655,14 +4140,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <input
                       type="text"
                       placeholder="Ex: Pode dar chave de calcanhar na faixa preta com kimono?"
-                      className="flex-1 bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#FFC107]"
+                      className="flex-1 bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#D9232E]"
                       value={cbjjQuery}
                       onChange={(e) => setCbjjQuery(e.target.value)}
                     />
                     <button
                       type="submit"
                       disabled={isCbjjLoading || !cbjjQuery.trim()}
-                      className="px-4 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs font-bold transition-all disabled:opacity-50 flex items-center space-x-1.5 shadow-sm"
+                      className="px-4 py-2.5 rounded-xl bg-[#D9232E] hover:bg-[#B51A24] active:bg-[#94141C] text-[#F4F4F1] font-black text-xs font-bold transition-all disabled:opacity-50 flex items-center space-x-1.5 shadow-sm"
                     >
                       {isCbjjLoading ? (
                         <RefreshCw className="w-4 h-4 animate-spin" />
@@ -3675,8 +4160,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
                   {/* Resposta da IA */}
                   {cbjjAnswer && (
-                    <div className="p-4 rounded-2xl bg-[#191919] border border-blue-900/50 text-xs text-slate-200 leading-relaxed space-y-3">
-                      <div className="flex items-center justify-between text-[11px] text-cyan-400 font-bold border-b border-[#414141]/80 pb-2">
+                    <div className="p-4 rounded-2xl bg-[#1F2126] border border-blue-900/50 text-xs text-slate-200 leading-relaxed space-y-3">
+                      <div className="flex items-center justify-between text-[11px] text-cyan-400 font-bold border-b border-[#3C4049]/80 pb-2">
                         <span>Parecer Técnico Oficial CBJJ / IBJJF</span>
                         <span className="text-slate-500 font-normal">Fontes: cbjj.com.br</span>
                       </div>
@@ -3687,14 +4172,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   )}
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-[#414141]/80 text-[11px] text-slate-500 flex items-center justify-between">
+                <div className="mt-6 pt-4 border-t border-[#3C4049]/80 text-[11px] text-slate-500 flex items-center justify-between">
                   <span>Validação CBJJ / IBJJF 2026</span>
                   <span className="text-emerald-400 font-semibold">Regras, Uniformes & Graduação</span>
                 </div>
               </div>
 
               {/* Coluna 2: Simulador e Validador de Elegibilidade de Alunos */}
-              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] shadow-xl flex flex-col justify-between">
+              <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] shadow-xl flex flex-col justify-between">
                 <div>
                   <div className="flex items-center space-x-2 text-amber-400 mb-2">
                     <Shield className="w-5 h-5" />
@@ -3708,7 +4193,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <div>
                       <label className="block text-xs font-semibold text-zinc-300 mb-1">Selecione o Aluno</label>
                       <select
-                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                        className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                         value={cbjjStudentId}
                         onChange={(e) => setCbjjStudentId(e.target.value)}
                       >
@@ -3725,7 +4210,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       <div>
                         <label className="block text-xs font-semibold text-zinc-300 mb-1">Faixa Pretendida</label>
                         <select
-                          className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                          className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                           value={cbjjTargetBelt}
                           onChange={(e) => setCbjjTargetBelt(e.target.value)}
                         >
@@ -3759,7 +4244,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
                   {/* Resultado da Validação */}
                   {cbjjValidationResult && (
-                    <div className="mt-6 p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-3">
+                    <div className="mt-6 p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] space-y-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-white">
                           Idade Oficial do Atleta: <span className="text-cyan-400">{cbjjValidationResult.athleteAge} anos</span>
@@ -3790,7 +4275,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       </div>
 
                       {cbjjValidationResult.warnings?.length > 0 && (
-                        <div className="pt-2 border-t border-[#414141]/80 text-[11px] text-amber-300/90 space-y-1">
+                        <div className="pt-2 border-t border-[#3C4049]/80 text-[11px] text-amber-300/90 space-y-1">
                           <p className="font-bold text-amber-400 uppercase">Avisos Federativos Importantes:</p>
                           {cbjjValidationResult.warnings.map((w: string, idx: number) => (
                             <p key={idx}>⚠️ {w}</p>
@@ -3801,7 +4286,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   )}
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-[#414141]/80 text-[11px] text-slate-500">
+                <div className="mt-6 pt-4 border-t border-[#3C4049]/80 text-[11px] text-slate-500">
                   Idade calculada por ano civil: Ano Atual - Ano de Nascimento (Regra Oficial CBJJ)
                 </div>
               </div>
@@ -3815,7 +4300,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
             <AppHeader
               icon={<Building2 className="w-6 h-6 text-cyan-400" />}
               title="Dados & Configurações da Academia"
-              description="Gerencie as informações institucionais, canais de atendimento, endereço físico e identidade visual do dojo."
+              description="Gerencie as informações institucionais, canais de atendimento, endereço físico e identidade visual do tatame."
             />
 
             {academySettingsFeedback && (
@@ -3827,8 +4312,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
             <form onSubmit={handleSaveAcademySettings} className="space-y-6">
               {/* Bloco 1: Informações Institucionais */}
-              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2 border-b border-[#414141] pb-3">
+              <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] space-y-4">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2 border-b border-[#3C4049] pb-3">
                   <Building2 className="w-4 h-4 text-cyan-400" />
                   <span>Informações Institucionais</span>
                 </h3>
@@ -3842,7 +4327,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       value={academySettingsForm.tradeName}
                       onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, tradeName: e.target.value })}
                       placeholder="Ex: Dojô Tigre de Ouro BJJ"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"
                     />
                   </div>
 
@@ -3853,7 +4338,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       value={academySettingsForm.legalName}
                       onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, legalName: e.target.value })}
                       placeholder="Ex: Tigre de Ouro Centro de Artes Marciais LTDA"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"
                     />
                   </div>
                 </div>
@@ -3865,7 +4350,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     value={academySettingsForm.slogan}
                     onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, slogan: e.target.value })}
                     placeholder="Ex: Forjando campeões no tatame e na vida."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"
                   />
                 </div>
 
@@ -3876,14 +4361,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     value={academySettingsForm.description}
                     onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, description: e.target.value })}
                     placeholder="Conte sobre a linhagem, história da academia, propósito e diferenciais..."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-cyan-500"
                   />
                 </div>
               </div>
 
               {/* Bloco 2: Contatos & Atendimento */}
-              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2 border-b border-[#414141] pb-3">
+              <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] space-y-4">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2 border-b border-[#3C4049] pb-3">
                   <Phone className="w-4 h-4 text-emerald-400" />
                   <span>Canais de Atendimento & WhatsApp</span>
                 </h3>
@@ -3896,41 +4381,43 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <input
                       type="text"
                       required
+                      maxLength={15}
                       value={academySettingsForm.whatsapp}
-                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, whatsapp: e.target.value })}
+                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, whatsapp: maskPhone(e.target.value) })}
                       placeholder="Ex: (61) 99999-8888"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-emerald-500"
                     />
-                    <p className="text-[10px] text-zinc-400 mt-1">Este número será acionado pelos botões de contato da Landing Page.</p>
+                    <p className="text-[10px] text-[#C4C6CC] mt-1">Este número será acionado pelos botões de contato da Landing Page.</p>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Telefone Fixo / Alternativo</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1.5">Telefone Fixo / Alternativo</label>
                     <input
                       type="text"
+                      maxLength={15}
                       value={academySettingsForm.phone}
-                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, phone: e.target.value })}
+                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, phone: maskPhone(e.target.value) })}
                       placeholder="Ex: (61) 3333-2222"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">E-mail Oficial</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1.5">E-mail Oficial</label>
                     <input
                       type="email"
                       value={academySettingsForm.email}
-                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, email: e.target.value })}
-                      placeholder="Ex: contato@dojo.com.br"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, email: maskEmail(e.target.value) })}
+                      placeholder="Ex: contato@tatame.com.br"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
               {/* Bloco 3: Endereço do Tatame */}
-              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2 border-b border-[#414141] pb-3">
+              <div className="p-6 rounded-3xl bg-[#25272D] border border-[#3C4049] space-y-4">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2 border-b border-[#3C4049] pb-3">
                   <MapPin className="w-4 h-4 text-amber-400" />
                   <span>Localização Física do Dojô</span>
                 </h3>
@@ -3943,7 +4430,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       value={academySettingsForm.street}
                       onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, street: e.target.value })}
                       placeholder="Ex: Av. Central do Tatame"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     />
                   </div>
 
@@ -3954,7 +4441,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       value={academySettingsForm.number}
                       onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, number: e.target.value })}
                       placeholder="Ex: 100 Bloco B"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     />
                   </div>
 
@@ -3965,7 +4452,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       value={academySettingsForm.neighborhood}
                       onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, neighborhood: e.target.value })}
                       placeholder="Ex: Asa Sul"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     />
                   </div>
 
@@ -3976,7 +4463,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       value={academySettingsForm.city}
                       onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, city: e.target.value })}
                       placeholder="Ex: Brasília"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     />
                   </div>
 
@@ -3988,79 +4475,39 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       value={academySettingsForm.state}
                       onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, state: e.target.value.toUpperCase() })}
                       placeholder="Ex: DF"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none uppercase"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none uppercase"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">CEP</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1.5">CEP</label>
                     <input
                       type="text"
+                      maxLength={9}
                       value={academySettingsForm.zip}
-                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, zip: e.target.value })}
+                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, zip: maskCep(e.target.value) })}
                       placeholder="Ex: 70000-000"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none"
                     />
                   </div>
                 </div>
               </div>
 
-              {/* Bloco 4: Identidade Visual & Cores */}
-              <div className="p-6 rounded-3xl bg-[#292929] border border-[#414141] space-y-4">
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center space-x-2 border-b border-[#414141] pb-3">
-                  <Sparkles className="w-4 h-4 text-purple-400" />
-                  <span>Identidade Visual & Cores do Tema</span>
-                </h3>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Cor Primária (Hexadecimal)</label>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="color"
-                        value={academySettingsForm.primaryColor}
-                        onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, primaryColor: e.target.value })}
-                        className="w-10 h-10 rounded-xl cursor-pointer bg-transparent border-0"
-                      />
-                      <input
-                        type="text"
-                        value={academySettingsForm.primaryColor}
-                        onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, primaryColor: e.target.value })}
-                        className="flex-1 bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white font-mono uppercase focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Cor Secundária (Hexadecimal)</label>
-                    <div className="flex items-center space-x-2">
-                      <input
-                        type="color"
-                        value={academySettingsForm.secondaryColor}
-                        onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, secondaryColor: e.target.value })}
-                        className="w-10 h-10 rounded-xl cursor-pointer bg-transparent border-0"
-                      />
-                      <input
-                        type="text"
-                        value={academySettingsForm.secondaryColor}
-                        onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, secondaryColor: e.target.value })}
-                        className="flex-1 bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white font-mono uppercase focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1.5">URL do Logotipo Oficial</label>
-                    <input
-                      type="text"
-                      value={academySettingsForm.logoUrl}
-                      onChange={(e) => setAcademySettingsForm({ ...academySettingsForm, logoUrl: e.target.value })}
-                      placeholder="https://.../logo.png"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                    />
-                  </div>
-                </div>
-              </div>
+              {/* Bloco 4: Upload de Logotipo & Identidade Visual */}
+              <VisualIdentityManager
+                uploadSlug={slug}
+                initialPrimaryColor={academySettingsForm.primaryColor}
+                initialSecondaryColor={academySettingsForm.secondaryColor}
+                initialLogoUrl={academySettingsForm.logoUrl}
+                onChange={(identity) =>
+                  setAcademySettingsForm((prev) => ({
+                    ...prev,
+                    primaryColor: identity.primaryColor,
+                    secondaryColor: identity.secondaryColor,
+                    logoUrl: identity.logoUrl,
+                  }))
+                }
+              />
 
               {/* Botão de Salvar Alterações */}
               <div className="flex justify-end pt-4">
@@ -4087,101 +4534,25 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
           </div>
         )}
 
-        {/* MODAL: NOVA TÉCNICA */}
-        {isTechniqueModalOpen && (
-          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-              <h3 className="text-xl font-black text-white mb-2">Adicionar Técnica ao Currículo</h3>
-
-              <form onSubmit={handleCreateTechnique} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Título da Técnica *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ex: Armlock da Guarda Fechada"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                    value={techniqueForm.title}
-                    onChange={(e) => setTechniqueForm({ ...techniqueForm, title: e.target.value })}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">Categoria</label>
-                    <select
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                      value={techniqueForm.category}
-                      onChange={(e) => setTechniqueForm({ ...techniqueForm, category: e.target.value })}
-                    >
-                      <option>Finalizações</option>
-                      <option>Raspagens</option>
-                      <option>Passagens de Guarda</option>
-                      <option>Quedas (Takedowns)</option>
-                      <option>Defesas & Escapes</option>
-                      <option>Transições</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">Modalidade</label>
-                    <select
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                      value={techniqueForm.modalityId}
-                      onChange={(e) => setTechniqueForm({ ...techniqueForm, modalityId: e.target.value })}
-                    >
-                      {(data?.tenant?.modalities || []).map((m: any) => (
-                        <option key={m.id} value={m.id}>{m.name}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1">URL do Vídeo Demonstrativo (YouTube/Vimeo)</label>
-                  <input
-                    type="url"
-                    placeholder="https://youtube.com/watch?v=..."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                    value={techniqueForm.videoUrl}
-                    onChange={(e) => setTechniqueForm({ ...techniqueForm, videoUrl: e.target.value })}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Instruções & Detalhes Técnicos</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Passo a passo, pegadas e detalhes fundamentais da posição..."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                    value={techniqueForm.description}
-                    onChange={(e) => setTechniqueForm({ ...techniqueForm, description: e.target.value })}
-                  />
-                </div>
-
-                <div className="flex justify-end space-x-3 pt-6 border-t border-[#414141]">
-                  <button
-                    type="button"
-                    onClick={() => setIsTechniqueModalOpen(false)}
-                    className="px-5 py-2.5 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    style={{ backgroundColor: primaryColor, color: textColorOnPrimary }}
-                    className="px-6 py-2.5 rounded-xl font-bold text-xs shadow-lg"
-                  >
-                    Salvar Técnica
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}{/* MODAL: NOVO COMUNICADO */}
+        {/* MODAL: NOVO / EDITAR COMUNICADO */}
         {isAnnouncementModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-              <h3 className="text-xl font-black text-white mb-2">Publicar Comunicado no Mural</h3>
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-xl font-black text-white">
+                  {editingAnnouncement ? "Editar Comunicado" : "Publicar Comunicado no Mural"}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsAnnouncementModalOpen(false);
+                    setEditingAnnouncement(null);
+                  }}
+                  className="text-zinc-400 hover:text-white"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
               <form onSubmit={handleCreateAnnouncement} className="space-y-4">
                 <div>
@@ -4190,7 +4561,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     type="text"
                     required
                     placeholder="Ex: Horários Especiais de Feriado"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={announcementForm.title}
                     onChange={(e) => setAnnouncementForm({ ...announcementForm, title: e.target.value })}
                   />
@@ -4202,16 +4573,19 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     rows={4}
                     required
                     placeholder="Escreva a mensagem para os alunos e responsáveis..."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={announcementForm.content}
                     onChange={(e) => setAnnouncementForm({ ...announcementForm, content: e.target.value })}
                   />
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-6 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-6 border-t border-[#3C4049]">
                   <button
                     type="button"
-                    onClick={() => setIsAnnouncementModalOpen(false)}
+                    onClick={() => {
+                      setIsAnnouncementModalOpen(false);
+                      setEditingAnnouncement(null);
+                    }}
                     className="px-5 py-2.5 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white"
                   >
                     Cancelar
@@ -4222,16 +4596,65 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     className="px-6 py-2.5 rounded-xl font-bold text-xs shadow-lg flex items-center space-x-1.5"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Publicar Agora</span>
+                    <span>{editingAnnouncement ? "Salvar Alterações" : "Publicar Agora"}</span>
                   </button>
                 </div>
               </form>
             </div>
           </div>
+        )}
+
+        {/* MODAL: VISUALIZAR COMUNICADO */}
+        {viewingAnnouncement && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-4">
+              <div className="flex items-start justify-between border-b border-[#3C4049] pb-4">
+                <div>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-950 text-amber-400 border border-amber-900">
+                    Comunicado Oficial
+                  </span>
+                  <h3 className="text-xl font-black text-white mt-2">{viewingAnnouncement.title}</h3>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Publicado em {new Date(viewingAnnouncement.created_at).toLocaleString("pt-BR")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setViewingAnnouncement(null)}
+                  className="text-zinc-400 hover:text-white p-1"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] text-sm text-zinc-200 whitespace-pre-line leading-relaxed max-h-80 overflow-y-auto">
+                {viewingAnnouncement.content}
+              </div>
+              <div className="flex justify-end space-x-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewingAnnouncement;
+                    setViewingAnnouncement(null);
+                    handleOpenEditAnnouncement(target);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#2F3239] hover:bg-zinc-700 text-xs font-semibold text-white border border-[#3C4049] cursor-pointer"
+                >
+                  Editar Aviso
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingAnnouncement(null)}
+                  className="px-4 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-zinc-200 cursor-pointer"
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
+          </div>
         )}{/* MODAL: EMITIR COBRANÇA */}
         {isInvoiceModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
               <h3 className="text-xl font-black text-white mb-1">Emitir Nova Cobrança</h3>
               <p className="text-xs text-zinc-400 mb-6">Gere uma fatura avulsa para um aluno matriculado.</p>
 
@@ -4240,7 +4663,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Selecione o Aluno *</label>
                   <select
                     required
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={invoiceForm.studentId}
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, studentId: e.target.value })}
                   >
@@ -4252,14 +4675,15 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">Valor (R$) *</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">Valor (R$) *</label>
                     <input
-                      type="number"
-                      step="0.01"
+                      type="text"
+                      inputMode="numeric"
                       required
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                      value={invoiceForm.amount}
-                      onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: e.target.value })}
+                      placeholder="R$ 150,00"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] font-mono focus:outline-none focus:border-[#D9232E]"
+                      value={typeof invoiceForm.amount === "string" && invoiceForm.amount.includes("R$") ? invoiceForm.amount : maskCurrency(Number(invoiceForm.amount || 0))}
+                      onChange={(e) => setInvoiceForm({ ...invoiceForm, amount: maskCurrency(e.target.value) })}
                     />
                   </div>
                   <div>
@@ -4267,7 +4691,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <input
                       type="date"
                       required
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={invoiceForm.dueDate}
                       onChange={(e) => setInvoiceForm({ ...invoiceForm, dueDate: e.target.value })}
                     />
@@ -4279,13 +4703,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <input
                     type="text"
                     placeholder="Ex: Mensalidade Jiu-Jitsu Novembro"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={invoiceForm.notes}
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, notes: e.target.value })}
                   />
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-6 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-6 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => setIsInvoiceModalOpen(false)}
@@ -4307,7 +4731,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         )}{/* MODAL: PIX & QR CODE DA FATURA */}
         {isPixModalOpen && currentPixData && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl text-center max-h-[90vh] overflow-y-auto">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl text-center max-h-[90vh] overflow-y-auto">
               <QrCode className="w-10 h-10 text-cyan-400 mx-auto mb-2" />
               <h3 className="text-xl font-black text-white">Pagamento via PIX</h3>
               <p className="text-xs text-zinc-400 mb-4">
@@ -4332,7 +4756,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 )}
               </div>
 
-              <div className="text-left bg-[#191919] p-4 rounded-xl border border-[#414141] text-xs text-zinc-300 space-y-1 mb-4">
+              <div className="text-left bg-[#1F2126] p-4 rounded-xl border border-[#3C4049] text-xs text-zinc-300 space-y-1 mb-4">
                 <p>Titular: <strong className="text-white">{currentPixData.receiverName}</strong></p>
                 <p>Chave PIX: <strong className="text-cyan-400">{currentPixData.pixKey}</strong></p>
               </div>
@@ -4340,7 +4764,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               <button
                 type="button"
                 onClick={() => copyToClipboard(currentPixData.pixCopyAndPaste)}
-                className="w-full py-3 rounded-xl font-black text-xs bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] shadow-sm flex items-center justify-center space-x-2 transition-all active:scale-[0.98]"
+                className="w-full py-3 rounded-xl font-black text-xs bg-[#D9232E] hover:bg-[#B51A24] active:bg-[#94141C] text-[#F4F4F1] shadow-sm flex items-center justify-center space-x-2 transition-all active:scale-[0.98]"
               >
                 <Copy className="w-4 h-4" />
                 <span>Copiar Código PIX Copia e Cola</span>
@@ -4360,7 +4784,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {/* MODAL: DAR BAIXA MANUAL */}
         {isPayInvoiceModalOpen && selectedInvoice && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-md w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
               <h3 className="text-xl font-black text-white mb-1">Dar Baixa Manual</h3>
               <p className="text-xs text-zinc-400 mb-6">
                 Confirmar recebimento de <strong className="text-white">{formatCurrency(Number(selectedInvoice.amount))}</strong> do atleta <strong className="text-white">{selectedInvoice.students?.app_users?.full_name}</strong>.
@@ -4370,7 +4794,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Forma de Pagamento</label>
                   <select
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={payForm.method}
                     onChange={(e) => setPayForm({ ...payForm, method: e.target.value as any })}
                   >
@@ -4385,13 +4809,13 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <input
                     type="text"
                     placeholder="Ex: Comprovante verificado no app do banco"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={payForm.notes}
                     onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })}
                   />
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-6 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-6 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => setIsPayInvoiceModalOpen(false)}
@@ -4412,7 +4836,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         )}{/* MODAL: MATRICULAR ALUNO INTEGRADO COM CBJJ / LLM */}
         {isStudentModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-3xl w-full p-5 sm:p-8 max-h-[90vh] overflow-y-auto shadow-2xl space-y-6">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-3xl w-full p-5 sm:p-8 max-h-[90vh] overflow-y-auto shadow-2xl space-y-6">
               <div className="flex items-start justify-between">
                 <div>
                   <div className="flex items-center space-x-2">
@@ -4425,7 +4849,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     ) : (
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-zinc-800 text-zinc-300 border border-zinc-700 flex items-center space-x-1">
                         <Sparkles className="w-3 h-3 text-zinc-400" />
-                        <span>Tatame FightCore</span>
+                        <span>Tatame TATAMER</span>
                       </span>
                     )}
                   </div>
@@ -4448,7 +4872,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
               <form onSubmit={handleCreateStudent} className="space-y-5">
                 {/* UPLOAD DA FOTO DO ALUNO */}
-                <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] flex flex-col sm:flex-row items-center gap-4">
+                <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] flex flex-col sm:flex-row items-center gap-4">
                   <div className="relative group shrink-0">
                     {studentForm.photoUrl ? (
                       <div className="w-16 h-16 rounded-2xl overflow-hidden border-2 border-red-500 shadow-md bg-black">
@@ -4459,8 +4883,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                         />
                       </div>
                     ) : (
-                      <div className="w-16 h-16 rounded-2xl bg-[#292929] border-2 border-dashed border-[#414141] flex flex-col items-center justify-center text-zinc-500">
-                        <Camera className="w-6 h-6 text-zinc-600 mb-0.5" />
+                      <div className="w-16 h-16 rounded-2xl bg-[#25272D] border-2 border-dashed border-[#3C4049] flex flex-col items-center justify-center text-[#979BA6]">
+                        <Camera className="w-6 h-6 text-[#979BA6] mb-0.5" />
                         <span className="text-[9px]">Sem foto</span>
                       </div>
                     )}
@@ -4506,16 +4930,29 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 </div>
 
                 {/* DADOS PESSOAIS */}
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Nome Completo do Atleta *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Nome completo do praticante"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                    value={studentForm.fullName}
-                    onChange={(e) => setStudentForm({ ...studentForm, fullName: e.target.value })}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">Nome Completo do Atleta *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Nome completo do praticante"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-[#D9232E]"
+                      value={studentForm.fullName}
+                      onChange={(e) => setStudentForm({ ...studentForm, fullName: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">CPF do Atleta</label>
+                    <input
+                      type="text"
+                      maxLength={14}
+                      placeholder="000.000.000-00"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] placeholder:text-[#979BA6] font-mono focus:outline-none focus:border-[#D9232E]"
+                      value={studentForm.cpf}
+                      onChange={(e) => setStudentForm({ ...studentForm, cpf: maskCpf(e.target.value) })}
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -4525,7 +4962,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       type="email"
                       required
                       placeholder="email@atleta.com"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={studentForm.email}
                       onChange={(e) => setStudentForm({ ...studentForm, email: maskEmail(e.target.value) })}
                     />
@@ -4536,7 +4973,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       type="tel"
                       placeholder="(11) 99999-9999"
                       maxLength={15}
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={studentForm.phone}
                       onChange={(e) => setStudentForm({ ...studentForm, phone: maskPhone(e.target.value) })}
                     />
@@ -4551,7 +4988,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <input
                       type="date"
                       required
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={studentForm.birthDate}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -4565,7 +5002,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 mb-1">Gênero</label>
                     <select
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={studentForm.gender}
                       onChange={(e) => setStudentForm({ ...studentForm, gender: e.target.value })}
                     >
@@ -4577,7 +5014,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 </div>
 
                 {/* MODALIDADE & GRADUAÇÃO INICIAL */}
-                <div className="p-4 rounded-2xl bg-[#191919]/80 border border-[#414141] space-y-4">
+                <div className="p-4 rounded-2xl bg-[#1F2126]/80 border border-[#3C4049] space-y-4">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center space-x-1.5">
                       <Award className="w-3.5 h-3.5 text-yellow-400" />
@@ -4590,7 +5027,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <div>
                       <label className="block text-[11px] font-semibold text-zinc-300 mb-1">Modalidade</label>
                       <select
-                        className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                        className="w-full bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                         value={studentForm.initialModalityId}
                         onChange={(e) => {
                           const modId = e.target.value;
@@ -4616,7 +5053,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <div>
                       <label className="block text-[11px] font-semibold text-zinc-300 mb-1">Faixa Atual</label>
                       <select
-                        className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                        className="w-full bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                         value={studentForm.initialRankId}
                         onChange={(e) => {
                           const rankId = e.target.value;
@@ -4640,7 +5077,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <div>
                       <label className="block text-[11px] font-semibold text-zinc-300 mb-1">Graus (Stripes)</label>
                       <select
-                        className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                        className="w-full bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                         value={studentForm.initialStripes}
                         onChange={(e) => setStudentForm({ ...studentForm, initialStripes: parseInt(e.target.value, 10) })}
                       >
@@ -4656,7 +5093,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
                 {/* PAINEL DE INTELIGÊNCIA NORMATIVA CBJJ / IBJJF */}
                 {studentCbjjAnalysis && (
-                  <div className="p-4 rounded-2xl bg-[#191919] border border-blue-900/60 space-y-3">
+                  <div className="p-4 rounded-2xl bg-[#1F2126] border border-blue-900/60 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div className="flex items-center space-x-2">
                         <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
@@ -4690,7 +5127,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px] pt-1">
-                      <div className="p-3 rounded-xl bg-[#292929]/80 border border-[#414141]">
+                      <div className="p-3 rounded-xl bg-[#25272D]/80 border border-[#3C4049]">
                         <p className="font-bold text-zinc-300 mb-1 flex items-center space-x-1">
                           <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
                           <span>Faixas Elegíveis para a Idade:</span>
@@ -4700,7 +5137,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                         </p>
                       </div>
 
-                      <div className="p-3 rounded-xl bg-[#292929]/80 border border-[#414141]">
+                      <div className="p-3 rounded-xl bg-[#25272D]/80 border border-[#3C4049]">
                         <p className="font-bold text-zinc-300 mb-1 flex items-center space-x-1">
                           <Shield className="w-3.5 h-3.5 text-yellow-400" />
                           <span>Regulamento de Uniformes:</span>
@@ -4712,7 +5149,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     </div>
 
                     {/* BOTÃO PARA PARECER ASSISTIDO POR IA (LLM CBJJ) */}
-                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#414141]/80">
+                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#3C4049]/80">
                       <p className="text-[11px] text-zinc-400">
                         Deseja gerar um parecer pedagógico e termo de boas-vindas fundamentado na LLM?
                       </p>
@@ -4729,7 +5166,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
                     {/* PARECER GERADO PELA LLM */}
                     {studentLLMAdvice && (
-                      <div className="p-4 rounded-xl bg-[#191919] border border-cyan-800/60 text-xs text-slate-200 space-y-2 mt-3 animate-in fade-in duration-300">
+                      <div className="p-4 rounded-xl bg-[#1F2126] border border-cyan-800/60 text-xs text-slate-200 space-y-2 mt-3 animate-in fade-in duration-300">
                         <div className="flex items-center justify-between text-cyan-400 font-bold text-[11px] uppercase tracking-wider">
                           <span className="flex items-center space-x-1.5">
                             <Sparkles className="w-3.5 h-3.5" />
@@ -4759,18 +5196,18 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <textarea
                     rows={2}
                     placeholder="Ex: Asma, histórico de lesão de joelho, alergias a materiais de tatame, etc."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
                     value={studentForm.medicalNotes}
                     onChange={(e) => setStudentForm({ ...studentForm, medicalNotes: e.target.value })}
                   />
                 </div>
 
                 {/* RESPONSÁVEL LEGAL (SE FOR MENOR / KIDS) */}
-                <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-3">
+                <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] space-y-3">
                   <label className="flex items-center space-x-3 cursor-pointer">
                     <input
                       type="checkbox"
-                      className="rounded border-[#414141] bg-[#292929] text-blue-600 focus:ring-0"
+                      className="rounded border-[#3C4049] bg-[#25272D] text-blue-600 focus:ring-0"
                       checked={studentForm.isMinor}
                       onChange={(e) => setStudentForm({ ...studentForm, isMinor: e.target.checked })}
                     />
@@ -4781,7 +5218,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   </label>
 
                   {studentForm.isMinor && (
-                    <div className="pt-3 border-t border-[#414141] space-y-3 animate-in fade-in">
+                    <div className="pt-3 border-t border-[#3C4049] space-y-3 animate-in fade-in">
                       <div className="flex items-center justify-between">
                         <p className="text-[11px] text-pink-400 font-bold uppercase tracking-wider">
                           Dados Obrigatórios do Responsável Legal
@@ -4794,7 +5231,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           type="text"
                           placeholder="Nome do Responsável *"
                           required={studentForm.isMinor}
-                          className="bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white"
+                          className="bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white"
                           value={studentForm.guardian.fullName}
                           onChange={(e) =>
                             setStudentForm({
@@ -4808,7 +5245,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           placeholder="CPF do Responsável *"
                           maxLength={14}
                           required={studentForm.isMinor}
-                          className="bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white"
+                          className="bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white"
                           value={studentForm.guardian.cpf}
                           onChange={(e) =>
                             setStudentForm({
@@ -4824,7 +5261,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           type="email"
                           placeholder="E-mail do Responsável *"
                           required={studentForm.isMinor}
-                          className="bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white"
+                          className="bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white"
                           value={studentForm.guardian.email}
                           onChange={(e) =>
                             setStudentForm({
@@ -4838,7 +5275,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           placeholder="WhatsApp do Responsável *"
                           maxLength={15}
                           required={studentForm.isMinor}
-                          className="bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white"
+                          className="bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white"
                           value={studentForm.guardian.phone}
                           onChange={(e) =>
                             setStudentForm({
@@ -4852,14 +5289,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   )}
                 </div>
 
-                <div className="p-3.5 bg-[#191919] border border-[#414141] rounded-2xl text-xs flex items-start space-x-2.5 text-zinc-300">
+                <div className="p-3.5 bg-[#1F2126] border border-[#3C4049] rounded-2xl text-xs flex items-start space-x-2.5 text-zinc-300">
                   <Mail className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
                     Ao matricular, o atleta receberá automaticamente um <strong>e-mail de boas-vindas</strong> com seu login (e-mail ou CPF) e a senha provisória padrão (<code>Tatame@123</code>). No primeiro acesso ao portal, o sistema solicitará obrigatoriamente que ele crie sua própria senha pessoal.
                   </p>
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-4 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-4 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => {
@@ -4887,7 +5324,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         )}{/* MODAL: GRADUAR ALUNO & DIPLOMA */}
         {isGraduationModalOpen && selectedStudentForGraduation && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
               <h3 className="text-xl font-black text-white mb-1">Graduar Atleta</h3>
               <p className="text-xs text-zinc-400 mb-6">
                 Promovendo <strong className="text-white">{selectedStudentForGraduation.app_users?.full_name}</strong>
@@ -4898,7 +5335,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Modalidade</label>
                   <select
                     required
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={graduationForm.modalityId}
                     onChange={(e) => {
                       const modId = e.target.value;
@@ -4921,7 +5358,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Nova Faixa / Graduação</label>
                   <select
                     required
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={graduationForm.rankId}
                     onChange={(e) => setGraduationForm({ ...graduationForm, rankId: e.target.value })}
                   >
@@ -4940,7 +5377,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     type="number"
                     min="0"
                     max="6"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={graduationForm.stripes}
                     onChange={(e) => setGraduationForm({ ...graduationForm, stripes: parseInt(e.target.value) || 0 })}
                   />
@@ -4949,7 +5386,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                 <label className="flex items-center space-x-3 cursor-pointer pt-2">
                   <input
                     type="checkbox"
-                    className="rounded border-[#414141] bg-[#292929] text-blue-600 focus:ring-0"
+                    className="rounded border-[#3C4049] bg-[#25272D] text-blue-600 focus:ring-0"
                     checked={graduationForm.generatePdf}
                     onChange={(e) => setGraduationForm({ ...graduationForm, generatePdf: e.target.checked })}
                   />
@@ -4958,7 +5395,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   </span>
                 </label>
 
-                <div className="flex justify-end space-x-3 pt-6 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-6 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => setIsGraduationModalOpen(false)}
@@ -4981,7 +5418,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         )}{/* MODAL: NOVA TURMA */}
         {isClassModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
               <h3 className="text-xl font-black text-white mb-2">Criar Nova Turma</h3>
 
               <form onSubmit={handleCreateClass} className="space-y-4">
@@ -4991,7 +5428,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     type="text"
                     required
                     placeholder="Ex: Jiu-Jitsu Noturno Adulto"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={classForm.name}
                     onChange={(e) => setClassForm({ ...classForm, name: e.target.value })}
                   />
@@ -5001,7 +5438,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 mb-1">Modalidade</label>
                     <select
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={classForm.modalityId}
                       onChange={(e) => setClassForm({ ...classForm, modalityId: e.target.value })}
                     >
@@ -5013,7 +5450,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 mb-1">Professor Responsável</label>
                     <select
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={classForm.teacherId}
                       onChange={(e) => setClassForm({ ...classForm, teacherId: e.target.value })}
                     >
@@ -5029,7 +5466,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <div>
                     <label className="block text-xs font-semibold text-zinc-300 mb-1">Público / Idade</label>
                     <select
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={classForm.ageGroup}
                       onChange={(e) => setClassForm({ ...classForm, ageGroup: e.target.value })}
                     >
@@ -5043,7 +5480,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <label className="block text-xs font-semibold text-zinc-300 mb-1">Capacidade do Tatame</label>
                     <input
                       type="number"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={classForm.maxCapacity}
                       onChange={(e) => setClassForm({ ...classForm, maxCapacity: parseInt(e.target.value) || 30 })}
                     />
@@ -5078,7 +5515,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           className={`py-2 rounded-xl text-xs font-bold border transition-all ${
                             isSelected
                               ? "bg-cyan-500 text-slate-950 border-cyan-400 shadow-md"
-                              : "bg-[#191919] text-zinc-400 border-[#414141] hover:border-[#414141]"
+                              : "bg-[#1F2126] text-zinc-400 border-[#3C4049] hover:border-[#3C4049]"
                           }`}
                         >
                           {d.label}
@@ -5094,7 +5531,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <input
                       type="time"
                       required
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                       value={classForm.startTime}
                       onChange={(e) => setClassForm({ ...classForm, startTime: e.target.value })}
                     />
@@ -5104,14 +5541,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <input
                       type="time"
                       required
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                       value={classForm.endTime}
                       onChange={(e) => setClassForm({ ...classForm, endTime: e.target.value })}
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-6 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-6 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => setIsClassModalOpen(false)}
@@ -5130,22 +5567,172 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               </form>
             </div>
           </div>
-        )}{/* MODAL: NOVO PROFESSOR */}
+        )}{/* MODAL: VISUALIZAR PROFESSOR */}
+        {viewingTeacher && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-5">
+              <div className="flex items-start justify-between border-b border-[#3C4049] pb-4">
+                <div className="flex items-center space-x-4">
+                  {viewingTeacher.photo_url || viewingTeacher.app_users?.avatar_url ? (
+                    <img
+                      src={viewingTeacher.photo_url || viewingTeacher.app_users?.avatar_url}
+                      alt={viewingTeacher.app_users?.full_name || "Professor"}
+                      className="w-16 h-16 rounded-2xl object-cover border border-[#3C4049]"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-2xl bg-blue-950 border border-blue-800 flex items-center justify-center font-black text-white text-lg">
+                      {viewingTeacher.app_users?.full_name?.substring(0, 2).toUpperCase() || "PR"}
+                    </div>
+                  )}
+                  <div>
+                    <h3 className="text-xl font-black text-white">{viewingTeacher.app_users?.full_name}</h3>
+                    <p className="text-xs text-zinc-400">{viewingTeacher.app_users?.email}</p>
+                    <span
+                      className={`inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                        viewingTeacher.is_active !== false
+                          ? "bg-emerald-950/80 text-emerald-400 border border-emerald-800/80"
+                          : "bg-zinc-800 text-zinc-400 border border-zinc-700"
+                      }`}
+                    >
+                      {viewingTeacher.is_active !== false ? "Docente Ativo" : "Inativo"}
+                    </span>
+                  </div>
+                </div>
+                <button type="button" onClick={() => setViewingTeacher(null)} className="text-zinc-400 hover:text-white">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="bg-[#1F2126] border border-[#3C4049] rounded-2xl p-4 space-y-2 text-xs text-zinc-300">
+                <p><strong>Telefone / WhatsApp:</strong> {viewingTeacher.app_users?.phone ? maskPhone(viewingTeacher.app_users.phone) : "Não informado"}</p>
+                <p><strong>CPF:</strong> {viewingTeacher.app_users?.cpf ? maskCpf(viewingTeacher.app_users.cpf) : "Não informado"}</p>
+                <p><strong>Registro Federação:</strong> {viewingTeacher.federation_registry || "Não informado"}</p>
+                {viewingTeacher.biography && (
+                  <p className="pt-2 border-t border-[#3C4049] leading-relaxed">
+                    <strong>Biografia:</strong> {viewingTeacher.biography}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = viewingTeacher;
+                    setViewingTeacher(null);
+                    handleOpenEditTeacher(target);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#D9232E] hover:bg-[#B51A24] text-white text-xs font-bold cursor-pointer"
+                >
+                  Editar Professor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingTeacher(null)}
+                  className="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-200 text-xs font-semibold cursor-pointer"
+                >
+                  Fechar
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: NOVO / EDITAR PROFESSOR */}
         {isTeacherModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-              <h3 className="text-xl font-black text-white mb-2">Cadastrar Professor</h3>
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#3C4049]">
+                <div>
+                  <h3 className="text-xl font-black text-white">
+                    {editingTeacher ? "Editar Professor" : "Cadastrar Professor"}
+                  </h3>
+                  <p className="text-xs text-zinc-400">Dados cadastrais, foto de perfil e acesso ao tatame</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsTeacherModalOpen(false);
+                    setEditingTeacher(null);
+                  }}
+                  className="text-zinc-400 hover:text-white"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {teacherModalError && (
+                <div className="mb-4 p-3 rounded-xl bg-red-950/50 border border-red-500/50 text-red-200 text-xs flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+                  <span>{teacherModalError}</span>
+                </div>
+              )}
 
               <form onSubmit={handleCreateTeacher} className="space-y-4">
+                {/* Foto do Professor */}
+                <div className="flex items-center space-x-4 p-3.5 rounded-2xl bg-[#1F2126] border border-[#3C4049]">
+                  {teacherPhotoUrl ? (
+                    <img
+                      src={teacherPhotoUrl}
+                      alt={teacherForm.fullName || "Professor"}
+                      className="w-16 h-16 rounded-2xl object-cover border border-[#3C4049] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-2xl bg-[#25272D] border border-[#3C4049] flex items-center justify-center font-black text-zinc-300 shrink-0">
+                      {teacherForm.fullName?.substring(0, 2).toUpperCase() || "PR"}
+                    </div>
+                  )}
+                  <div className="flex-1 space-y-1.5">
+                    <div className="flex flex-wrap gap-2">
+                      <label className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#25272D] hover:bg-[#2F3239] border border-[#3C4049] text-xs font-semibold text-white cursor-pointer">
+                        <Upload className="w-3.5 h-3.5 text-[#FF4D58]" />
+                        <span>
+                          {isUploadingTeacherPhoto ? "Enviando..." : teacherPhotoUrl ? "Alterar Foto" : "Enviar Foto"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          className="hidden"
+                          disabled={isUploadingTeacherPhoto}
+                          onChange={handleUploadTeacherPhoto}
+                        />
+                      </label>
+                      {teacherPhotoUrl && (
+                        <button
+                          type="button"
+                          disabled={isUploadingTeacherPhoto}
+                          onClick={handleRemoveTeacherPhoto}
+                          className="px-3 py-1.5 rounded-xl bg-red-950/50 hover:bg-red-900/60 border border-red-600/40 text-xs font-semibold text-red-200 cursor-pointer"
+                        >
+                          Remover Foto
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-[#979BA6]">PNG, JPG, WebP ou SVG até 2MB.</p>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Nome Completo *</label>
                   <input
                     type="text"
                     required
                     placeholder="Ex: Mestre Rodrigo Alencar"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={teacherForm.fullName}
                     onChange={(e) => setTeacherForm({ ...teacherForm, fullName: e.target.value })}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">E-mail de Acesso *</label>
+                  <input
+                    type="email"
+                    required
+                    placeholder="professor@academia.com.br"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    value={teacherForm.email}
+                    onChange={(e) => setTeacherForm({ ...teacherForm, email: maskEmail(e.target.value) })}
                   />
                 </div>
 
@@ -5156,7 +5743,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       type="tel"
                       placeholder="(11) 99999-9999"
                       maxLength={15}
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                       value={teacherForm.phone}
                       onChange={(e) => setTeacherForm({ ...teacherForm, phone: maskPhone(e.target.value) })}
                     />
@@ -5167,22 +5754,37 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       type="text"
                       placeholder="000.000.000-00"
                       maxLength={14}
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none font-mono"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none font-mono"
                       value={teacherForm.cpf}
                       onChange={(e) => setTeacherForm({ ...teacherForm, cpf: maskCpf(e.target.value) })}
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Registro na Federação (CBJJ, CBJ, etc.)</label>
-                  <input
-                    type="text"
-                    placeholder="Ex: CBJJ #12458"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
-                    value={teacherForm.federationRegistry}
-                    onChange={(e) => setTeacherForm({ ...teacherForm, federationRegistry: e.target.value })}
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-zinc-300 mb-1">Registro na Federação</label>
+                    <input
+                      type="text"
+                      placeholder="Ex: CBJJ #12458"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      value={teacherForm.federationRegistry}
+                      onChange={(e) => setTeacherForm({ ...teacherForm, federationRegistry: e.target.value })}
+                    />
+                  </div>
+                  {editingTeacher && (
+                    <div>
+                      <label className="block text-xs font-semibold text-zinc-300 mb-1">Status</label>
+                      <select
+                        value={teacherForm.isActive ? "active" : "inactive"}
+                        onChange={(e) => setTeacherForm({ ...teacherForm, isActive: e.target.value === "active" })}
+                        className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      >
+                        <option value="active">Ativo</option>
+                        <option value="inactive">Inativo</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -5190,63 +5792,76 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <textarea
                     rows={2}
                     placeholder="Resumo da trajetória nas artes marciais..."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     value={teacherForm.biography}
                     onChange={(e) => setTeacherForm({ ...teacherForm, biography: e.target.value })}
                   />
                 </div>
 
                 {/* Senha e Acesso Docente Limitado */}
-                <div className="pt-3 border-t border-[#414141] space-y-2">
+                <div className="pt-3 border-t border-[#3C4049] space-y-2">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                    <label className="text-xs font-semibold text-zinc-300">Senha de Acesso ao Tatame</label>
-                    <button
-                      type="button"
-                      onClick={() => setTeacherForm({ ...teacherForm, password: "Tatame@123" })}
-                      className="text-[11px] text-blue-400 hover:text-blue-300 font-semibold cursor-pointer underline flex items-center space-x-1"
-                    >
-                      <Sparkles className="w-3 h-3" />
-                      <span>Usar Senha Padrão (Tatame@123)</span>
-                    </button>
+                    <label className="text-xs font-semibold text-zinc-300">
+                      {editingTeacher ? "Alterar Senha de Acesso (Opcional)" : "Senha de Acesso ao Tatame"}
+                    </label>
+                    {!editingTeacher && (
+                      <button
+                        type="button"
+                        onClick={() => setTeacherForm({ ...teacherForm, password: "Tatame@123" })}
+                        className="text-[11px] text-blue-400 hover:text-blue-300 font-semibold cursor-pointer underline flex items-center space-x-1"
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>Usar Senha Padrão (Tatame@123)</span>
+                      </button>
+                    )}
                   </div>
-                  <input
-                    type="password"
-                    placeholder="Senha (deixe em branco para senha provisória Tatame@123)"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none font-mono"
+                  <PasswordInput
+                    placeholder={
+                      editingTeacher
+                        ? "Deixe em branco para manter a senha atual"
+                        : "Senha (deixe em branco para senha provisória Tatame@123)"
+                    }
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none font-mono"
                     value={teacherForm.password}
                     onChange={(e) => setTeacherForm({ ...teacherForm, password: e.target.value })}
                   />
 
-                  <div className="p-3 rounded-xl bg-blue-950/30 border border-blue-900/50 space-y-2">
-                    <p className="text-[11px] text-blue-300 leading-relaxed">
-                      🥋 <strong>Perfil Docente Limitado:</strong> O professor terá permissões operacionais do tatame (chamadas em lote, turmas, técnicas e histórico de alunos), sem acesso a dados financeiros ou cadastrais da empresa.
-                    </p>
-                    <label className="flex items-center space-x-2.5 cursor-pointer text-xs text-zinc-300">
-                      <input
-                        type="checkbox"
-                        checked={teacherForm.sendWelcomeEmail}
-                        onChange={(e) => setTeacherForm({ ...teacherForm, sendWelcomeEmail: e.target.checked })}
-                        className="w-4 h-4 rounded border-zinc-700 bg-[#191919] text-blue-600 focus:ring-blue-500 accent-blue-600"
-                      />
-                      <span>Enviar e-mail automático com credenciais de acesso</span>
-                    </label>
-                  </div>
+                  {!editingTeacher && (
+                    <div className="p-3 rounded-xl bg-blue-950/30 border border-blue-900/50 space-y-2">
+                      <p className="text-[11px] text-blue-300 leading-relaxed">
+                        🥋 <strong>Perfil Docente Limitado:</strong> O professor terá permissões operacionais do tatame (chamadas em lote, turmas, técnicas e histórico de alunos), sem acesso a dados financeiros ou cadastrais da empresa.
+                      </p>
+                      <label className="flex items-center space-x-2.5 cursor-pointer text-xs text-zinc-300">
+                        <input
+                          type="checkbox"
+                          checked={teacherForm.sendWelcomeEmail}
+                          onChange={(e) => setTeacherForm({ ...teacherForm, sendWelcomeEmail: e.target.checked })}
+                          className="w-4 h-4 rounded border-zinc-700 bg-[#1F2126] text-blue-600 focus:ring-blue-500 accent-blue-600"
+                        />
+                        <span>Enviar e-mail automático com credenciais de acesso</span>
+                      </label>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-6 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-6 border-t border-[#3C4049]">
                   <button
                     type="button"
-                    onClick={() => setIsTeacherModalOpen(false)}
+                    onClick={() => {
+                      setIsTeacherModalOpen(false);
+                      setEditingTeacher(null);
+                    }}
                     className="px-5 py-2.5 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
+                    disabled={isTeacherSaving}
                     style={{ backgroundColor: primaryColor, color: textColorOnPrimary }}
-                    className="px-6 py-2.5 rounded-xl font-bold text-xs shadow-lg"
+                    className="px-6 py-2.5 rounded-xl font-bold text-xs shadow-lg disabled:opacity-50"
                   >
-                    Salvar Professor
+                    {isTeacherSaving ? "Salvando..." : editingTeacher ? "Salvar Alterações" : "Salvar Professor"}
                   </button>
                 </div>
               </form>
@@ -5257,8 +5872,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {/* MODAL: CADASTRAR OU EDITAR ADMINISTRADOR DA ACADEMIA */}
         {isAdminModalOpen && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#414141]">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-lg w-full p-5 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#3C4049]">
                 <div className="flex items-center space-x-3">
                   <div className="w-10 h-10 rounded-xl bg-purple-950/60 border border-purple-500/50 flex items-center justify-center text-purple-400">
                     <ShieldCheck className="w-5 h-5" />
@@ -5290,49 +5905,94 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               )}
 
               <form onSubmit={handleSaveAdmin} className="space-y-4">
+                {/* Foto do Administrador */}
+                <div className="flex items-center space-x-4 p-3.5 rounded-2xl bg-[#1F2126] border border-[#3C4049]">
+                  {adminPhotoUrl ? (
+                    <img
+                      src={adminPhotoUrl}
+                      alt={adminForm.fullName || "Administrador"}
+                      className="w-16 h-16 rounded-2xl object-cover border border-[#3C4049] shrink-0"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-2xl bg-purple-950/60 border border-purple-700/60 flex items-center justify-center font-black text-purple-200 shrink-0">
+                      {adminForm.fullName?.substring(0, 2).toUpperCase() || "AD"}
+                    </div>
+                  )}
+                  <div className="flex-1 space-y-1.5">
+                    <div className="flex flex-wrap gap-2">
+                      <label className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-[#25272D] hover:bg-[#2F3239] border border-[#3C4049] text-xs font-semibold text-white cursor-pointer">
+                        <Upload className="w-3.5 h-3.5 text-[#FF4D58]" />
+                        <span>
+                          {isUploadingAdminPhoto ? "Enviando..." : adminPhotoUrl ? "Alterar Foto" : "Enviar Foto"}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          className="hidden"
+                          disabled={isUploadingAdminPhoto}
+                          onChange={handleUploadAdminPhoto}
+                        />
+                      </label>
+                      {adminPhotoUrl && (
+                        <button
+                          type="button"
+                          disabled={isUploadingAdminPhoto}
+                          onClick={handleRemoveAdminPhoto}
+                          className="px-3 py-1.5 rounded-xl bg-red-950/50 hover:bg-red-900/60 border border-red-600/40 text-xs font-semibold text-red-200 cursor-pointer"
+                        >
+                          Remover Foto
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-[#979BA6]">Foto de perfil do administrador (PNG, JPG, WebP ou SVG até 2MB).</p>
+                  </div>
+                </div>
+
                 <div>
                   <label className="block text-xs font-semibold text-zinc-300 mb-1">Nome Completo *</label>
                   <input
                     type="text"
                     required
                     placeholder="Ex: Carlos Gracie Filho"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500"
                     value={adminForm.fullName}
                     onChange={(e) => setAdminForm({ ...adminForm, fullName: e.target.value })}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-zinc-300 mb-1">E-mail de Acesso *</label>
+                  <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">E-mail de Acesso *</label>
                   <input
                     type="email"
                     required
-                    placeholder="admin@dojo.com.br"
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500"
+                    placeholder="admin@tatame.com.br"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-[#D9232E]"
                     value={adminForm.email}
-                    onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
+                    onChange={(e) => setAdminForm({ ...adminForm, email: maskEmail(e.target.value) })}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">WhatsApp / Telefone</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">WhatsApp / Telefone</label>
                     <input
                       type="tel"
+                      maxLength={15}
                       placeholder="(11) 99999-9999"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-[#D9232E]"
                       value={adminForm.phone}
-                      onChange={(e) => setAdminForm({ ...adminForm, phone: e.target.value })}
+                      onChange={(e) => setAdminForm({ ...adminForm, phone: maskPhone(e.target.value) })}
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">CPF</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">CPF</label>
                     <input
                       type="text"
+                      maxLength={14}
                       placeholder="000.000.000-00"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500 font-mono"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-[#D9232E] font-mono"
                       value={adminForm.cpf}
-                      onChange={(e) => setAdminForm({ ...adminForm, cpf: e.target.value })}
+                      onChange={(e) => setAdminForm({ ...adminForm, cpf: maskCpf(e.target.value) })}
                     />
                   </div>
                 </div>
@@ -5342,14 +6002,14 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <select
                     value={adminForm.status}
                     onChange={(e) => setAdminForm({ ...adminForm, status: e.target.value })}
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500"
                   >
                     <option value="active">Ativo (Acesso Liberado)</option>
                     <option value="inactive">Inativo (Acesso Suspenso)</option>
                   </select>
                 </div>
 
-                <div className="pt-3 border-t border-[#414141] space-y-3">
+                <div className="pt-3 border-t border-[#3C4049] space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <label className="text-xs font-semibold text-zinc-300">
                       {adminEditing ? "Alterar Senha de Acesso (Opcional)" : "Senha de Acesso"}
@@ -5370,25 +6030,23 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                         <span>Usar Senha Padrão (Tatame@123)</span>
                       </button>
                     ) : (
-                      <span className="text-[10px] text-zinc-500">Deixe em branco para manter a atual</span>
+                      <span className="text-[10px] text-[#979BA6]">Deixe em branco para manter a atual</span>
                     )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <input
-                        type="password"
-                        placeholder={adminEditing ? "Nova senha" : "Senha (opcional - padrão Tatame@123)"}
-                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500 font-mono"
+                      <PasswordInput
+                        placeholder={adminEditing ? "Nova senha" : "Senha (padrão Tatame@123)"}
+                        className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-[#D9232E] font-mono"
                         value={adminForm.password}
                         onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
                       />
                     </div>
                     <div>
-                      <input
-                        type="password"
+                      <PasswordInput
                         placeholder="Confirmar senha"
-                        className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-purple-500 font-mono"
+                        className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-3 text-sm text-[#F4F4F1] placeholder:text-[#979BA6] focus:outline-none focus:border-[#D9232E] font-mono"
                         value={adminForm.passwordConfirm}
                         onChange={(e) => setAdminForm({ ...adminForm, passwordConfirm: e.target.value })}
                       />
@@ -5405,7 +6063,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                           type="checkbox"
                           checked={adminForm.sendWelcomeEmail}
                           onChange={(e) => setAdminForm({ ...adminForm, sendWelcomeEmail: e.target.checked })}
-                          className="w-4 h-4 rounded border-zinc-700 bg-[#191919] text-purple-600 focus:ring-purple-500 accent-purple-600"
+                          className="w-4 h-4 rounded border-zinc-700 bg-[#1F2126] text-purple-600 focus:ring-purple-500 accent-purple-600"
                         />
                         <span>Enviar e-mail automático com credenciais de login</span>
                       </label>
@@ -5413,7 +6071,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   )}
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-6 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-6 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => {
@@ -5442,7 +6100,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {/* Modal de Aprovação de Matrícula (Auto-cadastro pelo Portal) */}
         {isApprovingModalOpen && studentToApprove && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in">
-            <div className="bg-[#292929] border border-[#414141] w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <div className="bg-[#25272D] border border-[#3C4049] w-full max-w-lg rounded-3xl p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto">
               <button
                 onClick={() => {
                   setIsApprovingModalOpen(false);
@@ -5464,7 +6122,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               </div>
 
               {/* Ficha Resumida do Atleta */}
-              <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-3 mb-6 text-xs">
+              <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] space-y-3 mb-6 text-xs">
                 <div className="flex items-center justify-between border-b border-[#1E1E26] pb-2">
                   <span className="text-zinc-400">Atleta:</span>
                   <span className="font-bold text-white text-sm">{studentToApprove.app_users?.full_name}</span>
@@ -5502,7 +6160,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
               {/* Configuração Opcional de Modalidade & Faixa Inicial */}
               <form onSubmit={handleConfirmApproval} className="space-y-4">
-                <div className="p-4 rounded-2xl bg-[#191919]/60 border border-[#414141] space-y-3">
+                <div className="p-4 rounded-2xl bg-[#1F2126]/60 border border-[#3C4049] space-y-3">
                   <h4 className="text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center space-x-1.5">
                     <Award className="w-3.5 h-3.5 text-amber-400" />
                     <span>Graduação Inicial do Atleta (Opcional)</span>
@@ -5512,7 +6170,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <div>
                       <label className="block text-[11px] font-semibold text-zinc-400 mb-1">Modalidade</label>
                       <select
-                        className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                        className="w-full bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                         value={approvalForm.initialModalityId}
                         onChange={(e) => {
                           const mId = e.target.value;
@@ -5535,7 +6193,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <div>
                       <label className="block text-[11px] font-semibold text-zinc-400 mb-1">Faixa Inicial</label>
                       <select
-                        className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                        className="w-full bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                         value={approvalForm.initialRankId}
                         onChange={(e) => setApprovalForm({ ...approvalForm, initialRankId: e.target.value })}
                       >
@@ -5557,12 +6215,12 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       max={6}
                       value={approvalForm.initialStripes}
                       onChange={(e) => setApprovalForm({ ...approvalForm, initialStripes: Number(e.target.value) })}
-                      className="w-24 bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                      className="w-24 bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
                     />
                   </div>
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-4 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-4 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => {
@@ -5595,10 +6253,10 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {/* MODAL: VISUALIZAR ATLETA */}
         {selectedStudentForView && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-              <div className="flex items-start justify-between pb-4 border-b border-[#414141]">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-start justify-between pb-4 border-b border-[#3C4049]">
                 <div className="flex items-center space-x-4">
-                  <div className="w-14 h-14 rounded-2xl bg-zinc-800 border border-[#414141] flex items-center justify-center text-white font-black text-lg">
+                  <div className="w-14 h-14 rounded-2xl bg-zinc-800 border border-[#3C4049] flex items-center justify-center text-white font-black text-lg">
                     {selectedStudentForView.app_users?.full_name?.substring(0, 2).toUpperCase() || "AT"}
                   </div>
                   <div>
@@ -5621,7 +6279,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
               {/* Informações Pessoais & Contato */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-6 text-xs">
-                <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-2">
+                <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] space-y-2">
                   <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Identificação & Acesso</span>
                   <p className="text-zinc-300">
                     <strong className="text-white">CPF:</strong> {maskCpf(selectedStudentForView.app_users?.cpf || "") || "Não informado"}
@@ -5637,7 +6295,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   </p>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-2">
+                <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] space-y-2">
                   <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Emergência & Saúde</span>
                   <p className="text-zinc-300">
                     <strong className="text-white">Contato de Emergência:</strong>{" "}
@@ -5658,18 +6316,18 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               </div>
 
               {/* Histórico e Graduação */}
-              <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-3 mb-6">
+              <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] space-y-3 mb-6">
                 <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Jornada no Tatame</span>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-center">
-                  <div className="p-3 rounded-xl bg-zinc-800/60 border border-[#414141]/60">
+                  <div className="p-3 rounded-xl bg-zinc-800/60 border border-[#3C4049]/60">
                     <span className="text-[10px] text-zinc-400 block mb-0.5">Total de Presenças</span>
                     <span className="text-lg font-black text-cyan-400">{selectedStudentForView.attendances_count || 0}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-zinc-800/60 border border-[#414141]/60">
+                  <div className="p-3 rounded-xl bg-zinc-800/60 border border-[#3C4049]/60">
                     <span className="text-[10px] text-zinc-400 block mb-0.5">Faixa Atual</span>
                     <span className="text-sm font-black text-white">{selectedStudentForView.current_rank_name || "Iniciante"}</span>
                   </div>
-                  <div className="p-3 rounded-xl bg-zinc-800/60 border border-[#414141]/60 col-span-2 sm:col-span-1">
+                  <div className="p-3 rounded-xl bg-zinc-800/60 border border-[#3C4049]/60 col-span-2 sm:col-span-1">
                     <span className="text-[10px] text-zinc-400 block mb-0.5">Graus</span>
                     <span className="text-sm font-black text-amber-400">{selectedStudentForView.current_stripes || 0}º Grau</span>
                   </div>
@@ -5677,7 +6335,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
               </div>
 
               {/* Botões do Rodapé */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#414141]">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#3C4049]">
                 <div className="flex items-center space-x-2">
                   <button
                     onClick={() => {
@@ -5685,9 +6343,9 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                       setSelectedStudentForView(null);
                       handleOpenEditStudent(st);
                     }}
-                    className="px-4 py-2 rounded-xl bg-[#333333] hover:bg-[#414141] text-[#F5F5F5] border border-[#414141] text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[#2F3239] hover:bg-[#3C4049] text-[#F4F4F1] border border-[#3C4049] text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer"
                   >
-                    <Edit2 className="w-3.5 h-3.5 text-[#FFC107]" />
+                    <Edit2 className="w-3.5 h-3.5 text-[#FF4D58]" />
                     <span>Editar Dados</span>
                   </button>
                   <button
@@ -5731,8 +6389,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {/* MODAL: EDITAR ALUNO */}
         {isEditStudentModalOpen && selectedStudentForEdit && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between pb-4 border-b border-[#414141] mb-6">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between pb-4 border-b border-[#3C4049] mb-6">
                 <div>
                   <h3 className="text-xl font-black text-white">Editar Dados do Aluno</h3>
                   <p className="text-xs text-zinc-400">Atualize as informações cadastrais e de contato do atleta.</p>
@@ -5763,93 +6421,113 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     required
                     value={editStudentForm.fullName}
                     onChange={(e) => setEditStudentForm({ ...editStudentForm, fullName: e.target.value })}
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC107]"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#D9232E]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">CPF (11 dígitos)</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">CPF (11 dígitos)</label>
                     <input
                       type="text"
+                      maxLength={14}
                       value={editStudentForm.cpf}
-                      onChange={(e) => setEditStudentForm({ ...editStudentForm, cpf: e.target.value })}
+                      onChange={(e) => setEditStudentForm({ ...editStudentForm, cpf: maskCpf(e.target.value) })}
                       placeholder="000.000.000-00"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] font-mono focus:outline-none focus:border-[#D9232E]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">Data de Nascimento</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">Data de Nascimento</label>
                     <input
                       type="date"
                       value={editStudentForm.birthDate}
                       onChange={(e) => setEditStudentForm({ ...editStudentForm, birthDate: e.target.value })}
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] focus:outline-none focus:border-[#D9232E]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">Telefone / WhatsApp</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">Telefone / WhatsApp</label>
                     <input
                       type="text"
+                      maxLength={15}
                       value={editStudentForm.phone}
-                      onChange={(e) => setEditStudentForm({ ...editStudentForm, phone: e.target.value })}
+                      onChange={(e) => setEditStudentForm({ ...editStudentForm, phone: maskPhone(e.target.value) })}
                       placeholder="(00) 00000-0000"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] focus:outline-none focus:border-[#D9232E]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-300 mb-1">E-mail</label>
+                    <label className="block text-xs font-semibold text-[#C4C6CC] mb-1">E-mail</label>
                     <input
                       type="email"
                       value={editStudentForm.email}
-                      onChange={(e) => setEditStudentForm({ ...editStudentForm, email: e.target.value })}
+                      onChange={(e) => setEditStudentForm({ ...editStudentForm, email: maskEmail(e.target.value) })}
                       placeholder="aluno@email.com"
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] focus:outline-none focus:border-[#D9232E]"
                     />
                   </div>
                 </div>
 
-                {/* Bloco de Emergência */}
-                <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center space-x-1.5">
-                      <Shield className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Contato de Emergência</span>
-                    </span>
-                    <span className="text-[10px] text-amber-400/90 font-semibold">
-                      Obrigatório para menores de 18 anos
-                    </span>
-                  </div>
+                {/* Bloco de Emergência / Responsável Obrigatório para Menor */}
+                {(() => {
+                  const isEditMinor = isMinorChronological(editStudentForm.birthDate);
+                  return (
+                    <div
+                      className={`p-4 rounded-2xl border space-y-3 ${
+                        isEditMinor
+                          ? "bg-amber-950/25 border-amber-500/50"
+                          : "bg-[#1F2126] border-[#3C4049]"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-zinc-200 uppercase tracking-wider flex items-center space-x-1.5">
+                          <Shield className="w-3.5 h-3.5 text-amber-400" />
+                          <span>{isEditMinor ? "Responsável Legal (Menor de Idade)" : "Contato de Emergência"}</span>
+                        </span>
+                        <span className="text-[10px] text-amber-300 font-semibold">
+                          {isEditMinor ? "Preenchimento obrigatório" : "Obrigatório para menores de 18 anos"}
+                        </span>
+                      </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-zinc-400 mb-1">Nome do Responsável / Contato</label>
-                      <input
-                        type="text"
-                        value={editStudentForm.emergencyContact}
-                        onChange={(e) => setEditStudentForm({ ...editStudentForm, emergencyContact: e.target.value })}
-                        placeholder="Ex: Maria dos Anjos (Mãe)"
-                        className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-                      />
-                    </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-zinc-300 mb-1">
+                            Nome do Responsável / Contato {isEditMinor ? "*" : ""}
+                          </label>
+                          <input
+                            type="text"
+                            required={isEditMinor}
+                            value={editStudentForm.emergencyContact}
+                            onChange={(e) => setEditStudentForm({ ...editStudentForm, emergencyContact: e.target.value })}
+                            placeholder="Ex: Maria dos Anjos (Mãe)"
+                            className="w-full bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
+                          />
+                        </div>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-zinc-400 mb-1">Telefone de Emergência</label>
-                      <input
-                        type="text"
-                        value={editStudentForm.emergencyPhone}
-                        onChange={(e) => setEditStudentForm({ ...editStudentForm, emergencyPhone: e.target.value })}
-                        placeholder="(00) 00000-0000"
-                        className="w-full bg-[#292929] border border-[#414141] rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-                      />
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#C4C6CC] mb-1">
+                            Telefone de Contato {isEditMinor ? "*" : ""}
+                          </label>
+                          <input
+                            type="text"
+                            required={isEditMinor}
+                            maxLength={15}
+                            value={editStudentForm.emergencyPhone}
+                            onChange={(e) => setEditStudentForm({ ...editStudentForm, emergencyPhone: maskPhone(e.target.value) })}
+                            placeholder="(00) 00000-0000"
+                            className="w-full bg-[#25272D] border border-[#3C4049] rounded-xl px-3 py-2 text-xs text-[#F4F4F1] focus:outline-none"
+                          />
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -5857,7 +6535,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <select
                       value={editStudentForm.bloodType}
                       onChange={(e) => setEditStudentForm({ ...editStudentForm, bloodType: e.target.value })}
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     >
                       <option value="">Não informado</option>
                       <option value="A+">A+</option>
@@ -5876,7 +6554,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <select
                       value={editStudentForm.status}
                       onChange={(e) => setEditStudentForm({ ...editStudentForm, status: e.target.value })}
-                      className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                      className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                     >
                       <option value="active">Ativo</option>
                       <option value="inactive">Inativo / Trancado</option>
@@ -5891,11 +6569,11 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     value={editStudentForm.medicalNotes}
                     onChange={(e) => setEditStudentForm({ ...editStudentForm, medicalNotes: e.target.value })}
                     placeholder="Ex: Asma, lesão no joelho esquerdo, alergia a medicamentos..."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
                   />
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-4 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-4 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => {
@@ -5909,7 +6587,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <button
                     type="submit"
                     disabled={isSavingStudentEdit}
-                    className="px-5 py-2.5 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#D49B00] text-[#191919] font-black text-xs shadow-sm flex items-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl bg-[#D9232E] hover:bg-[#B51A24] active:bg-[#94141C] text-[#F4F4F1] font-black text-xs shadow-sm flex items-center space-x-2 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isSavingStudentEdit ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -5927,8 +6605,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {/* MODAL: RESETAR SENHA DO ALUNO */}
         {isResetPasswordModalOpen && resetPasswordStudent && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
-              <div className="flex items-center justify-between pb-4 border-b border-[#414141] mb-6">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+              <div className="flex items-center justify-between pb-4 border-b border-[#3C4049] mb-6">
                 <div>
                   <h3 className="text-xl font-black text-white">Resetar Senha de Acesso</h3>
                   <p className="text-xs text-zinc-400">
@@ -5956,11 +6634,10 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                   <div className="space-y-2">
                     <label className="block text-xs font-semibold text-zinc-300">Nova Senha Provisória</label>
                     <div className="flex space-x-2">
-                      <input
-                        type="text"
+                      <PasswordInput
                         value={newPasswordInput}
                         onChange={(e) => setNewPasswordInput(e.target.value)}
-                        className="flex-1 bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white font-mono focus:outline-none"
+                        className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-[#F4F4F1] font-mono focus:outline-none focus:border-[#D9232E]"
                       />
                       <button
                         type="button"
@@ -5973,7 +6650,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     </div>
                   </div>
 
-                  <div className="flex justify-end space-x-3 pt-4 border-t border-[#414141]">
+                  <div className="flex justify-end space-x-3 pt-4 border-t border-[#3C4049]">
                     <button
                       type="button"
                       onClick={() => {
@@ -6006,7 +6683,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     <span>Senha redefinida com sucesso! Compartilhe a credencial com o atleta:</span>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#191919] border border-[#414141] flex items-center justify-between">
+                  <div className="p-4 rounded-2xl bg-[#1F2126] border border-[#3C4049] flex items-center justify-between">
                     <div>
                       <span className="text-[10px] text-zinc-400 block">Nova Senha Provisória</span>
                       <span className="text-base font-black text-white font-mono">{resetPasswordResult}</span>
@@ -6026,7 +6703,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
 
                   {resetPasswordStudent.app_users?.phone && (
                     <a
-                      href={`https://wa.me/55${resetPasswordStudent.app_users.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá ${resetPasswordStudent.app_users.full_name}, sua senha de acesso ao portal do aluno no FightCore foi redefinida para: ${resetPasswordResult}`)}`}
+                      href={`https://wa.me/55${resetPasswordStudent.app_users.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Olá ${resetPasswordStudent.app_users.full_name}, sua senha de acesso ao portal do aluno no TATAMER foi redefinida para: ${resetPasswordResult}`)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-colors"
@@ -6058,8 +6735,8 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
         {/* MODAL: EDITAR PRESENÇA / REGISTRO DE TREINO */}
         {isEditAttendanceAdminOpen && editingAttendanceAdmin && (
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-[#292929] border border-[#414141] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
-              <div className="flex items-center justify-between pb-4 border-b border-[#414141] mb-6">
+            <div className="bg-[#25272D] border border-[#3C4049] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+              <div className="flex items-center justify-between pb-4 border-b border-[#3C4049] mb-6">
                 <div>
                   <h3 className="text-xl font-black text-white">Editar Registro de Presença</h3>
                   <p className="text-xs text-zinc-400">Ajuste os dados ou observações desta presença.</p>
@@ -6083,7 +6760,7 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     required
                     value={editingAttendanceAdmin.sessionDate ? new Date(editingAttendanceAdmin.sessionDate).toISOString().split('T')[0] : ''}
                     onChange={(e) => setEditingAttendanceAdmin({ ...editingAttendanceAdmin, sessionDate: e.target.value })}
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none"
                   />
                 </div>
 
@@ -6094,11 +6771,11 @@ export default function TenantAdminDashboard({ params }: AdminDashboardProps) {
                     value={editingAttendanceAdmin.notes}
                     onChange={(e) => setEditingAttendanceAdmin({ ...editingAttendanceAdmin, notes: e.target.value })}
                     placeholder="Ex: Treino técnico com sparring intenso..."
-                    className="w-full bg-[#191919] border border-[#414141] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#1F2126] border border-[#3C4049] rounded-xl px-4 py-2 text-xs text-white focus:outline-none"
                   />
                 </div>
 
-                <div className="flex justify-end space-x-3 pt-4 border-t border-[#414141]">
+                <div className="flex justify-end space-x-3 pt-4 border-t border-[#3C4049]">
                   <button
                     type="button"
                     onClick={() => {

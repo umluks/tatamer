@@ -45,8 +45,8 @@ export async function GET(
               primaryColor: "#C62828",
               secondaryColor: "#111111",
               backgroundColor: "#111111",
-              textColor: "#F5F5F5",
-              mutedColor: "#777777",
+              textColor: "#F4F4F1",
+              mutedColor: "#979BA6",
               logoUrl: "/tenants/distrito-61/logo.svg",
             },
           },
@@ -55,7 +55,16 @@ export async function GET(
       return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, tenant });
+    const { whatsapp_config: _wpp, pix_settings: _pix, ...publicContactInfo } =
+      (tenant.contact_info as Record<string, any>) || {};
+
+    return NextResponse.json({
+      success: true,
+      tenant: {
+        ...tenant,
+        contact_info: publicContactInfo,
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err.message }, { status: 500 });
   }

@@ -1,11 +1,11 @@
-# 🥋 FIGHTCORE — ROADMAP DE ENGENHARIA AI-NATIVE
+# 🥋 TATAMER — ROADMAP DE ENGENHARIA AI-NATIVE
 **Evolução da Inteligência Artificial: Da Engenharia de Software ao Tatame**
 <!-- Documento de Arquitetura Oficial — Alinhado com o Roadmap de 6 Fases -->
 
 ---
 
 ## 1. Visão Geral da Estratégia de IA
-A inteligência artificial no **FightCore** não é um adereço ou ferramenta isolada. Ela é uma camada estrutural dividida em duas grandes frentes:
+A inteligência artificial no **TATAMER** não é um adereço ou ferramenta isolada. Ela é uma camada estrutural dividida em duas grandes frentes:
 1. **Engenharia de Software Assistida por IA (Harness & Multi-Agent):** Roster de agentes que sustentam o ciclo de vida do software, auditam isolamento de tenants (RLS), validam schemas e verificam quality gates antes do deploy.
 2. **IA no Produto & Tatame Copilot:** Motor normativo e pedagógico que auxilia gestores, professores, atletas e responsáveis a seguirem as diretrizes oficiais das artes marciais (CBJJ / IBJJF) sem atritos.
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CBJJService } from "@/core/services/cbjjService";
+import { checkTenantAccess } from "@/lib/rbac";
 
 export async function GET(
   request: NextRequest,
@@ -8,6 +9,10 @@ export async function GET(
 ) {
   try {
     const { slug, id } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
     const supabase = createAdminClient();
 
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
@@ -64,6 +69,10 @@ export async function PATCH(
 ) {
   try {
     const { slug, id } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
     const body = await request.json();
     const supabase = createAdminClient();
 
@@ -222,6 +231,10 @@ export async function DELETE(
 ) {
   try {
     const { slug, id } = await params;
+    const access = checkTenantAccess(request, slug);
+    if (!access.allowed || access.role === "teacher") {
+      return NextResponse.json({ success: false, error: "Apenas administradores podem excluir alunos." }, { status: 403 });
+    }
     const supabase = createAdminClient();
 
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();

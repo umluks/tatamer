@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — FIX RLS POLICIES FOR TENANT PROVISIONING AND APP USERS
+-- TATAMER — FIX RLS POLICIES FOR TENANT PROVISIONING AND APP USERS
 -- Permite que o provisionamento de tenants e administração operem sem violação de RLS
 -- ==============================================================================
 

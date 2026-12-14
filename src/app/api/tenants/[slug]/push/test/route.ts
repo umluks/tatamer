@@ -1,18 +1,27 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { PushService } from "@/core/services/pushService";
 import { createAdminClient } from "@/lib/supabase/server";
+import { checkTenantReadAccess } from "@/lib/rbac";
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
     const { slug } = await params;
+    const access = checkTenantReadAccess(request, slug);
+    if (!access.allowed) {
+      return NextResponse.json({ success: false, error: access.error }, { status: 401 });
+    }
     const body = await request.json();
 
-    const { userId, title, message } = body;
+    const { title, message } = body;
+    const effectiveUserId =
+      access.role === "student" || access.role === "guardian"
+        ? access.userId
+        : body.userId || access.userId;
 
-    if (!userId) {
+    if (!effectiveUserId) {
       return NextResponse.json(
         { success: false, error: "userId obrigatório para o teste." },
         { status: 400 }
@@ -26,9 +35,9 @@ export async function POST(
       .eq("slug", slug)
       .maybeSingle();
 
-    const academyName = tenant?.trade_name || tenant?.name || "FightCore";
+    const academyName = tenant?.trade_name || tenant?.name || "TATAMER";
 
-    const result = await PushService.sendToUser(userId, {
+    const result = await PushService.sendToUser(effectiveUserId, {
       title: title || `${academyName} • Tatame Ativo! 🥋`,
       body:
         message ||

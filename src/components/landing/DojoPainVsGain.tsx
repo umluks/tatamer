@@ -1,12 +1,7 @@
 "use client";
 
 import React from "react";
-import { 
-  X, 
-  Check, 
-  ShieldCheck, 
-  Flame 
-} from "lucide-react";
+import { Check } from "lucide-react";
 
 export function DojoPainVsGain() {
   const pains = [
@@ -56,30 +51,30 @@ export function DojoPainVsGain() {
   ];
 
   return (
-    <section className="py-20 bg-[#1C1C1C] border-t border-[#414141]">
+    <section className="py-20 bg-[#18191C] border-t border-[#3C4049]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-14">
-          <span className="text-[11px] font-tech font-bold uppercase tracking-widest text-[#FFC107] block mb-2">
+          <span className="text-[11px] font-tech font-bold uppercase tracking-widest text-[#FF4D58] block mb-2">
             MUDANÇA DE PARADIGMA
           </span>
           <h2 className="text-2xl sm:text-4xl font-monolith font-bold text-white tracking-wide uppercase">
             A Desordem do Amadorismo vs. A Governança do Tatame
           </h2>
-          <p className="mt-3 text-xs sm:text-sm text-[#A5A5A5] leading-relaxed font-mono">
+          <p className="mt-3 text-xs sm:text-sm text-[#C4C6CC] leading-relaxed font-mono">
             Substitua a improvisação das planilhas por uma infraestrutura institucional digna da história da sua arte marcial.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
           {/* Lado Arcaico */}
-          <div className="p-6 sm:p-8 rounded bg-[#191919] border border-[#414141] flex flex-col justify-between">
+          <div className="p-6 sm:p-8 rounded bg-[#1F2126] border border-[#3C4049] flex flex-col justify-between">
             <div>
-              <div className="flex items-center space-x-3 mb-6 pb-4 border-b border-[#292929]">
-                <div className="w-8 h-8 rounded bg-[#292929] border border-[#414141] text-zinc-400 flex items-center justify-center font-mono text-xs font-bold">
+              <div className="flex items-center space-x-3 mb-6 pb-4 border-b border-[#25272D]">
+                <div className="w-8 h-8 rounded bg-[#25272D] border border-[#3C4049] text-zinc-400 flex items-center justify-center font-mono text-xs font-bold">
                   ✕
                 </div>
                 <div>
-                  <span className="text-[10px] font-tech uppercase text-[#A5A5A5] block">A Rotina Fragmentada</span>
+                  <span className="text-[10px] font-tech uppercase text-[#C4C6CC] block">A Rotina Fragmentada</span>
                   <h3 className="text-base font-bold text-white">Cadernos, Planilhas & Desgaste</h3>
                 </div>
               </div>
@@ -87,34 +82,34 @@ export function DojoPainVsGain() {
               <div className="space-y-4">
                 {pains.map((pain, idx) => (
                   <div key={idx} className="flex items-start space-x-3 text-xs">
-                    <span className="w-4 h-4 rounded bg-[#292929] text-zinc-500 flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-mono">
+                    <span className="w-4 h-4 rounded bg-[#25272D] text-[#979BA6] flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-mono">
                       ✕
                     </span>
                     <div>
                       <p className="font-bold text-zinc-300">{pain.title}</p>
-                      <p className="text-[11px] text-[#A5A5A5] mt-0.5 leading-relaxed">{pain.desc}</p>
+                      <p className="text-[11px] text-[#C4C6CC] mt-0.5 leading-relaxed">{pain.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-[#292929] text-[11px] font-tech text-[#A5A5A5] flex justify-between">
+            <div className="mt-6 pt-4 border-t border-[#25272D] text-[11px] font-tech text-[#C4C6CC] flex justify-between">
               <span>STATUS: VULNERÁVEL</span>
-              <span className="text-zinc-500 font-bold">GESTÃO ARCAICA</span>
+              <span className="text-[#979BA6] font-bold">GESTÃO ARCAICA</span>
             </div>
           </div>
 
-          {/* Lado FightCore */}
-          <div className="p-6 sm:p-8 rounded bg-[#292929] border border-[#414141] flex flex-col justify-between">
+          {/* Lado TATAMER */}
+          <div className="p-6 sm:p-8 rounded bg-[#25272D] border border-[#3C4049] flex flex-col justify-between">
             <div>
-              <div className="flex items-center space-x-3 mb-6 pb-4 border-b border-[#414141]">
-                <div className="w-8 h-8 rounded bg-[#FFC107] text-white flex items-center justify-center font-mono text-xs font-bold">
+              <div className="flex items-center space-x-3 mb-6 pb-4 border-b border-[#3C4049]">
+                <div className="w-8 h-8 rounded bg-[#D9232E] text-white flex items-center justify-center font-mono text-xs font-bold">
                   ✓
                 </div>
                 <div>
-                  <span className="text-[10px] font-tech uppercase text-[#FFC107] block">O Padrão Institucional</span>
-                  <h3 className="text-base font-bold text-white">O Códice Operacional FightCore</h3>
+                  <span className="text-[10px] font-tech uppercase text-[#FF4D58] block">O Padrão Institucional</span>
+                  <h3 className="text-base font-bold text-white">O Códice Operacional TATAMER</h3>
                 </div>
               </div>
 
@@ -124,14 +119,14 @@ export function DojoPainVsGain() {
                     <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold text-white">{gain.title}</p>
-                      <p className="text-[11px] text-[#A5A5A5] mt-0.5 leading-relaxed">{gain.desc}</p>
+                      <p className="text-[11px] text-[#C4C6CC] mt-0.5 leading-relaxed">{gain.desc}</p>
                     </div>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-[#414141] text-[11px] font-tech text-emerald-400 flex justify-between">
+            <div className="mt-6 pt-4 border-t border-[#3C4049] text-[11px] font-tech text-emerald-400 flex justify-between">
               <span>STATUS: SOBERANO & AUDITADO</span>
               <span className="font-bold">EXCELÊNCIA MARCIAL</span>
             </div>

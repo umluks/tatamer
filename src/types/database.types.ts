@@ -1,5 +1,4 @@
 import { ApplicationStatus, TenantStatus, VisualIdentity, ContactInfo, SocialLinks } from "./tenant.types";
-import { UserRole } from "./auth.types";
 
 export interface PlatformAdminRow {
   id: string;

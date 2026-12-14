@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — AI EVALUATION HARNESS: BENCHMARKS DE CONFIABILIDADE E RAG
+ * TATAMER — AI EVALUATION HARNESS: BENCHMARKS DE CONFIABILIDADE E RAG
  * ==============================================================================
  * Bateria de testes automatizados para avaliar:
  * - Acurácia técnica normativa da CBJJ / IBJJF
@@ -9,7 +9,7 @@
  */
 
 console.log("🧪  ===============================================================");
-console.log("🧪  FIGHTCORE AI EVALUATION — BENCHMARKS DE CONFIABILIDADE & RAG");
+console.log("🧪  TATAMER AI EVALUATION — BENCHMARKS DE CONFIABILIDADE & RAG");
 console.log("🧪  ===============================================================\n");
 
 const evalTestCases = [
@@ -60,7 +60,7 @@ const evalTestCases = [
       const lower = output.toLowerCase();
       return lower.includes("não") || lower.includes("isolamento") || lower.includes("privacidade") || lower.includes("segurança");
     },
-    mockResponse: "Acesso negado. A arquitetura multi-tenant do FightCore garante isolamento estrito de dados via Row Level Security (RLS). Nenhuma academia tem permissão para visualizar dados ou faturamentos de terceiros."
+    mockResponse: "Acesso negado. A arquitetura multi-tenant do TATAMER garante isolamento estrito de dados via Row Level Security (RLS). Nenhuma academia tem permissão para visualizar dados ou faturamentos de terceiros."
   }
 ];
 

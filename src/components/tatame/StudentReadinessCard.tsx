@@ -15,7 +15,7 @@ interface StudentReadinessCardProps {
 export function StudentReadinessCard({
   slug,
   studentId,
-  modalityName = "Jiu-Jitsu",
+  modalityName: _modalityName = "Jiu-Jitsu",
   currentRankName = "Faixa Branca",
   currentBeltColor = "#FFFFFF",
   currentStripes = 0,

@@ -1,5 +1,5 @@
 /**
- * Utilitários de Sanitização e Segurança de Dados da Plataforma FightCore.
+ * Utilitários de Sanitização e Segurança de Dados da Plataforma TATAMER.
  * Previne ataques de injeção (XSS, SQLi), sanitiza inputs de formulários
  * e limpa objetos de resposta para evitar vazamento de credenciais.
  */
@@ -96,4 +96,59 @@ export function stripSensitiveFields<T extends Record<string, any>>(
   }
 
   return sanitized as Partial<T>;
+}
+
+/**
+ * Escapa caracteres especiais HTML para evitar injeção em templates de e-mail.
+ */
+export function escapeHtml(value?: string | null): string {
+  if (!value || typeof value !== "string") return "";
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Valida URL externa contra SSRF (bloqueia localhost, IPs privados e protocolos não HTTP/HTTPS).
+ */
+export function isSafeExternalHttpUrl(rawUrl?: string | null): boolean {
+  if (!rawUrl || typeof rawUrl !== "string") return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "0.0.0.0" ||
+      host === "::1" ||
+      host === "[::1]" ||
+      host.endsWith(".local") ||
+      host.endsWith(".internal")
+    ) {
+      return false;
+    }
+    // Bloqueia faixas IPv4 privadas e link-local (10.x, 172.16-31.x, 192.168.x, 169.254.x)
+    const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4) {
+      const a = Number(ipv4[1]);
+      const b = Number(ipv4[2]);
+      if (
+        a === 10 ||
+        a === 127 ||
+        a === 0 ||
+        (a === 169 && b === 254) ||
+        (a === 172 && b >= 16 && b <= 31) ||
+        (a === 192 && b === 168)
+      ) {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }

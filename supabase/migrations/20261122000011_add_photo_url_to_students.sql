@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — ADICIONA COLUNA DE FOTO / AVATAR PARA ALUNOS E USUÁRIOS
+-- TATAMER — ADICIONA COLUNA DE FOTO / AVATAR PARA ALUNOS E USUÁRIOS
 -- ==============================================================================
 
 ALTER TABLE students ADD COLUMN IF NOT EXISTS photo_url TEXT;

@@ -115,7 +115,7 @@ export function PushNotificationToggle({
 
       const subJson = subscription.toJSON();
 
-      // Envia a inscrição para a API do FightCore
+      // Envia a inscrição para a API do TATAMER
       const saveRes = await fetch(`/api/tenants/${slug}/push/subscribe`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -195,7 +195,7 @@ export function PushNotificationToggle({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId,
-          title: "FightCore • Teste de Tatame 🥋",
+          title: "TATAMER • Teste de Tatame 🥋",
           message: "Seu aplicativo PWA está conectado e recebendo notificações em tempo real!",
         }),
       });
@@ -222,7 +222,7 @@ export function PushNotificationToggle({
   if (!isSupported) {
     return (
       <div className="p-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-xs text-zinc-400 flex items-center space-x-2">
-        <AlertCircle className="w-4 h-4 text-zinc-500 shrink-0" />
+        <AlertCircle className="w-4 h-4 text-[#979BA6] shrink-0" />
         <span>Seu navegador atual não suporta notificações push Web nativas. Para receber alertas no iOS, instale o PWA via Compartilhar &gt; &quot;Adicionar à Tela de Início&quot;.</span>
       </div>
     );

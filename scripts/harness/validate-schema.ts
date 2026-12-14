@@ -1,6 +1,6 @@
 /**
  * ==============================================================================
- * FIGHTCORE — HARNESS ENGINEERING: VALIDADOR DE INTEGRIDADE DO SCHEMA
+ * TATAMER — HARNESS ENGINEERING: VALIDADOR DE INTEGRIDADE DO SCHEMA
  * ==============================================================================
  * Verifica a existência e consistência das tabelas fundamentais no Supabase.
  */

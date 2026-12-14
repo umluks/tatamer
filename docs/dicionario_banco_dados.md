@@ -1,6 +1,6 @@
-# 🥋 Dicionário de Dados & Tabelas em Português — FightCore
+# 🥋 Dicionário de Dados & Tabelas em Português — TATAMER
 
-Este documento lista todas as tabelas e entidades do banco de dados PostgreSQL/Supabase do **FightCore**, com as respectivas **Views em Português** criadas no schema `public`.
+Este documento lista todas as tabelas e entidades do banco de dados PostgreSQL/Supabase do **TATAMER**, com as respectivas **Views em Português** criadas no schema `public`.
 
 Todas as views foram criadas com o parâmetro `WITH (security_invoker = true)`, o que garante:
 1. **Segurança e Isolamento Total (RLS Multi-Tenant):** As mesmas regras de segurança das tabelas base são aplicadas automaticamente.
@@ -15,7 +15,7 @@ Todas as views foram criadas com o parâmetro `WITH (security_invoker = true)`, 
 | :-: | :--- | :--- | :--- |
 | 1 | `tenants` | **`academias`** | Cadastro principal das academias e dojos credenciados (multi-tenancy, slug, cores e status). |
 | 2 | `tenant_applications` | **`candidaturas_academias`** | Solicitações de novas academias vindas do onboarding público para aprovação. |
-| 3 | `subscription_plans` | **`planos_assinatura`** | Planos comerciais do FightCore (Starter, Pro, Business). |
+| 3 | `subscription_plans` | **`planos_assinatura`** | Planos comerciais do TATAMER (Starter, Pro, Business). |
 | 4 | `platform_admins` | **`administradores_plataforma`** | Super administradores com acesso de governança global ao SaaS (`/super-admin`). |
 | 5 | `app_users` | **`usuarios`** | Contas de usuários no sistema vinculadas aos tenants. |
 | 6 | `user_roles` | **`papeis_usuarios`** | Papéis e permissões (`tenant_admin`, `teacher`, `student`, `guardian`). |

@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — SCHEMA INICIAL & ROW LEVEL SECURITY (RLS) MULTI-TENANT
+-- TATAMER — SCHEMA INICIAL & ROW LEVEL SECURITY (RLS) MULTI-TENANT
 -- ==============================================================================
 
 -- Habilita extensões necessárias
@@ -10,7 +10,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- 1. TABELAS DE PLATAFORMA (GLOBAL SAAS)
 -- ------------------------------------------------------------------------------
 
--- Administradores Gerais do FightCore (Super Admins)
+-- Administradores Gerais do TATAMER (Super Admins)
 CREATE TABLE IF NOT EXISTS platform_admins (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     email TEXT UNIQUE NOT NULL,
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS platform_admins (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- Planos de Assinatura Comercial FightCore
+-- Planos de Assinatura Comercial TATAMER
 CREATE TABLE IF NOT EXISTS subscription_plans (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name TEXT NOT NULL,

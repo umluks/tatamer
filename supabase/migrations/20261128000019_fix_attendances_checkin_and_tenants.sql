@@ -1,5 +1,5 @@
 -- ==============================================================================
--- FIGHTCORE — EXPANDIR CHECKIN_METHOD EM ATTENDANCES E POLÍTICAS
+-- TATAMER — EXPANDIR CHECKIN_METHOD EM ATTENDANCES E POLÍTICAS
 -- ==============================================================================
 
 DO $$

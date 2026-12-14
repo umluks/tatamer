@@ -1,4 +1,4 @@
-# 💻 FIGHTCORE — TECH STACK
+# 💻 TATAMER — TECH STACK
 **Inventário e Justificativa Tecnológica da Plataforma**
 
 ---

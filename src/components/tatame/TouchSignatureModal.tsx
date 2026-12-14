@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from "react";
-import { ShieldCheck, X, Check, RotateCcw, FileText, AlertCircle } from "lucide-react";
+import { ShieldCheck, X, Check, RotateCcw } from "lucide-react";
 
 interface TouchSignatureModalProps {
   isOpen: boolean;
@@ -150,7 +150,7 @@ export function TouchSignatureModal({
               <p className="text-xs text-zinc-400">Assinatura Digital sem papel no celular ou tablet.</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-zinc-500 hover:text-white cursor-pointer">
+          <button onClick={onClose} className="text-[#979BA6] hover:text-white cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -241,7 +241,7 @@ export function TouchSignatureModal({
                 onTouchEnd={stopDrawing}
               />
               {!hasSignature && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-zinc-600 text-xs">
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none text-[#979BA6] text-xs">
                   <span>Assine aqui</span>
                 </div>
               )}

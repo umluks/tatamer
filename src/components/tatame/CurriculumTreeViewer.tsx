@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { BookOpen, Layers, Award, ChevronDown, ChevronRight, Video, Sparkles, Filter, Plus } from "lucide-react";
+import { BookOpen, Layers, ChevronDown, ChevronRight, Video, Filter, Plus } from "lucide-react";
 
 interface CurriculumTreeViewerProps {
   slug: string;
@@ -111,9 +111,9 @@ export function CurriculumTreeViewer({ slug, modalities, canEdit = false, onAddT
         </div>
       ) : tree.length === 0 ? (
         <div className="p-10 text-center rounded-2xl bg-[#14141A] border border-[#24242F] space-y-3">
-          <BookOpen className="w-10 h-10 text-zinc-600 mx-auto" />
+          <BookOpen className="w-10 h-10 text-[#979BA6] mx-auto" />
           <p className="text-sm font-bold text-zinc-300">Nenhum currículo encontrado para esta modalidade.</p>
-          <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+          <p className="text-xs text-[#979BA6] max-w-sm mx-auto">
             Cadastre as primeiras posições ou faixas para habilitar o currículo pedagógico estruturado.
           </p>
         </div>
@@ -163,7 +163,7 @@ export function CurriculumTreeViewer({ slug, modalities, canEdit = false, onAddT
                 {isExpanded && (
                   <div className="p-5 space-y-6">
                     {belt.families.length === 0 ? (
-                      <p className="text-xs text-zinc-500 italic py-2">
+                      <p className="text-xs text-[#979BA6] italic py-2">
                         Nenhuma técnica vinculada diretamente a este nível.
                       </p>
                     ) : (
@@ -174,7 +174,7 @@ export function CurriculumTreeViewer({ slug, modalities, canEdit = false, onAddT
                             <h5 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                               {node.family}
                             </h5>
-                            <span className="text-[10px] text-zinc-500">
+                            <span className="text-[10px] text-[#979BA6]">
                               ({node.techniques.length})
                             </span>
                           </div>
@@ -212,7 +212,7 @@ export function CurriculumTreeViewer({ slug, modalities, canEdit = false, onAddT
                                   )}
                                 </div>
 
-                                <div className="flex items-center justify-between pt-2 border-t border-zinc-800/40 text-[10px] text-zinc-500">
+                                <div className="flex items-center justify-between pt-2 border-t border-zinc-800/40 text-[10px] text-[#979BA6]">
                                   <span>{tech.category}</span>
                                   {tech.video_url && (
                                     <a

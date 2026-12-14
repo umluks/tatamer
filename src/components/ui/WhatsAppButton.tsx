@@ -48,14 +48,13 @@ export function WhatsAppButton({
   variant = "floating",
   className = "",
 }: WhatsAppButtonProps) {
-  const [isHovered, setIsHovered] = useState(false);
 
   if (!phoneNumber) return null;
 
   const defaultMsg = message || (
     academyName
       ? `Oss! Vim pelo site da ${academyName} e gostaria de informações sobre os treinos no tatame e turmas disponíveis.`
-      : "Oss! Gostaria de mais informações sobre a plataforma FightCore."
+      : "Oss! Gostaria de mais informações sobre a plataforma TATAMER."
   );
 
   const href = formatWhatsAppUrl(phoneNumber, defaultMsg);
@@ -69,8 +68,6 @@ export function WhatsAppButton({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
           className={`flex items-center space-x-2.5 px-4 py-3.5 rounded-full bg-[#25D366] hover:bg-[#20BD5A] active:bg-[#1DA850] text-white shadow-2xl shadow-emerald-950/60 transition-all duration-300 transform hover:scale-105 active:scale-95 group focus:outline-none focus:ring-4 focus:ring-emerald-400/40 ${className}`}
           title={label}
         >

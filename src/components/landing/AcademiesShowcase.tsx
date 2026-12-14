@@ -6,8 +6,7 @@ import {
   ChevronLeft, 
   ChevronRight, 
   MapPin, 
-  ShieldCheck, 
-  ExternalLink, 
+  ExternalLink,  
   Flame, 
   Sparkles,
   Award
@@ -83,7 +82,7 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
   return (
     <section 
       id="academias" 
-      className="py-20 bg-[#1C1C1C] border-y border-[#414141] relative overflow-hidden"
+      className="py-20 bg-[#18191C] border-y border-[#3C4049] relative overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Cabeçalho da Seção de Propaganda */}
@@ -91,8 +90,8 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
           <div className="max-w-2xl">
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
               Academias que confiam no{" "}
-              <span className="text-[#FFC107]">
-                FightCore
+              <span className="text-[#FF4D58]">
+                TATAMER
               </span>
             </h2>
             <p className="mt-3 text-zinc-400 text-sm sm:text-base leading-relaxed">
@@ -103,26 +102,26 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
           {/* Controles de Navegação do Slide (apenas se houver mais itens que o visível) */}
           {totalItems > visibleCount ? (
             <div className="flex items-center space-x-3 self-start md:self-end">
-              <span className="text-xs font-semibold text-zinc-500 mr-2">
+              <span className="text-xs font-semibold text-[#979BA6] mr-2">
                 {currentIndex + 1} &ndash; {Math.min(currentIndex + visibleCount, totalItems)} de {totalItems}
               </span>
               <button
                 onClick={handlePrev}
                 aria-label="Academia anterior"
-                className="w-10 h-10 rounded-xl bg-[#292929] border border-[#414141] hover:border-[#FFC107]/60 hover:bg-[#292929] text-zinc-300 hover:text-white flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-[#25272D] border border-[#3C4049] hover:border-[#D9232E]/60 hover:bg-[#25272D] text-zinc-300 hover:text-white flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 onClick={handleNext}
                 aria-label="Próxima academia"
-                className="w-10 h-10 rounded-xl bg-[#292929] border border-[#414141] hover:border-[#FFC107]/60 hover:bg-[#292929] text-zinc-300 hover:text-white flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer"
+                className="w-10 h-10 rounded-xl bg-[#25272D] border border-[#3C4049] hover:border-[#D9232E]/60 hover:bg-[#25272D] text-zinc-300 hover:text-white flex items-center justify-center transition-all shadow-md active:scale-95 cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
           ) : totalItems > 0 ? (
-            <span className="text-xs font-semibold text-zinc-500 self-start md:self-end">
+            <span className="text-xs font-semibold text-[#979BA6] self-start md:self-end">
               {totalItems} {totalItems === 1 ? "academia credenciada" : "academias credenciadas"}
             </span>
           ) : null}
@@ -130,18 +129,18 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
 
         {/* Viewport do Slide de Academias ou Estado Vazio */}
         {totalItems === 0 ? (
-          <div className="p-10 rounded-3xl bg-[#292929] border border-[#414141] text-center max-w-xl mx-auto shadow-2xl">
-            <div className="w-14 h-14 rounded-2xl bg-[#FFC107]/10 border border-[#FFC107]/30 text-[#FFC107] flex items-center justify-center mx-auto mb-4">
+          <div className="p-10 rounded-3xl bg-[#25272D] border border-[#3C4049] text-center max-w-xl mx-auto shadow-2xl">
+            <div className="w-14 h-14 rounded-2xl bg-[#D9232E]/10 border border-[#D9232E]/30 text-[#FF4D58] flex items-center justify-center mx-auto mb-4">
               <Sparkles className="w-7 h-7" />
             </div>
             <h3 className="text-xl font-black text-white">Seja o Primeiro Tatame em Destaque</h3>
             <p className="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
-              Nenhuma academia cadastrada no momento. Registre seu centro de treinamento agora para ter presença pioneira na vitrine oficial do FightCore.
+              Nenhuma academia cadastrada no momento. Registre seu centro de treinamento agora para ter presença pioneira na vitrine oficial do TATAMER.
             </p>
             <div className="mt-6">
               <Link
                 href="/cadastrar-academia"
-                className="inline-flex items-center space-x-2 px-6 py-3 rounded-xl bg-[#FFC107] hover:bg-[#E5A900] text-white font-bold text-xs shadow-lg shadow-[#FFC107]/25 transition-all active:scale-[0.98]"
+                className="inline-flex items-center space-x-2 px-6 py-3 rounded-xl bg-[#D9232E] hover:bg-[#B51A24] text-white font-bold text-xs shadow-lg shadow-[#D9232E]/25 transition-all active:scale-[0.98]"
               >
                 <span>Cadastrar Minha Academia</span>
                 <ExternalLink className="w-4 h-4" />
@@ -162,7 +161,7 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
               }}
             >
             {academies.map((academy) => {
-              const accentColor = academy.primaryColor || "#FFC107";
+              const accentColor = academy.primaryColor || "#D9232E";
               const initials = academy.trade_name
                 .split(" ")
                 .filter(Boolean)
@@ -175,14 +174,14 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
                 <div
                   key={academy.id}
                   style={{ flex: `0 0 calc(${100 / visibleCount}% - ${(24 * (visibleCount - 1)) / visibleCount}px)` }}
-                  className="group relative flex flex-col justify-between p-6 rounded-2xl bg-[#292929] border border-[#414141] hover:border-[#FFC107]/60 transition-all duration-300 hover:-translate-y-1.5 shadow-xl hover:shadow-2xl"
+                  className="group relative flex flex-col justify-between p-6 rounded-2xl bg-[#25272D] border border-[#3C4049] hover:border-[#D9232E]/60 transition-all duration-300 hover:-translate-y-1.5 shadow-xl hover:shadow-2xl"
                 >
                   <div>
                     {/* Bloco da Logo Centralizada */}
                     <div className="flex flex-col items-center text-center pt-2">
                       <div className="relative mb-4">
                         {academy.logoUrl ? (
-                          <div className="w-20 h-20 rounded-2xl p-1 bg-black border-2 border-[#414141] group-hover:border-[#FFC107] transition-colors shadow-lg overflow-hidden flex items-center justify-center">
+                          <div className="w-20 h-20 rounded-2xl p-1 bg-black border-2 border-[#3C4049] group-hover:border-[#D9232E] transition-colors shadow-lg overflow-hidden flex items-center justify-center">
                             <img
                               src={academy.logoUrl}
                               alt={academy.trade_name}
@@ -206,24 +205,24 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
                               backgroundColor: accentColor,
                               boxShadow: `0 8px 24px -6px ${accentColor}40`
                             }}
-                            className="w-20 h-20 rounded-2xl border-2 border-[#414141] group-hover:border-[#FFC107] flex items-center justify-center font-black text-white text-2xl shadow-lg transition-all"
+                            className="w-20 h-20 rounded-2xl border-2 border-[#3C4049] group-hover:border-[#D9232E] flex items-center justify-center font-black text-white text-2xl shadow-lg transition-all"
                           >
                             <span>{initials}</span>
                           </div>
                         )}
 
                         {/* Ponto indicador de status ativo */}
-                        <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-[#292929] shadow-sm" title="Academia Ativa" />
+                        <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border-2 border-[#25272D] shadow-sm" title="Academia Ativa" />
                       </div>
 
                       {/* Nome da academia logo em baixo da logo */}
-                      <h3 className="text-lg font-black text-white group-hover:text-[#FFC107] transition-colors line-clamp-1">
+                      <h3 className="text-lg font-black text-white group-hover:text-[#FF4D58] transition-colors line-clamp-1">
                         {academy.trade_name}
                       </h3>
 
                       {/* Localização */}
                       <div className="flex items-center space-x-1.5 text-xs text-zinc-400 mt-1">
-                        <MapPin className="w-3.5 h-3.5 text-zinc-500" />
+                        <MapPin className="w-3.5 h-3.5 text-[#979BA6]" />
                         <span>{academy.city}, {academy.state}</span>
                       </div>
                     </div>
@@ -238,7 +237,7 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
                       {(academy.modalities || ["Artes Marciais"]).slice(0, 3).map((mod, idx) => (
                         <span
                           key={idx}
-                          className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#292929] border border-[#414141] text-zinc-300"
+                          className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[#25272D] border border-[#3C4049] text-zinc-300"
                         >
                           {mod}
                         </span>
@@ -247,12 +246,12 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
                   </div>
 
                   {/* Ação: Botão para visitar a Landing Page da Academia */}
-                  <div className="mt-6 pt-4 border-t border-[#414141]">
+                  <div className="mt-6 pt-4 border-t border-[#3C4049]">
                     <Link
                       href={`/academia/${academy.slug}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[#292929] hover:bg-[#FFC107] border border-[#414141] hover:border-[#FFC107] shadow-sm transition-all"
+                      className="w-full inline-flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[#25272D] hover:bg-[#D9232E] border border-[#3C4049] hover:border-[#D9232E] shadow-sm transition-all"
                     >
                       <span>Conhecer Academia</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -275,8 +274,8 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
                 aria-label={`Ir para slide ${idx + 1}`}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
                   currentIndex === idx
-                    ? "w-8 bg-[#FFC107]"
-                    : "w-2 bg-[#414141] hover:bg-zinc-700"
+                    ? "w-8 bg-[#D9232E]"
+                    : "w-2 bg-[#3C4049] hover:bg-zinc-700"
                 }`}
               />
             ))}
@@ -284,14 +283,14 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
         )}
 
         {/* Banner de Propaganda para Novos Tatames */}
-        <div className="mt-14 p-6 sm:p-8 rounded-3xl bg-[#191919] border border-[#414141] shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+        <div className="mt-14 p-6 sm:p-8 rounded-3xl bg-[#1F2126] border border-[#3C4049] shadow-xl flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <div className="flex items-center space-x-4">
-            <div className="w-14 h-14 rounded-2xl bg-[#FFC107]/10 border border-[#FFC107]/30 flex items-center justify-center shrink-0">
-              <Award className="w-7 h-7 text-[#FFC107]" />
+            <div className="w-14 h-14 rounded-2xl bg-[#D9232E]/10 border border-[#D9232E]/30 flex items-center justify-center shrink-0">
+              <Award className="w-7 h-7 text-[#FF4D58]" />
             </div>
             <div>
               <h4 className="text-lg sm:text-xl font-black text-white">
-                Sua academia também em destaque aqui no FightCore
+                Sua academia também em destaque aqui no TATAMER
               </h4>
               <p className="text-xs sm:text-sm text-zinc-400 mt-1 max-w-xl">
                 Ganhe uma landing page pública profissional, aplicativo próprio instalável (PWA) e vitrine nacional para novos alunos.
@@ -300,7 +299,7 @@ export function AcademiesShowcase({ academies }: AcademiesShowcaseProps) {
           </div>
           <Link
             href="/cadastrar-academia"
-            className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#FFC107] hover:bg-[#E5A900] active:bg-[#E5A900] shadow-lg shadow-[#FFC107]/25 transition-all shrink-0 active:scale-[0.98]"
+            className="inline-flex items-center space-x-2 px-6 py-3.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-[#D9232E] hover:bg-[#B51A24] active:bg-[#B51A24] shadow-lg shadow-[#D9232E]/25 transition-all shrink-0 active:scale-[0.98]"
           >
             <Flame className="w-4 h-4" />
             <span>Cadastrar Meu Tatame Agora</span>
