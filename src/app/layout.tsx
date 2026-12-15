@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://tatamer.com.br"),
   title: "TATAMER — Sua academia. Sua gestão. Sua evolução.",
   description: "Plataforma SaaS Multi-Tenant para Gestão de Academias e Tatames de Artes Marciais.",
   icons: {

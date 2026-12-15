@@ -1,0 +1,28 @@
+# ==============================================================================
+# TATAMER — Configuração Nginx (Proxy Reverso + SSL) para HostGator VPS
+# Salve em: /etc/nginx/sites-available/tatamer.com.br
+# Ative com: ln -s /etc/nginx/sites-available/tatamer.com.br /etc/nginx/sites-enabled/
+# Gere SSL:  certbot --nginx -d tatamer.com.br -d www.tatamer.com.br
+# ==============================================================================
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name tatamer.com.br www.tatamer.com.br *.tatamer.com.br;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_cache_bypass $http_upgrade;
+        proxy_read_timeout 60s;
+        proxy_connect_timeout 60s;
+    }
+}

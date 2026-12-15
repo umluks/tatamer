@@ -1,0 +1,13 @@
+# ==============================================================================
+# TATAMER — Exemplo de .htaccess para cPanel (Proxy para Node.js na porta 3000)
+# Utilize somente se a hospedagem cPanel não usar Node.js App (Passenger) direto
+# ==============================================================================
+
+RewriteEngine On
+
+# Forçar HTTPS em tatamer.com.br
+RewriteCond %{HTTPS} !=on
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+# Encaminhar requisições para o servidor Next.js standalone
+RewriteRule ^(.*)$ http://127.0.0.1:3000/$1 [P,L]

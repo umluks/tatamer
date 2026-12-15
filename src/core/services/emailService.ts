@@ -20,7 +20,12 @@ export interface EmailProviderStatus {
 
 export class EmailService {
   private static getBaseUrl(): string {
-    return process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    if (process.env.NEXT_PUBLIC_APP_URL) {
+      return process.env.NEXT_PUBLIC_APP_URL;
+    }
+    return process.env.NODE_ENV === "production"
+      ? "https://tatamer.com.br"
+      : "http://localhost:3000";
   }
 
   private static getFromEmail(): string {

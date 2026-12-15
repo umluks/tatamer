@@ -1,0 +1,136 @@
+name: Deploy Produção HostGator (tatamer.com.br)
+
+on:
+  push:
+    branches:
+      - production-hostgator
+  workflow_dispatch:
+
+concurrency:
+  group: production-hostgator-deploy
+  cancel-in-progress: false
+
+jobs:
+  quality_and_build:
+    name: Qualidade, Testes e Build de Produção
+    if: github.ref == 'refs/heads/production-hostgator'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Verificar tipagem TypeScript
+        run: npm run typecheck
+
+      - name: Executar ESLint
+        run: npm run lint
+
+      - name: Executar testes unitários e de domínio
+        run: npm test
+
+      - name: Build de produção (tatamer.com.br)
+        env:
+          NODE_ENV: production
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL || 'https://tatamer.com.br' }}
+          NEXT_PUBLIC_ROOT_DOMAIN: ${{ vars.NEXT_PUBLIC_ROOT_DOMAIN || 'tatamer.com.br' }}
+          NEXT_PUBLIC_INACTIVITY_TIMEOUT_MINUTES: ${{ vars.NEXT_PUBLIC_INACTIVITY_TIMEOUT_MINUTES || '15' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$NEXT_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Defina os GitHub Secrets NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY para o build de produção."
+            exit 1
+          fi
+          npm run build
+
+      - name: Empacotar artefato standalone para HostGator
+        run: |
+          mkdir -p release-bundle/.next
+          cp -r .next/standalone/. release-bundle/
+          cp -r .next/static release-bundle/.next/static
+          cp -r public release-bundle/public
+          cp Dockerfile docker-compose.prod.yml .env.production.example release-bundle/
+          mkdir -p release-bundle/scripts/deploy
+          cp scripts/deploy/hostgator-deploy.sh release-bundle/scripts/deploy/
+          chmod +x release-bundle/scripts/deploy/hostgator-deploy.sh
+          tar -czf tatamer-production.tar.gz -C release-bundle .
+
+      - name: Publicar artefato do build
+        uses: actions/upload-artifact@v4
+        with:
+          name: tatamer-production-bundle
+          path: tatamer-production.tar.gz
+          retention-days: 7
+
+  deploy_hostgator:
+    name: Publicar na HostGator (tatamer.com.br)
+    needs: quality_and_build
+    if: github.ref == 'refs/heads/production-hostgator'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://tatamer.com.br
+    steps:
+      - name: Baixar artefato de produção
+        uses: actions/download-artifact@v4
+        with:
+          name: tatamer-production-bundle
+
+      - name: Validar Secrets de acesso à HostGator
+        env:
+          HOSTGATOR_HOST: ${{ secrets.HOSTGATOR_HOST }}
+          HOSTGATOR_USER: ${{ secrets.HOSTGATOR_USER }}
+          HOSTGATOR_SSH_KEY: ${{ secrets.HOSTGATOR_SSH_KEY }}
+          HOSTGATOR_DEPLOY_PATH: ${{ secrets.HOSTGATOR_DEPLOY_PATH }}
+        run: |
+          if [ -z "$HOSTGATOR_HOST" ] || [ -z "$HOSTGATOR_USER" ] || [ -z "$HOSTGATOR_SSH_KEY" ] || [ -z "$HOSTGATOR_DEPLOY_PATH" ]; then
+            echo "::error::Secrets de deploy ausentes. Configure HOSTGATOR_HOST, HOSTGATOR_USER, HOSTGATOR_SSH_KEY e HOSTGATOR_DEPLOY_PATH no repositório GitHub."
+            exit 1
+          fi
+
+      - name: Configurar chave SSH
+        env:
+          HOSTGATOR_SSH_KEY: ${{ secrets.HOSTGATOR_SSH_KEY }}
+          HOSTGATOR_HOST: ${{ secrets.HOSTGATOR_HOST }}
+          HOSTGATOR_PORT: ${{ secrets.HOSTGATOR_PORT || '22' }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$HOSTGATOR_SSH_KEY" > ~/.ssh/id_hostgator
+          chmod 600 ~/.ssh/id_hostgator
+          ssh-keyscan -p "$HOSTGATOR_PORT" -H "$HOSTGATOR_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Enviar pacote e executar deploy na HostGator
+        env:
+          HOSTGATOR_HOST: ${{ secrets.HOSTGATOR_HOST }}
+          HOSTGATOR_USER: ${{ secrets.HOSTGATOR_USER }}
+          HOSTGATOR_PORT: ${{ secrets.HOSTGATOR_PORT || '22' }}
+          HOSTGATOR_DEPLOY_PATH: ${{ secrets.HOSTGATOR_DEPLOY_PATH }}
+          HOSTGATOR_DEPLOY_MODE: ${{ vars.HOSTGATOR_DEPLOY_MODE || 'auto' }}
+        run: |
+          ssh -i ~/.ssh/id_hostgator -p "$HOSTGATOR_PORT" -o StrictHostKeyChecking=no \
+            "${HOSTGATOR_USER}@${HOSTGATOR_HOST}" "mkdir -p '${HOSTGATOR_DEPLOY_PATH}'"
+
+          scp -i ~/.ssh/id_hostgator -P "$HOSTGATOR_PORT" -o StrictHostKeyChecking=no \
+            tatamer-production.tar.gz \
+            "${HOSTGATOR_USER}@${HOSTGATOR_HOST}:${HOSTGATOR_DEPLOY_PATH}/tatamer-production.tar.gz"
+
+          ssh -i ~/.ssh/id_hostgator -p "$HOSTGATOR_PORT" -o StrictHostKeyChecking=no \
+            "${HOSTGATOR_USER}@${HOSTGATOR_HOST}" \
+            "cd '${HOSTGATOR_DEPLOY_PATH}' && tar -xzf tatamer-production.tar.gz && rm -f tatamer-production.tar.gz && chmod +x scripts/deploy/hostgator-deploy.sh && DEPLOY_MODE='${HOSTGATOR_DEPLOY_MODE}' ./scripts/deploy/hostgator-deploy.sh"
+
+      - name: Verificar saúde da aplicação em https://tatamer.com.br/api/health
+        run: |
+          sleep 5
+          curl -fsSL --retry 5 --retry-delay 5 https://tatamer.com.br/api/health
