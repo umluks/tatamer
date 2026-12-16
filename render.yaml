@@ -1,0 +1,52 @@
+# ==============================================================================
+# TATAMER — Render Blueprint (Produção Exclusiva: branch production-hostgator)
+# ==============================================================================
+services:
+  - type: web
+    name: tatamer
+    runtime: docker
+    branch: production-hostgator
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: TZ
+        value: America/Sao_Paulo
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://tatamer.com.br
+      - key: NEXT_PUBLIC_ROOT_DOMAIN
+        value: tatamer.com.br
+      - key: NEXT_PUBLIC_INACTIVITY_TIMEOUT_MINUTES
+        value: "15"
+      - key: EMAIL_FROM
+        value: TATAMER <nao-responda@tatamer.com.br>
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: NEXT_PUBLIC_VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
