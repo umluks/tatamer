@@ -119,6 +119,14 @@ jobs:
           HOSTGATOR_DEPLOY_PATH: ${{ secrets.HOSTGATOR_DEPLOY_PATH }}
           HOSTGATOR_DEPLOY_MODE: ${{ vars.HOSTGATOR_DEPLOY_MODE || 'auto' }}
         run: |
+          SSH_CHECK=$(ssh -i ~/.ssh/id_hostgator -p "$HOSTGATOR_PORT" -o StrictHostKeyChecking=no \
+            "${HOSTGATOR_USER}@${HOSTGATOR_HOST}" "echo __TATAMER_SSH_OK__" 2>&1 || true)
+          echo "$SSH_CHECK"
+          if ! echo "$SSH_CHECK" | grep -q "__TATAMER_SSH_OK__"; then
+            echo "::error::O servidor HostGator recusou a execução de comandos via SSH (ex.: 'Shell access is not enabled on your account'). Habilite o Shell Access na HostGator ou aponte os secrets HOSTGATOR_* para uma VPS."
+            exit 1
+          fi
+
           ssh -i ~/.ssh/id_hostgator -p "$HOSTGATOR_PORT" -o StrictHostKeyChecking=no \
             "${HOSTGATOR_USER}@${HOSTGATOR_HOST}" "mkdir -p '${HOSTGATOR_DEPLOY_PATH}'"
 
