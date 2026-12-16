@@ -53,28 +53,30 @@ find_or_install_node() {
 }
 
 configure_cpanel_htaccess() {
-  local pub_dir="$HOME/public_html"
-  if [ ! -d "$pub_dir" ]; then
-    return 0
-  fi
+  local target_dirs=("$HOME/tatamer.com.br" "$HOME/public_html")
+  for pub_dir in "${target_dirs[@]}"; do
+    if [ ! -d "$pub_dir" ]; then
+      continue
+    fi
 
-  local htaccess="$pub_dir/.htaccess"
-  if [ -f "$htaccess" ] && grep -q "127.0.0.1:${PORT}" "$htaccess" 2>/dev/null; then
-    echo "[TATAMER] .htaccess em $pub_dir já configurado para porta ${PORT}."
-    return 0
-  fi
+    local htaccess="$pub_dir/.htaccess"
+    if [ -f "$htaccess" ] && grep -q "127.0.0.1:${PORT}" "$htaccess" 2>/dev/null; then
+      echo "[TATAMER] .htaccess em $pub_dir já configurado para porta ${PORT}."
+      continue
+    fi
 
-  if [ -f "$htaccess" ]; then
-    cp "$htaccess" "${htaccess}.bak.$(date +%Y%m%d%H%M%S)"
-  fi
+    if [ -f "$htaccess" ]; then
+      cp "$htaccess" "${htaccess}.bak.$(date +%Y%m%d%H%M%S)"
+    fi
 
-  echo "[TATAMER] Configurando proxy reverso em $htaccess para 127.0.0.1:${PORT}..."
-  cat > "$htaccess" <<EOF
+    echo "[TATAMER] Configurando proxy reverso em $htaccess para 127.0.0.1:${PORT}..."
+    cat > "$htaccess" <<EOF
 RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^(.*)$ https://%{HTTP_HOST}/\$1 [R=301,L]
 RewriteRule ^(.*)$ http://127.0.0.1:${PORT}/\$1 [P,L]
 EOF
+  done
 }
 
 run_docker_deploy() {
