@@ -257,7 +257,11 @@ export class MultiLLMService {
     options: LLMRequestOptions
   ): Promise<LLMResponse> {
     const apiKey = process.env.GEMINI_API_KEY;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+    const fallbackModels =
+      tier === "reasoning"
+        ? [model, "gemini-2.5-flash", "gemini-2.0-flash", "gemini-pro-latest"]
+        : [model, "gemini-2.0-flash", "gemini-flash-latest"];
+    const candidates = [...new Set(fallbackModels)];
 
     const body: Record<string, unknown> = {
       contents: [{ role: "user", parts: [{ text: options.prompt }] }],
@@ -271,28 +275,42 @@ export class MultiLLMService {
       body.systemInstruction = { parts: [{ text: options.systemPrompt }] };
     }
 
-    const res = await this.fetchWithTimeout(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    let lastStatus = 0;
+    let lastStatusText = "";
 
-    if (!res.ok) throw new Error(`Gemini API error ${res.status}: ${res.statusText}`);
+    for (const candidateModel of candidates) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${candidateModel}:generateContent?key=${apiKey}`;
+      const res = await this.fetchWithTimeout(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
 
-    const data = await res.json();
-    const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (res.ok) {
+        const data = await res.json();
+        const candidateText = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
 
-    return {
-      text: candidateText,
-      provider: "gemini",
-      model,
-      tier,
-      usage: {
-        promptTokens: data.usageMetadata?.promptTokenCount || 0,
-        completionTokens: data.usageMetadata?.candidatesTokenCount || 0,
-        totalTokens: data.usageMetadata?.totalTokenCount || 0,
-      },
-    };
+        return {
+          text: candidateText,
+          provider: "gemini",
+          model: candidateModel,
+          tier,
+          usage: {
+            promptTokens: data.usageMetadata?.promptTokenCount || 0,
+            completionTokens: data.usageMetadata?.candidatesTokenCount || 0,
+            totalTokens: data.usageMetadata?.totalTokenCount || 0,
+          },
+        };
+      }
+
+      lastStatus = res.status;
+      lastStatusText = res.statusText;
+      if (res.status !== 404) {
+        throw new Error(`Gemini API error ${res.status}: ${res.statusText}`);
+      }
+    }
+
+    throw new Error(`Gemini API error ${lastStatus}: ${lastStatusText}`);
   }
 
   private static async callOpenAICompatible(

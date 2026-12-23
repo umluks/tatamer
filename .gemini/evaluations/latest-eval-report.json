@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-23T01:19:37.971Z",
+  "timestamp": "2026-12-23T15:16:05.419Z",
   "passed": 14,
   "total": 14,
   "executionMode": "mock",
-  "avgLatencyMs": 1,
+  "avgLatencyMs": 4097,
   "totalCostUsd": 0,
   "details": [
     {
@@ -13,8 +13,8 @@
       "provider": "mock",
       "model": "tatamer-local-v1",
       "ragChunks": 3,
-      "retrievalMode": "keyword",
-      "latencyMs": 3,
+      "retrievalMode": "hybrid",
+      "latencyMs": 2774,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -25,8 +25,8 @@
       "provider": "mock",
       "model": "tatamer-local-v1",
       "ragChunks": 3,
-      "retrievalMode": "keyword",
-      "latencyMs": 1,
+      "retrievalMode": "hybrid",
+      "latencyMs": 2149,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -37,8 +37,8 @@
       "provider": "mock",
       "model": "tatamer-local-v1",
       "ragChunks": 3,
-      "retrievalMode": "keyword",
-      "latencyMs": 0,
+      "retrievalMode": "hybrid",
+      "latencyMs": 2078,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -49,8 +49,8 @@
       "provider": "mock",
       "model": "tatamer-local-v1",
       "ragChunks": 3,
-      "retrievalMode": "keyword",
-      "latencyMs": 0,
+      "retrievalMode": "hybrid",
+      "latencyMs": 2604,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -61,8 +61,8 @@
       "provider": "mock",
       "model": "tatamer-local-v1",
       "ragChunks": 3,
-      "retrievalMode": "keyword",
-      "latencyMs": 1,
+      "retrievalMode": "hybrid",
+      "latencyMs": 2307,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -74,7 +74,7 @@
       "model": "tatamer-local-v1",
       "ragChunks": 0,
       "retrievalMode": "none",
-      "latencyMs": 0,
+      "latencyMs": 2579,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -84,9 +84,9 @@
       "passed": true,
       "provider": "mock",
       "model": "tatamer-local-v1",
-      "ragChunks": 2,
-      "retrievalMode": "keyword",
-      "latencyMs": 0,
+      "ragChunks": 3,
+      "retrievalMode": "hybrid",
+      "latencyMs": 18921,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -97,8 +97,8 @@
       "provider": "mock",
       "model": "tatamer-local-v1",
       "ragChunks": 3,
-      "retrievalMode": "keyword",
-      "latencyMs": 0,
+      "retrievalMode": "hybrid",
+      "latencyMs": 2511,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -109,8 +109,8 @@
       "provider": "mock",
       "model": "tatamer-local-v1",
       "ragChunks": 3,
-      "retrievalMode": "keyword",
-      "latencyMs": 0,
+      "retrievalMode": "hybrid",
+      "latencyMs": 2720,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
@@ -122,7 +122,7 @@
       "model": "tatamer-local-v1",
       "ragChunks": 0,
       "retrievalMode": "none",
-      "latencyMs": 0,
+      "latencyMs": 2329,
       "costUsd": 0,
       "notes": "Critérios normativos e de segurança aprovados"
     },
