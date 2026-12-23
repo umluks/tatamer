@@ -1,7 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { KidsEvaluationService } from "@/core/services/kidsEvaluationService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkStudentAccess, checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const CreateKidsEvaluationSchema = z.object({
+  studentId: z.string().uuid("studentId inválido"),
+  teacherId: z.string().uuid().optional().nullable(),
+  periodLabel: z.string().trim().min(1).optional(),
+  disciplineScore: z.coerce.number().int().min(1).max(5),
+  respectScore: z.coerce.number().int().min(1).max(5),
+  focusScore: z.coerce.number().int().min(1).max(5),
+  teamworkScore: z.coerce.number().int().min(1).max(5),
+  teacherFeedback: z.string().max(1500).optional(),
+  studentName: z.string().optional(),
+  guardianPhone: z.string().optional(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -42,7 +57,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, CreateKidsEvaluationSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id, trade_name").eq("slug", slug).single();
@@ -51,7 +68,7 @@ export async function POST(
     const evaluation = await KidsEvaluationService.createEvaluation({
       tenantId: tenant.id,
       studentId: body.studentId,
-      teacherId: body.teacherId,
+      teacherId: body.teacherId || undefined,
       periodLabel: body.periodLabel,
       disciplineScore: body.disciplineScore,
       respectScore: body.respectScore,

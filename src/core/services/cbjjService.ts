@@ -10,6 +10,7 @@
 
 import { RAGService } from "@/core/ai/ragService";
 import { MultiLLMService } from "@/core/ai/llmProvider";
+import { getFirstNameOrAlias, summarizeMedicalFlag } from "@/core/ai/piiSanitizer";
 
 export interface CBJJValidationInput {
   birthDate: string; // YYYY-MM-DD
@@ -457,7 +458,8 @@ export class CBJJService {
    */
   public static async queryCBJJSystem(
     userQuery: string,
-    _topicCategory?: "graduation" | "uniform" | "rules" | "all"
+    _topicCategory?: "graduation" | "uniform" | "rules" | "all",
+    tenantId?: string
   ): Promise<{
     answer: string;
     sources: string[];
@@ -465,12 +467,14 @@ export class CBJJService {
     provider: string;
     latencyMs?: number;
   }> {
-    // Busca contexto enriquecido no RAG
+    // Busca contexto enriquecido no RAG (híbrido multi-tenant + global)
     const chunks = await RAGService.queryKnowledge(userQuery, {
       category: "martial_arts_rules",
+      tenantId,
       limit: 5,
     });
     const ragContext = RAGService.formatContextForPrompt(chunks);
+    const retrievalMode = chunks[0]?.retrievalMode || "none";
 
     const systemPrompt = `Você é o Consultor Técnico e Normativo Oficial da CBJJ / IBJJF integrado à plataforma TATAMER.
 Sua base de conhecimento unifica os três pilares oficiais da entidade:
@@ -491,7 +495,12 @@ ${ragContext}`;
     const response = await MultiLLMService.complete({
       systemPrompt,
       prompt: userQuery,
+      tier: _topicCategory === "all" ? "balanced" : "fast",
       temperature: 0.2,
+      tenantId,
+      feature: "cbjj_consultant",
+      ragChunksCount: chunks.length,
+      retrievalMode,
     });
 
     const sources = [this.OFFICIAL_GRADUATION, this.OFFICIAL_UNIFORMS, this.OFFICIAL_RULES_VIDEOS];
@@ -517,6 +526,7 @@ ${ragContext}`;
     rankName?: string;
     stripes?: number;
     medicalNotes?: string;
+    tenantId?: string;
   }): Promise<{
     advice: string;
     division: string;
@@ -525,8 +535,10 @@ ${ragContext}`;
     model: string;
   }> {
     const category = this.getCBJJAgeDivision(input.birthDate);
-    const userPrompt = `O atleta "${input.fullName}" (${input.gender || "Não informado"}, nascido em ${input.birthDate}, idade civil CBJJ: ${category.age} anos, divisão: ${category.divisionName}, ${category.isKids ? "KIDS" : "ADULTO"}) está sendo matriculado na modalidade "${input.modalityName || "Jiu-Jitsu"}" com a faixa "${input.rankName || "Branca"}" e ${input.stripes || 0} grau(s).
-${input.medicalNotes ? `Observações médicas: "${input.medicalNotes}".` : ""}
+    const firstName = getFirstNameOrAlias(input.fullName);
+    const safeMedicalFlag = summarizeMedicalFlag(input.medicalNotes);
+    const userPrompt = `O atleta "${firstName}" (${input.gender || "Não informado"}, idade civil CBJJ: ${category.age} anos, divisão: ${category.divisionName}, ${category.isKids ? "KIDS" : "ADULTO"}) está sendo matriculado na modalidade "${input.modalityName || "Jiu-Jitsu"}" com a faixa "${input.rankName || "Branca"}" e ${input.stripes || 0} grau(s).
+${safeMedicalFlag ? `Sinalização médica (LGPD): "${safeMedicalFlag}".` : ""}
 
 Com base nos 3 pilares oficiais da CBJJ/IBJJF (Graduação, Uniformes e Livro de Regras):
 1. Confirme a adequação da faixa e idade para esta categoria segundo as tabelas oficiais da CBJJ.
@@ -534,7 +546,7 @@ Com base nos 3 pilares oficiais da CBJJ/IBJJF (Graduação, Uniformes e Livro de
 3. Se for Kids, forneça recomendações pedagógicas de desenvolvimento motor, disciplina e segurança infantil no tatame. Se for Adulto, ressalte o respeito mútuo, tempos de luta e carência para as próximas graduações.
 4. Conclua com boas-vindas oficiais do tatame TATAMER.`;
 
-    const result = await this.queryCBJJSystem(userPrompt, "all");
+    const result = await this.queryCBJJSystem(userPrompt, "all", input.tenantId);
 
     return {
       advice: result.answer,

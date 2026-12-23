@@ -157,6 +157,9 @@ export function checkStudentAccess(
 
 /**
  * Valida acesso ao portal do responsável legal.
+ * Permite Admin/Professor da academia, Responsável autenticado (que verá apenas dependentes vinculados)
+ * e, para compatibilidade com alunos menores no portal integrado, o próprio aluno autenticado
+ * restrito estritamente ao seu `studentId` nas rotas consumidoras.
  */
 export function checkGuardianAccess(req: NextRequest, slug: string): AccessCheckResult {
   const adminOrTeacher = checkTenantAccess(req, slug);
@@ -177,6 +180,34 @@ export function checkGuardianAccess(req: NextRequest, slug: string): AccessCheck
   }
 
   return checkStudentAccess(req, slug);
+}
+
+/**
+ * Valida acesso estrito apenas para Responsável Legal, Admin ou Professor (exclui perfil aluno).
+ */
+export function checkGuardianOnlyAccess(req: NextRequest, slug: string): AccessCheckResult {
+  const adminOrTeacher = checkTenantAccess(req, slug);
+  if (adminOrTeacher.allowed) return adminOrTeacher;
+
+  const guardianToken = req.cookies.get(`fc_guardian_token_${slug}`)?.value;
+  if (guardianToken) {
+    const guardianSession = verifyGuardianToken(guardianToken);
+    if (guardianSession && guardianSession.slug === slug && guardianSession.role === "guardian") {
+      return {
+        allowed: true,
+        role: "guardian",
+        userId: guardianSession.userId,
+        guardianId: guardianSession.guardianId,
+        isSuperAdmin: false,
+      };
+    }
+  }
+
+  return {
+    allowed: false,
+    isSuperAdmin: false,
+    error: "Acesso restrito a responsáveis legais ou equipe da academia.",
+  };
 }
 
 /**

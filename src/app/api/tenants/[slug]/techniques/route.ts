@@ -1,7 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { TechniqueService } from "@/core/services/techniqueService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess, checkTenantReadAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const CreateTechniqueSchema = z.object({
+  modalityId: z.string().uuid().optional().nullable(),
+  title: z.string().trim().min(2, "O título da técnica é obrigatório"),
+  category: z.string().trim().optional().default("Fundamentos"),
+  curriculumFamily: z.string().trim().optional(),
+  difficultyLevel: z.string().trim().optional().default("Iniciante"),
+  description: z.string().optional(),
+  videoUrl: z.string().optional(),
+  recommendedRankId: z.string().uuid().optional().nullable(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -41,14 +54,16 @@ export async function POST(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, CreateTechniqueSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
     if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
 
     // Caso modalityId não seja informado, tenta selecionar a primeira modalidade ativa da academia
-    let modalityId = body.modalityId;
+    let modalityId = body.modalityId || undefined;
     if (!modalityId) {
       const { data: firstMod } = await supabase
         .from("modalities")
@@ -62,11 +77,11 @@ export async function POST(
 
     const technique = await TechniqueService.createTechnique({
       tenantId: tenant.id,
-      modalityId,
+      modalityId: modalityId || "",
       title: body.title,
-      category: body.category || "Fundamentos",
-      curriculumFamily: body.curriculumFamily || body.category || "Fundamentos",
-      difficultyLevel: body.difficultyLevel || "Iniciante",
+      category: body.category,
+      curriculumFamily: body.curriculumFamily || body.category,
+      difficultyLevel: body.difficultyLevel,
       description: body.description,
       videoUrl: body.videoUrl,
       recommendedRankId: body.recommendedRankId || null,

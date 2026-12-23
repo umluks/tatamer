@@ -1,5 +1,7 @@
-# Regras de Multi-Tenancy & Segurança do TATAMER
+# Regras de Multi-Tenancy & Segurança — Ponteiro Canônico
 
-1. Toda nova tabela relacional associada a uma academia deve conter `tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE`.
-2. A política RLS deve ser ativada imediatamente após a criação da tabela.
-3. Requisições na API devem resolver o `tenant_id` no servidor, nunca confiando em parâmetros injetados pelo cliente sem autenticação.
+> **Nota de Governança:** As regras executáveis de multi-tenancy e RLS do TATAMER residem na camada nativa do Antigravity para evitar duplicidade e conflitos:
+> - Raiz: `AGENTS.md`
+> - Regras de API: `src/app/api/AGENTS.md`
+> - Regras de Banco/Migrations: `supabase/AGENTS.md`
+> - Referência complementar: `.agents/rules/multi-tenant.md` e `.gemini/instructions/security-rls.md`

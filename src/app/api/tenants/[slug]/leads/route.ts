@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkFinancialAccess } from "@/lib/rbac";
+import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { parseRequestBody } from "@/lib/validation";
+
+const CreateLeadSchema = z.object({
+  name: z.string().trim().min(2, "Nome é obrigatório").max(150),
+  whatsapp: z.string().trim().min(6, "WhatsApp é obrigatório").max(30),
+  email: z.string().trim().email("E-mail inválido").optional().or(z.literal("")).nullable(),
+  requestedModality: z.string().trim().min(2, "Modalidade é obrigatória").max(100),
+  ageGroup: z.string().max(50).optional().nullable(),
+  preferredSchedule: z.string().max(50).optional().nullable(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -44,8 +56,6 @@ export async function GET(
   }
 }
 
-import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
-
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
@@ -59,12 +69,13 @@ export async function POST(
   }
   try {
     const { slug } = await params;
-    const body = await request.json();
-    const { name, whatsapp, email, requestedModality, ageGroup, preferredSchedule } = body;
+    const parsed = await parseRequestBody(request, CreateLeadSchema);
+    if (!parsed.success) return parsed.response;
+    const { name, whatsapp, email, requestedModality, ageGroup, preferredSchedule } = parsed.data;
 
-    const cleanName = String(name).replace(/<[^>]*>?/gm, "").trim().slice(0, 150);
-    const cleanWhatsapp = String(whatsapp).replace(/[^\d+()\s-]/g, "").trim().slice(0, 30);
-    const cleanEmail = email ? String(email).trim().toLowerCase().slice(0, 150) : null;
+    const cleanName = name.replace(/<[^>]*>?/gm, "").trim().slice(0, 150);
+    const cleanWhatsapp = whatsapp.replace(/[^\d+()\s-]/g, "").trim().slice(0, 30);
+    const cleanEmail = email ? email.trim().toLowerCase().slice(0, 150) : null;
 
     if (!cleanName || !cleanWhatsapp || !requestedModality) {
       return NextResponse.json(

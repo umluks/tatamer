@@ -26,7 +26,16 @@ import {
   checkTenantAccess,
   checkFinancialAccess,
   checkGuardianAccess,
+  checkGuardianOnlyAccess,
+  checkStudentAccess,
 } from "../../src/lib/rbac.ts";
+import { parseRequestBody } from "../../src/lib/validation.ts";
+import {
+  sanitizePromptText,
+  getFirstNameOrAlias,
+  summarizeMedicalFlag,
+} from "../../src/core/ai/piiSanitizer.ts";
+import { z } from "zod";
 import { CBJJService } from "../../src/core/services/cbjjService.ts";
 import { MARTIAL_ARTS_RULES_PROFILES } from "../../src/core/services/martialArtsRulesData.ts";
 import { DiplomaService } from "../../src/core/services/diplomaService.ts";
@@ -169,6 +178,52 @@ test("rbac: matriz de permissões por papel e escopo de tenant", () => {
   assert.equal(checkFinancialAccess(makeReq({ "fc_tenant_admin_dojo-alfa": adminToken }), "dojo-alfa").allowed, true);
   assert.equal(checkFinancialAccess(makeReq({ "fc_guardian_token_dojo-alfa": guardianToken }), "dojo-alfa").allowed, false);
   assert.equal(checkGuardianAccess(makeReq({ "fc_guardian_token_dojo-alfa": guardianToken }), "dojo-alfa").allowed, true);
+
+  const studentToken = signStudentToken({
+    userId: "u-stu",
+    studentId: "s-1",
+    tenantId: "t-1",
+    slug: "dojo-alfa",
+    fullName: "Aluno",
+    role: "student",
+  });
+  assert.equal(checkStudentAccess(makeReq({ "fc_student_token_dojo-alfa": studentToken }), "dojo-alfa", "s-1").allowed, true);
+  assert.equal(checkStudentAccess(makeReq({ "fc_student_token_dojo-alfa": studentToken }), "dojo-alfa", "s-2").allowed, false);
+  assert.equal(checkGuardianOnlyAccess(makeReq({ "fc_student_token_dojo-alfa": studentToken }), "dojo-alfa").allowed, false);
+  assert.equal(checkGuardianOnlyAccess(makeReq({ "fc_guardian_token_dojo-alfa": guardianToken }), "dojo-alfa").allowed, true);
+});
+
+test("validation: parseRequestBody valida schema Zod e trata JSON inválido", async () => {
+  const schema = z.object({ name: z.string().min(2), age: z.number().int().positive() });
+  const okReq = { json: async () => ({ name: "Lucas", age: 25 }) };
+  const okRes = await parseRequestBody(okReq, schema);
+  assert.equal(okRes.success, true);
+
+  const badReq = { json: async () => ({ name: "A", age: -1 }) };
+  const badRes = await parseRequestBody(badReq, schema);
+  assert.equal(badRes.success, false);
+  assert.equal(badRes.response.status, 400);
+
+  const invalidJsonReq = { json: async () => { throw new Error("bad json"); } };
+  const invalidRes = await parseRequestBody(invalidJsonReq, schema);
+  assert.equal(invalidRes.success, false);
+  assert.equal(invalidRes.response.status, 400);
+});
+
+test("piiSanitizer: remove CPF, e-mail, telefone e mascara dados médicos (LGPD)", () => {
+  const dirty = "Aluno João Silva, CPF 123.456.789-00, email joao@dojo.com, tel (11) 99999-8888";
+  const clean = sanitizePromptText(dirty);
+  assert.equal(clean.includes("123.456.789-00"), false);
+  assert.equal(clean.includes("joao@dojo.com"), false);
+  assert.equal(clean.includes("99999-8888"), false);
+  assert.ok(clean.includes("[CPF_OCULTO]"));
+  assert.ok(clean.includes("[EMAIL_OCULTO]"));
+  assert.ok(clean.includes("[TELEFONE_OCULTO]"));
+
+  assert.equal(getFirstNameOrAlias("Lucas Oliveira Santos"), "Lucas");
+  assert.equal(getFirstNameOrAlias(""), "Atleta");
+  assert.equal(summarizeMedicalFlag(null), null);
+  assert.equal(summarizeMedicalFlag("Asma severa")?.includes("Asma"), false);
 });
 
 test("cbjjService: ano civil dinâmico, proteção Jan 1 UTC e barreira Kids", () => {

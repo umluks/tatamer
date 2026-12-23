@@ -37,10 +37,12 @@
 - **Decisão:** Inserir o componente `IBJJFRulesSection` na landing page principal (`/`) e na landing page de cada academia (`/academia/[slug]`).
 - **Motivo:** Proporcionar transparência para visitantes, pais e alunos sobre o sistema de graduação, tabela de pesos, tempos de luta, uniformes homologados e faltas que causam desclassificação.
 
-## ADR 008 — Governança do Ecossistema AI-Native no Diretório Oculto `.gemini/`
-- **Data:** 2026-11-21
-- **Decisão:** Centralizar todas as instruções, agentes, regras, memórias, workflows, conhecimento e avaliações de IA em `.gemini/`.
-- **Motivo:** Manter a raiz do repositório limpa e profissional, evitando poluição de arquivos de suporte e garantindo descoberta nativa pelo Google Antigravity e Gemini.
+## ADR 008 — Governança do Ecossistema AI-Native (`.agents/` + `.gemini/`)
+- **Data:** 2026-11-21 (revisada em 2026-12-21)
+- **Decisão:** Separar a governança em duas camadas complementares sem duplicação de conteúdo:
+  1. **Camada Executável Nativa Antigravity:** `AGENTS.md` (raiz e subdiretórios `src/app/api/`, `supabase/`), `.agents/skills/` e `.agents/hooks.json`.
+  2. **Camada de Referência, Memória & Base RAG:** `.gemini/memory/`, `.gemini/knowledge/`, `.gemini/evaluations/`, `.gemini/workflows/` e `docs/architecture/`.
+- **Motivo:** A descoberta nativa de workspace do Google Antigravity lê `AGENTS.md`/`GEMINI.md` e `.agents/`, não lendo `.gemini/` do workspace automaticamente. A separação mantém as instruções carregadas enxutas e evita regras conflitantes.
 
 ## ADR 009 — Implementação do Roadmap AI-Native em 6 Fases Estruturadas
 - **Data:** 2026-11-22
@@ -52,3 +54,17 @@
   5. AI Evaluation (Benchmarks de Qualidade, Fidelidade e RAG)
   6. Fine-Tuning e IA no Produto (Evolução orientada a casos reais)
 - **Motivo:** Garantir sustentabilidade, controle de custos, segurança jurídica e qualidade antes de qualquer tentativa de fine-tuning precoce.
+
+## ADR 010 — Consolidação de Workspace Inteligente, Isolamento e Hooks (Fase 1)
+- **Data:** 2026-12-21
+- **Decisão:** Consolidar a fonte única de governança em `AGENTS.md` (raiz e sub-escopos), eliminar duplicação da skill `tatame-copilot` e da regra `multi-tenant.md`, implantar `.agents/hooks.json` para bloqueio de operações destrutivas e adicionar verificação de drift documental no `run-quality-gate.mjs`.
+- **Motivo:** Prevenir perda de contexto entre sessões, impedir alterações fora do escopo autorizado e manter a documentação sincronizada com o código e as migrations reais.
+
+## ADR 011 — Endurecimento de Harness, RAG Híbrido, LGPD Guard & Telemetria (Fases 2–6)
+- **Data:** 2026-12-21
+- **Decisão:**
+  1. Padronizar validação Zod com `parseRequestBody` (`src/lib/validation.ts`) nas rotas críticas e adicionar auditoria estática RBAC + teste cross-tenant RLS (`Tenant A -> Tenant B`) no Harness.
+  2. Evoluir `RAGService` e `knowledge_chunks` para busca híbrida (`pgvector` + `tsvector` RRF via `match_knowledge_chunks_hybrid`) e indexação incremental por `content_hash`.
+  3. Proteger dados pessoais com `piiSanitizer.ts` (LGPD), registrar consumo/custo por tenant em `ai_usage_logs` (`AIUsageService`) com cotas mensais por plano, e expandir a suíte `eval-ai-agent.ts` + `eval-dataset.json`.
+  4. Conectar o Tatame Copilot ao currículo interno (`techniques`) do próprio tenant e habilitar rascunho de retenção assistido por IA, mantendo **Fine-tuning** explicitamente adiado até atingir >= 1.000 interações curadas.
+- **Motivo:** Maximizar segurança, previsibilidade, precisão normativa e controle econômico sem dependências ou custos de infraestrutura externa.

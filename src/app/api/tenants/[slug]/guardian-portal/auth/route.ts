@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   revokeSessionToken,
@@ -7,6 +8,12 @@ import {
   verifyPassword,
 } from "@/lib/authAdmin";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { parseRequestBody } from "@/lib/validation";
+
+const GuardianAuthSchema = z.object({
+  identifier: z.string().trim().min(3, "Informe seu CPF ou e-mail"),
+  password: z.string().min(1, "Informe sua senha"),
+});
 
 function isSecureCookie(req: NextRequest): boolean {
   return req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
@@ -73,13 +80,9 @@ export async function POST(
       );
     }
 
-    const { identifier, password } = await req.json();
-    if (!identifier || !password) {
-      return NextResponse.json(
-        { error: "Informe seu CPF ou e-mail e sua senha." },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseRequestBody(req, GuardianAuthSchema);
+    if (!parsed.success) return parsed.response;
+    const { identifier, password } = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase

@@ -1,7 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { CBJJService } from "@/core/services/cbjjService";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const PatchStudentSchema = z.object({
+  fullName: z.string().trim().min(2).optional(),
+  email: z.string().trim().email("E-mail inválido").optional().or(z.literal("")),
+  cpf: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
+  birthDate: z.string().min(4).optional(),
+  gender: z.string().optional().nullable(),
+  emergencyContact: z.string().optional().nullable(),
+  emergencyPhone: z.string().optional().nullable(),
+  medicalNotes: z.string().optional().nullable(),
+  photoUrl: z.string().optional().nullable(),
+  status: z.enum(["active", "inactive", "suspended", "pending", "rejected"]).optional(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -73,7 +89,9 @@ export async function PATCH(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 401 });
     }
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, PatchStudentSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const supabase = createAdminClient();
 
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
@@ -162,7 +180,7 @@ export async function PATCH(
     const userUpdates: any = {};
     if (body.fullName !== undefined) userUpdates.full_name = body.fullName.trim();
     if (body.email !== undefined) userUpdates.email = body.email.trim().toLowerCase();
-    if (body.cpf !== undefined) userUpdates.cpf = body.cpf.replace(/\D/g, "") || null;
+    if (body.cpf !== undefined) userUpdates.cpf = (body.cpf || "").replace(/\D/g, "") || null;
     if (body.phone !== undefined) userUpdates.phone = body.phone || null;
     if (body.status !== undefined) userUpdates.status = body.status;
 

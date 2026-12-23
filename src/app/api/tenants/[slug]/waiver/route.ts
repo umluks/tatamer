@@ -1,7 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { WaiverService } from "@/core/services/waiverService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkStudentAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const SignWaiverSchema = z.object({
+  studentId: z.string().uuid("studentId inválido"),
+  signatureBase64: z.string().min(10, "Assinatura obrigatória"),
+  medicalNotes: z.string().max(2000).optional(),
+  emergencyContact: z.string().max(150).optional(),
+  emergencyPhone: z.string().max(30).optional(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -38,7 +48,9 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, SignWaiverSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const access = checkStudentAccess(request, slug, body.studentId);
     if (!access.allowed) {

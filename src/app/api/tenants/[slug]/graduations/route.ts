@@ -1,9 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { StudentService } from "@/core/services/studentService";
 import { DiplomaService } from "@/core/services/diplomaService";
 import { PushService } from "@/core/services/pushService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const GraduationPostSchema = z.object({
+  studentId: z.string().uuid("studentId inválido"),
+  modalityId: z.string().uuid("modalityId inválido"),
+  rankId: z.string().uuid("rankId inválido"),
+  stripes: z.coerce.number().int().min(0).max(10).default(0),
+  teacherId: z.string().uuid().optional().nullable(),
+  generatePdf: z.boolean().optional().default(false),
+});
 
 export async function POST(
   request: NextRequest,
@@ -15,8 +26,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
-    const { studentId, modalityId, rankId, stripes, teacherId, generatePdf } = body;
+    const parsed = await parseRequestBody(request, GraduationPostSchema);
+    if (!parsed.success) return parsed.response;
+    const { studentId, modalityId, rankId, stripes, teacherId, generatePdf } = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("*").eq("slug", slug).single();
@@ -29,7 +41,7 @@ export async function POST(
       modalityId,
       rankId,
       stripes || 0,
-      teacherId
+      teacherId || undefined
     );
 
     let pdfBase64: string | undefined = undefined;

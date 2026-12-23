@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   hashPassword,
@@ -10,6 +11,20 @@ import {
 import { CBJJService } from "@/core/services/cbjjService";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { checkPlanQuota } from "@/core/services/planQuotaService";
+import { parseRequestBody } from "@/lib/validation";
+
+const StudentAuthSchema = z.object({
+  identifier: z.string().trim().min(1, "O CPF do aluno é obrigatório para entrar."),
+  password: z.string().trim().min(1, "Senha é obrigatória para acessar o portal."),
+  isRegister: z.boolean().optional(),
+  fullName: z.string().optional(),
+  birthDate: z.string().optional(),
+  phone: z.string().optional(),
+  guardianName: z.string().optional(),
+  guardianPhone: z.string().optional(),
+  guardianCpf: z.string().optional(),
+  guardianRelationship: z.string().optional(),
+});
 
 function isSecureCookie(req: NextRequest): boolean {
   return req.nextUrl.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
@@ -77,6 +92,8 @@ export async function POST(
       );
     }
 
+    const parsed = await parseRequestBody(req, StudentAuthSchema);
+    if (!parsed.success) return parsed.response;
     const {
       identifier,
       password,
@@ -88,7 +105,7 @@ export async function POST(
       guardianPhone,
       guardianCpf,
       guardianRelationship,
-    } = await req.json();
+    } = parsed.data;
 
     if (!identifier || !String(identifier).trim()) {
       return NextResponse.json({ error: "O CPF do aluno é obrigatório para entrar." }, { status: 400 });
@@ -230,8 +247,8 @@ export async function POST(
           user_id: newUser.id,
           birth_date: birthDate,
           is_minor: isMinor,
-          emergency_contact: isMinor ? guardianName.trim() : null,
-          emergency_phone: isMinor ? guardianPhone.trim() : null,
+          emergency_contact: isMinor ? guardianName?.trim() || null : null,
+          emergency_phone: isMinor ? guardianPhone?.trim() || null : null,
           status: "pending",
         })
         .select()

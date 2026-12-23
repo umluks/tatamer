@@ -1,7 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { AnnouncementService } from "@/core/services/announcementService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess, checkTenantReadAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const CreateAnnouncementSchema = z.object({
+  title: z.string().trim().min(2, "Título é obrigatório"),
+  content: z.string().trim().min(2, "Conteúdo é obrigatório"),
+  targetType: z.enum(["all", "modality", "class"]).default("all"),
+  targetId: z.string().uuid().optional().nullable(),
+  notifyEmail: z.boolean().optional(),
+  notifyWhatsApp: z.boolean().optional(),
+});
+
+const UpdateAnnouncementSchema = z.object({
+  id: z.string().uuid("ID do aviso inválido"),
+  title: z.string().trim().min(2).optional(),
+  content: z.string().trim().min(2).optional(),
+  targetType: z.enum(["all", "modality", "class"]).optional(),
+  targetId: z.string().uuid().optional().nullable(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -36,7 +55,9 @@ export async function POST(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, CreateAnnouncementSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
@@ -46,8 +67,8 @@ export async function POST(
       tenantId: tenant.id,
       title: body.title,
       content: body.content,
-      targetType: body.targetType || "all",
-      targetId: body.targetId,
+      targetType: body.targetType,
+      targetId: body.targetId || undefined,
       notifyEmail: body.notifyEmail !== false,
       notifyWhatsApp: body.notifyWhatsApp !== false,
     });
@@ -69,10 +90,9 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
-    if (!body.id) {
-      return NextResponse.json({ success: false, error: "ID do aviso é obrigatório." }, { status: 400 });
-    }
+    const parsed = await parseRequestBody(request, UpdateAnnouncementSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
@@ -82,7 +102,7 @@ export async function PATCH(
       title: body.title,
       content: body.content,
       targetType: body.targetType,
-      targetId: body.targetId,
+      targetId: body.targetId || undefined,
     });
 
     return NextResponse.json({ success: true, announcement });

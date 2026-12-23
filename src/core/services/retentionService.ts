@@ -4,6 +4,8 @@ import { WhatsAppService } from "@/core/services/whatsappService";
 import { PushService } from "@/core/services/pushService";
 import { EmailService } from "@/core/services/emailService";
 import { escapeHtml } from "@/lib/sanitize";
+import { MultiLLMService } from "@/core/ai/llmProvider";
+import { getFirstNameOrAlias } from "@/core/ai/piiSanitizer";
 
 export interface AbsentStudentInfo {
   studentId: string;
@@ -265,6 +267,39 @@ export class RetentionService {
       sentCount,
       failedCount,
       daysThreshold,
+    };
+  }
+
+  /**
+   * Gera rascunho de mensagem empática de retenção com IA (sem envio de PII sensível).
+   */
+  static async generateAIRetentionDraft(params: {
+    tenantId: string;
+    academyName: string;
+    studentName: string;
+    daysAbsent: number;
+    isMinor?: boolean;
+    rankName?: string;
+  }) {
+    const safeFirstName = getFirstNameOrAlias(params.studentName, "Atleta");
+    const audienceLabel = params.isMinor ? "responsável por aluno Kids" : "atleta";
+
+    const response = await MultiLLMService.complete({
+      systemPrompt:
+        "Você é o assistente de retenção de dojos do TATAMER. Escreva mensagens curtas (máximo 4 linhas), respeitosas e motivadoras em português do Brasil para WhatsApp, sem promessas irreais e sem solicitar dados sensíveis.",
+      prompt: `Redija uma mensagem de retenção para ${audienceLabel} (${safeFirstName}) da academia "${params.academyName}", ausente há ${params.daysAbsent} dias (graduação atual: ${params.rankName || "Faixa Branca"}).`,
+      tier: "fast",
+      temperature: 0.5,
+      maxTokens: 250,
+      tenantId: params.tenantId,
+      feature: "retention_draft",
+    });
+
+    return {
+      draft: response.text,
+      provider: response.provider,
+      model: response.model,
+      latencyMs: response.latencyMs,
     };
   }
 }

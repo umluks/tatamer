@@ -38,7 +38,7 @@ O **TATAMER** é uma plataforma SaaS B2B Multi-Tenant para gestão integral de a
 ### 5. 🧪 @qa-harness-engineer (Engenheiro de Harness & Quality Gates)
 - **Escopo:** Automação de testes, validação de regras de negócio, testes de isolamento RLS e conformidade de build.
 - **Responsabilidades:**
-  - Executar os scripts de Harness Engineering (`scripts/harness/run-quality-gate.ts`, `validate-rls-isolation.ts`).
+  - Executar os scripts de Harness Engineering (`scripts/harness/run-quality-gate.mjs`, `scripts/harness/validate-rls-isolation.ts`, `scripts/harness/validate-schema.ts`, `scripts/harness/eval-ai-agent.mjs`).
   - Assegurar que nenhum código seja promovido para produção com falhas de tipagem TypeScript ou quebra de contratos.
   - Garantir cobertura de cenários críticos de negócio (matrícula de alunos, cobrança e graduação).
 
@@ -67,5 +67,10 @@ O **TATAMER** é uma plataforma SaaS B2B Multi-Tenant para gestão integral de a
 1. **Sem Gateway Externo Inicialmente:** Pagamentos de mensalidades são gerados em QR Code PIX direto para a chave da academia, com baixa manual pelo administrador.
 2. **Documentos em Lote:** Diplomas e certificados são gerados no padrão PDF via `jspdf` e empacotados em arquivos compactados `.zip` via `jszip`.
 3. **Isolamento RLS:** A função `current_tenant_id()` no PostgreSQL determina o escopo em tempo de execução via `SET LOCAL app.current_tenant_id`.
-4. **Governança de IA:** Toda configuração, contexto, regras, memórias e instruções de IA residem na pasta oculta `.gemini/`.
-5. **Conformidade CBJJ / IBJJF:** Todas as landing pages e fluxos de cadastro de alunos validam as regras oficiais de graduação por ano civil, regulamento de kimono (Branco, Azul Royal, Preto) e tempos de combate.
+4. **Governança de IA (Fonte Única da Verdade):**
+   - **Camada Executável (descoberta nativa pelo Antigravity):** `AGENTS.md` (raiz), sub-regras escopadas (`src/app/api/AGENTS.md`, `supabase/AGENTS.md`), `.agents/skills/` e `.agents/hooks.json`.
+   - **Camada de Referência & Memória (leitura sob demanda):** `.gemini/memory/` (`active-context.md`, `decisions.md`), `.gemini/knowledge/`, `.gemini/evaluations/` e `docs/architecture/`.
+   - **Mapeamento Canônico de Papéis:** Os 8 agentes deste roster são a referência oficial; os perfis em `.gemini/agents/` funcionam como detalhamento auxiliar (`orchestrator.md` = coordenação geral; `security-engineer.md` -> `@saas-architect`; `backend-engineer.md` -> `@saas-architect` / `@finance-auditor`; `documentation-engineer.md` -> `@qa-harness-engineer` / `@product-owner`; `architect.md` -> `@saas-architect`; `ai-engineer.md` -> `@ai-rag-engineer`; `qa-engineer.md` -> `@qa-harness-engineer`).
+5. **Isolamento Absoluto do Workspace:** Todo conhecimento, memória, skills, hooks, RAG e validações pertencem exclusivamente a este repositório. Nunca misturar contextos, memórias ou configurações de outros projetos.
+6. **Conformidade CBJJ / IBJJF:** Todas as landing pages e fluxos de cadastro de alunos validam as regras oficiais de graduação por ano civil, regulamento de kimono (Branco, Azul Royal, Preto) e tempos de combate.
+7. **Critérios Obrigatórios de Conclusão:** Nenhuma alteração de código é considerada concluída sem `npm run typecheck`, `npm test` e `npm run harness:gate -- --fast` aprovados com saída `0` (além de `npm run build` quando houver mudança em rotas, UI ou dependências).

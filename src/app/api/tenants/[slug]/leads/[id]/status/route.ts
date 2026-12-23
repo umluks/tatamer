@@ -1,6 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
+import { withTenantDb } from "@/lib/db";
 import { checkFinancialAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const UpdateLeadStatusSchema = z.object({
+  status: z.enum(["new", "scheduled", "attended", "converted", "lost"]),
+  scheduledFor: z.string().optional().nullable(),
+  notes: z.string().max(1500).optional().nullable(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -12,29 +21,34 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
-    const { status, scheduledFor, notes } = body;
+    const parsed = await parseRequestBody(request, UpdateLeadStatusSchema);
+    if (!parsed.success) return parsed.response;
+    const { status, scheduledFor, notes } = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
     if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });
 
-    const updatePayload: any = { status };
-    if (scheduledFor) updatePayload.scheduled_for = scheduledFor;
-    if (notes) updatePayload.notes = notes;
+    const lead = await withTenantDb(tenant.id, async (client) => {
+      const { rows } = await client.query(
+        `UPDATE public.leads
+         SET status = $3,
+             scheduled_for = COALESCE($4, scheduled_for),
+             notes = COALESCE($5, notes)
+         WHERE tenant_id = $1 AND id = $2
+         RETURNING *`,
+        [tenant.id, id, status, scheduledFor || null, notes || null]
+      );
+      return rows[0] || null;
+    });
 
-    const { data, error } = await supabase
-      .from("leads")
-      .update(updatePayload)
-      .eq("tenant_id", tenant.id)
-      .eq("id", id)
-      .select()
-      .single();
+    if (!lead) {
+      return NextResponse.json({ success: false, error: "Lead não encontrado." }, { status: 404 });
+    }
 
-    if (error) throw new Error(error.message);
-
-    return NextResponse.json({ success: true, lead: data });
-  } catch (error: any) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true, lead });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Erro desconhecido";
+    return NextResponse.json({ success: false, error: message }, { status: 500 });
   }
 }

@@ -2,7 +2,7 @@
 <!-- Documento de Conhecimento RAG para Indexação e Recuperação Semântica -->
 
 ## 1. Organização dos Diretórios de Código
-- `src/app/`: Next.js 16 App Router com 41 rotas dinâmicas e estáticas.
+- `src/app/`: Next.js 16 App Router com 97 rotas (11 páginas e 86 Route Handlers de API).
   - `/`: Landing Page Institucional com showcase de academias e regras oficiais CBJJ/IBJJF.
   - `/academia/[slug]/`: Landing page individual de cada academia cliente com PWA e identidade visual própria.
   - `/academia/[slug]/admin`: Painel do Gestor da academia (alunos, professores, turmas, chamadas, financeiro, PIX e consultor CBJJ).

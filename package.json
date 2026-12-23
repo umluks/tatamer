@@ -12,8 +12,10 @@
     "db:sanitize": "node scripts/sanitize-database.mjs",
     "fluxo:completo": "node scripts/executar-fluxo-completo.mjs",
     "harness:gate": "node --import ./scripts/tests/register-alias.mjs scripts/harness/run-quality-gate.mjs",
-    "harness:eval": "node scripts/harness/eval-ai-agent.mjs",
-    "harness:rag": "node scripts/harness/index-knowledge-rag.mjs"
+    "harness:rls": "node --import ./scripts/tests/register-alias.mjs scripts/harness/validate-rls-isolation.ts",
+    "harness:schema": "node --import ./scripts/tests/register-alias.mjs scripts/harness/validate-schema.ts",
+    "harness:eval": "node --import ./scripts/tests/register-alias.mjs scripts/harness/eval-ai-agent.mjs",
+    "harness:rag": "node --import ./scripts/tests/register-alias.mjs scripts/harness/index-knowledge-rag.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

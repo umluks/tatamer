@@ -1,7 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { GraduationEventService } from "@/core/services/graduationEventService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const CreateGraduationEventSchema = z.object({
+  title: z.string().trim().min(2, "Título do evento é obrigatório"),
+  eventDate: z.string().min(8).optional(),
+  modalityId: z.string().uuid().optional(),
+  masterName: z.string().optional(),
+  notes: z.string().optional(),
+  candidates: z
+    .array(
+      z.object({
+        studentId: z.string().uuid(),
+        modalityId: z.string().uuid(),
+        targetRankId: z.string().uuid(),
+        targetStripes: z.coerce.number().int().min(0).max(10).default(0),
+      })
+    )
+    .default([]),
+});
 
 export async function GET(
   request: NextRequest,
@@ -34,7 +54,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, CreateGraduationEventSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();

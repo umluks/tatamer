@@ -1,7 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { ClassService } from "@/core/services/classService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkFinancialAccess, checkTenantReadAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const CreateClassSchema = z.object({
+  modalityId: z.string().uuid("modalityId inválido"),
+  teacherId: z.string().uuid().optional().nullable(),
+  name: z.string().trim().min(2, "Nome da turma é obrigatório"),
+  ageGroup: z.string().default("Adulto"),
+  skillLevel: z.string().default("Todos os níveis"),
+  maxCapacity: z.coerce.number().int().min(1).max(500).default(30),
+  schedules: z
+    .array(
+      z.object({
+        dayOfWeek: z.coerce.number().int().min(0).max(6),
+        startTime: z.string().min(4),
+        endTime: z.string().min(4),
+      })
+    )
+    .default([]),
+});
 
 export async function GET(
   request: NextRequest,
@@ -35,7 +55,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, CreateClassSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
@@ -45,12 +67,12 @@ export async function POST(
     const newClass = await ClassService.createClass({
       tenantId: tenant.id,
       modalityId: body.modalityId,
-      teacherId: body.teacherId,
+      teacherId: body.teacherId || undefined,
       name: body.name,
-      ageGroup: body.ageGroup || "Adulto",
-      skillLevel: body.skillLevel || "Todos os níveis",
-      maxCapacity: body.maxCapacity ? parseInt(body.maxCapacity) : 30,
-      schedules: body.schedules || [],
+      ageGroup: body.ageGroup,
+      skillLevel: body.skillLevel,
+      maxCapacity: body.maxCapacity,
+      schedules: body.schedules,
     });
 
     return NextResponse.json({ success: true, class: newClass });

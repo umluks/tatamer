@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import {
   revokeSessionToken,
@@ -8,8 +9,12 @@ import {
   verifyTenantAdminToken,
 } from "@/lib/authAdmin";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { parseRequestBody } from "@/lib/validation";
 
-export { verifyTenantAdminToken };
+const AdminLoginSchema = z.object({
+  identifier: z.string().trim().min(3, "Identificador (E-mail ou CPF) é obrigatório"),
+  password: z.string().min(1, "Senha é obrigatória"),
+});
 
 export async function POST(
   req: NextRequest,
@@ -26,14 +31,9 @@ export async function POST(
       );
     }
 
-    const { identifier, password } = await req.json();
-
-    if (!identifier || !password) {
-      return NextResponse.json(
-        { error: "Identificador (E-mail ou CPF) e senha são obrigatórios." },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseRequestBody(req, AdminLoginSchema);
+    if (!parsed.success) return parsed.response;
+    const { identifier, password } = parsed.data;
 
     const supabase = createAdminClient();
 

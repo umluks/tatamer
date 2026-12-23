@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { PaymentService } from "@/core/services/paymentService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkFinancialAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const PayInvoiceSchema = z
+  .object({
+    method: z.enum(["pix_direct", "cash", "card_manual"]).default("pix_direct"),
+    notes: z.string().max(500).optional(),
+  })
+  .default({ method: "pix_direct" });
 
 export async function POST(
   request: NextRequest,
@@ -14,8 +23,9 @@ export async function POST(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
-    const { method, notes } = body;
+    const parsed = await parseRequestBody(request, PayInvoiceSchema);
+    if (!parsed.success) return parsed.response;
+    const { method, notes } = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();

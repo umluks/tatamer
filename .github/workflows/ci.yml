@@ -31,6 +31,13 @@ jobs:
       - name: Unit & Domain Tests
         run: npm test
 
+      - name: Harness Quality Gate & AI Eval
+        env:
+          CI: "true"
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key-for-build
+        run: npm run harness:gate -- --fast && npm run harness:eval
+
       - name: Production Build
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co

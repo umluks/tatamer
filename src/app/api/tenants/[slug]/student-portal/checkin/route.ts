@@ -1,8 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { AttendanceService } from "@/core/services/attendanceService";
 import { checkStudentAccess } from "@/lib/rbac";
 import { withTenantDb } from "@/lib/db";
+import { parseRequestBody } from "@/lib/validation";
+
+const StudentCheckinSchema = z.object({
+  studentId: z.string().uuid("studentId inválido").optional(),
+  classId: z.string().uuid("classId inválido"),
+  sessionDate: z.string().min(8).optional(),
+  method: z.enum(["qr_code", "student_app", "manual", "teacher_app"]).optional(),
+});
 
 interface ScheduleItem {
   day_of_week: number;
@@ -36,8 +45,9 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
-    const body = await req.json();
-    const { studentId, classId, sessionDate, method } = body;
+    const parsed = await parseRequestBody(req, StudentCheckinSchema);
+    if (!parsed.success) return parsed.response;
+    const { studentId, classId, sessionDate, method } = parsed.data;
 
     const access = checkStudentAccess(req, slug, studentId);
     if (!access.allowed) {
