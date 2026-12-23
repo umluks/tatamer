@@ -1,7 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { AttendanceService } from "@/core/services/attendanceService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const UpdateAttendanceSchema = z.object({
+  sessionDate: z.string().trim().min(8).optional(),
+  notes: z.string().max(1000).nullish().transform((v) => v ?? undefined),
+  externalAcademyName: z.string().max(200).nullish().transform((v) => v ?? undefined),
+  externalInstructor: z.string().max(200).nullish().transform((v) => v ?? undefined),
+  externalLocation: z.string().max(200).nullish().transform((v) => v ?? undefined),
+  classId: z.string().uuid("classId inválido").nullish().transform((v) => v ?? undefined),
+});
 
 export async function PATCH(
   request: NextRequest,
@@ -13,7 +24,9 @@ export async function PATCH(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, UpdateAttendanceSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();

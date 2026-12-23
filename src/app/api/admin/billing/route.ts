@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { checkSuperAdminAccess } from "@/lib/rbac";
 import { verifyAdminToken } from "@/lib/authAdmin";
 import { withPlatformDb } from "@/lib/db";
+import { parseRequestBody } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+
+const BillingActionSchema = z
+  .object({
+    action: z.string().trim().min(2, "Ação de faturamento obrigatória."),
+  })
+  .passthrough();
 
 export async function GET(req: NextRequest) {
   if (!checkSuperAdminAccess(req)) {
@@ -115,7 +123,9 @@ export async function POST(req: NextRequest) {
   try {
     const token = req.cookies.get("fc_superadmin_token")?.value || "";
     const session = verifyAdminToken(token);
-    const body = await req.json();
+    const parsed = await parseRequestBody(req, BillingActionSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data as Record<string, any>;
     const { action } = body;
 
     if (action === "create_invoice") {

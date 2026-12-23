@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { PushService } from "@/core/services/pushService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantReadAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const PushTestSchema = z.object({
+  title: z.string().trim().max(150).optional(),
+  message: z.string().trim().max(500).optional(),
+  userId: z.string().uuid("userId inválido").optional(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -13,7 +21,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 401 });
     }
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, PushTestSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const { title, message } = body;
     const effectiveUserId =

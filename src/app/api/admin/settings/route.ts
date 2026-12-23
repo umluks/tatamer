@@ -1,6 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkSuperAdminAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const UpdateSettingsSchema = z
+  .object({
+    platform_name: z.string().trim().min(1).max(100).optional(),
+    support_email: z.string().trim().email("E-mail de suporte inválido.").optional(),
+    pix_key: z.string().trim().max(140).optional(),
+    pix_receiver_name: z.string().trim().max(120).optional(),
+    pix_city: z.string().trim().max(80).optional(),
+    maintenance_mode: z.boolean().optional(),
+    allow_public_onboarding: z.boolean().optional(),
+  })
+  .passthrough();
 
 const DEFAULT_SETTINGS = {
   platform_name: "TATAMER",
@@ -50,7 +64,9 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, UpdateSettingsSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const allowedKeys = Object.keys(DEFAULT_SETTINGS);
     const entries = Object.entries(body || {}).filter(([k]) => allowedKeys.includes(k));
 

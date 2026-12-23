@@ -1,7 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkFinancialAccess, checkTenantReadAccess } from "@/lib/rbac";
 import { withTenantDb } from "@/lib/db";
+import { parseRequestBody } from "@/lib/validation";
+
+const CreateModalitySchema = z.object({
+  name: z.string().trim().min(2, "Nome da modalidade é obrigatório."),
+  description: z.string().max(500).optional().nullable(),
+});
+
+const UpdateModalitySchema = z.object({
+  id: z.string().uuid("id da modalidade é obrigatório."),
+  name: z.string().trim().min(2).optional().nullable(),
+  description: z.string().max(500).optional().nullable(),
+  isActive: z.boolean().optional().nullable(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -46,11 +60,10 @@ export async function POST(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
-    const name = String(body.name || "").trim();
-    if (!name) {
-      return NextResponse.json({ success: false, error: "Nome da modalidade é obrigatório." }, { status: 400 });
-    }
+    const parsed = await parseRequestBody(request, CreateModalitySchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
+    const name = body.name;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
@@ -83,10 +96,9 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
-    if (!body.id) {
-      return NextResponse.json({ success: false, error: "id da modalidade é obrigatório." }, { status: 400 });
-    }
+    const parsed = await parseRequestBody(request, UpdateModalitySchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();

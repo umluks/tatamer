@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { DiplomaService, DiplomaData } from "@/core/services/diplomaService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const BatchZipSchema = z.object({
+  graduationIds: z.array(z.string().uuid("ID de graduação inválido.")).optional(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -13,8 +19,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json().catch(() => ({}));
-    const { graduationIds } = body;
+    const parsed = await parseRequestBody(request, BatchZipSchema);
+    if (!parsed.success) return parsed.response;
+    const { graduationIds } = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("*").eq("slug", slug).single();

@@ -1,6 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const InstitutionalUpdateSchema = z
+  .object({
+    tradeName: z.string().trim().min(2).max(150).optional(),
+    legalName: z.string().trim().max(200).optional(),
+    slogan: z.string().trim().max(250).optional(),
+    description: z.string().optional(),
+    phone: z.string().trim().max(40).optional(),
+    whatsapp: z.string().trim().max(40).optional(),
+    email: z.string().trim().email("E-mail inválido.").optional().or(z.literal("")),
+    address: z.record(z.string(), z.any()).optional(),
+    socialLinks: z.record(z.string(), z.any()).optional(),
+    visualIdentity: z
+      .object({
+        primaryColor: z.string().optional(),
+        secondaryColor: z.string().optional(),
+      })
+      .passthrough()
+      .optional(),
+  })
+  .passthrough();
 
 export async function GET(
   request: NextRequest,
@@ -86,7 +109,9 @@ export async function POST(
       );
     }
 
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, InstitutionalUpdateSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const {
       tradeName,
       legalName,

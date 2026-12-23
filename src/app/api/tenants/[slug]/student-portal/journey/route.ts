@@ -1,7 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkStudentAccess } from "@/lib/rbac";
 import { withTenantDb } from "@/lib/db";
+import { parseRequestBody } from "@/lib/validation";
+
+const AddJourneyGraduationSchema = z.object({
+  studentId: z.string().uuid("studentId inválido.").optional(),
+  rankId: z.string().uuid("rankId inválido."),
+  stripes: z.coerce.number().int().min(0).max(10).optional().default(0),
+  graduationDate: z.string().trim().min(8).optional(),
+  certificateUrl: z.string().trim().max(500).optional().nullable(),
+  instructorName: z.string().trim().max(150).optional().nullable(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -9,8 +20,9 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
-    const body = await req.json();
-    const { studentId, rankId, stripes, graduationDate, certificateUrl, instructorName } = body;
+    const parsed = await parseRequestBody(req, AddJourneyGraduationSchema);
+    if (!parsed.success) return parsed.response;
+    const { studentId, rankId, stripes, graduationDate, certificateUrl, instructorName } = parsed.data;
 
     const access = checkStudentAccess(req, slug, studentId);
     if (!access.allowed) {

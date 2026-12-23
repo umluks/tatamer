@@ -1,9 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { signAdminToken, verifyPassword } from "@/lib/authAdmin";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { parseRequestBody } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+
+const SuperAdminLoginSchema = z.object({
+  identifier: z.string().trim().min(3, "Identificador (E-mail ou CPF) é obrigatório."),
+  password: z.string().min(1, "Senha é obrigatória."),
+});
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,14 +23,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { identifier, password } = await req.json();
-
-    if (!identifier || !password) {
-      return NextResponse.json(
-        { error: "Identificador (E-mail ou CPF) e senha são obrigatórios." },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseRequestBody(req, SuperAdminLoginSchema);
+    if (!parsed.success) return parsed.response;
+    const { identifier, password } = parsed.data;
 
     const cleanInput = String(identifier).trim();
     const isEmail = cleanInput.includes("@");

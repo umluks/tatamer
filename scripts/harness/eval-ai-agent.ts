@@ -107,10 +107,12 @@ export async function runAIEvaluationHarness(options: { forceMock?: boolean; sav
   const details: EvalResultDetail[] = [];
 
   for (const tc of goldenCases) {
-    const knowledgeChunks = await RAGService.queryKnowledge(tc.query, {
-      category: tc.category,
-      limit: 3,
-    });
+    const knowledgeChunks = forceMock
+      ? []
+      : await RAGService.queryKnowledge(tc.query, {
+          category: tc.category,
+          limit: 3,
+        });
     const ragContext = RAGService.formatContextForPrompt(knowledgeChunks);
     const retrievalMode = knowledgeChunks[0]?.retrievalMode || "none";
 

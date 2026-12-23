@@ -1,7 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { TeacherService } from "@/core/services/teacherService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkFinancialAccess, checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const UpdateTeacherSchema = z.object({
+  fullName: z.string().trim().min(2).nullish().transform((v) => v ?? undefined),
+  email: z.string().trim().email("E-mail inválido.").nullish().transform((v) => v ?? undefined),
+  phone: z.string().trim().max(40).nullish().transform((v) => v ?? undefined),
+  cpf: z.string().trim().max(20).nullish().transform((v) => v ?? undefined),
+  biography: z.string().max(2000).nullish().transform((v) => v ?? undefined),
+  federationRegistry: z.string().max(100).nullish().transform((v) => v ?? undefined),
+  isActive: z.boolean().optional(),
+  password: z.string().min(6).nullish().transform((v) => v ?? undefined),
+});
 
 export async function GET(
   request: NextRequest,
@@ -49,7 +62,9 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, UpdateTeacherSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();
     if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });

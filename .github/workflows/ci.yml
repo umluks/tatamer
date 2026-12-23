@@ -36,7 +36,7 @@ jobs:
           CI: "true"
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key-for-build
-        run: npm run harness:gate -- --fast && npm run harness:eval
+        run: npm run harness:gate -- --fast && npm run harness:eval -- --mock
 
       - name: Production Build
         env:

@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { StudentService } from "@/core/services/studentService";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const ApproveStudentSchema = z.object({
+  action: z.enum(["approve", "reject"]).default("approve"),
+  initialModalityId: z.string().uuid("initialModalityId inválido").nullish().transform((v) => v ?? undefined),
+  initialRankId: z.string().uuid("initialRankId inválido").nullish().transform((v) => v ?? undefined),
+  initialStripes: z.coerce.number().int().min(0).max(10).optional(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -13,8 +22,10 @@ export async function POST(
     if (!access.allowed || access.role === "teacher") {
       return NextResponse.json({ success: false, error: "Acesso restrito a administradores." }, { status: 403 });
     }
-    const body = await req.json();
-    const action = body.action || "approve";
+    const parsed = await parseRequestBody(req, ApproveStudentSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
+    const action = body.action;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase

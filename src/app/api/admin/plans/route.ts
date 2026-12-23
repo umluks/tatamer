@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyAdminToken } from "@/lib/authAdmin";
+import { parseRequestBody } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+
+const CreatePlanSchema = z
+  .object({
+    name: z.string().trim().min(2, "O nome do plano é obrigatório."),
+    slug: z.string().trim().optional(),
+    description: z.string().max(1000).optional(),
+    monthlyPrice: z.coerce.number().min(0).optional(),
+    maxStudents: z.coerce.number().int().min(1).optional(),
+    maxTeachers: z.coerce.number().int().min(1).optional(),
+    maxUnits: z.coerce.number().int().min(1).optional(),
+    features: z.unknown().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .passthrough();
 
 /**
  * GET /api/admin/plans
@@ -66,7 +82,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Acesso não autorizado." }, { status: 401 });
     }
 
-    const body = await req.json();
+    const parsed = await parseRequestBody(req, CreatePlanSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const {
       name,
       slug,
@@ -78,10 +96,6 @@ export async function POST(req: NextRequest) {
       features,
       isActive,
     } = body;
-
-    if (!name || typeof name !== "string" || !name.trim()) {
-      return NextResponse.json({ error: "O nome do plano é obrigatório." }, { status: 400 });
-    }
 
     const rawSlug = slug && typeof slug === "string" ? slug : name;
     const cleanSlug = rawSlug
@@ -124,10 +138,10 @@ export async function POST(req: NextRequest) {
         .filter((f) => f.length > 0);
     }
 
-    const priceNum = typeof monthlyPrice === "number" ? monthlyPrice : parseFloat(monthlyPrice || "0");
-    const studentsNum = parseInt(maxStudents || "50", 10);
-    const teachersNum = parseInt(maxTeachers || "5", 10);
-    const unitsNum = parseInt(maxUnits || "1", 10);
+    const priceNum = monthlyPrice ?? 0;
+    const studentsNum = maxStudents ?? 50;
+    const teachersNum = maxTeachers ?? 5;
+    const unitsNum = maxUnits ?? 1;
 
     const { data: newPlan, error: insertError } = await supabase
       .from("subscription_plans")

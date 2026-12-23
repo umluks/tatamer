@@ -1,6 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkSuperAdminAccess, checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const CreateTicketSchema = z.object({
+  slug: z.string().trim().min(2, "Slug da academia é obrigatório."),
+  subject: z.string().trim().min(2, "Assunto é obrigatório.").max(200),
+  message: z.string().trim().min(2, "Mensagem é obrigatória.").max(5000),
+  priority: z.enum(["low", "normal", "high", "urgent"]).optional().default("normal"),
+  category: z.string().trim().max(100).optional().default("general"),
+});
+
+const UpdateTicketSchema = z.object({
+  id: z.string().uuid("ID do chamado inválido."),
+  status: z.enum(["open", "in_progress", "resolved", "closed"]).optional(),
+  adminResponse: z.string().max(5000).optional(),
+});
 
 export async function GET(request: NextRequest) {
   try {
@@ -73,15 +89,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { slug, subject, message, priority, category } = body;
-
-    if (!slug || !subject?.trim() || !message?.trim()) {
-      return NextResponse.json(
-        { success: false, error: "Slug da academia, assunto e mensagem são obrigatórios." },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseRequestBody(request, CreateTicketSchema);
+    if (!parsed.success) return parsed.response;
+    const { slug, subject, message, priority, category } = parsed.data;
 
     const access = checkTenantAccess(request, String(slug));
     if (!access.allowed) {
@@ -139,11 +149,9 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
-    const { id, status, adminResponse } = body;
-    if (!id) {
-      return NextResponse.json({ success: false, error: "ID do chamado é obrigatório." }, { status: 400 });
-    }
+    const parsed = await parseRequestBody(request, UpdateTicketSchema);
+    if (!parsed.success) return parsed.response;
+    const { id, status, adminResponse } = parsed.data;
 
     const updates: Record<string, any> = {
       updated_at: new Date().toISOString(),

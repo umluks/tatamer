@@ -1,9 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { GraduationReadinessService } from "@/core/services/graduationReadinessService";
 import { DiplomaService } from "@/core/services/diplomaService";
 import { PushService } from "@/core/services/pushService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const PromoteReadySchema = z.object({
+  studentId: z.string().uuid("studentId inválido."),
+  teacherId: z.string().uuid("teacherId inválido.").optional(),
+  generatePdf: z.boolean().optional().default(false),
+});
 
 export async function GET(
   request: NextRequest,
@@ -39,8 +47,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
-    const { studentId, teacherId, generatePdf } = body;
+    const parsed = await parseRequestBody(request, PromoteReadySchema);
+    if (!parsed.success) return parsed.response;
+    const { studentId, teacherId, generatePdf } = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("*").eq("slug", slug).single();

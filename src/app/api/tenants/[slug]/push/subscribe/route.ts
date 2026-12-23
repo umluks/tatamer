@@ -1,7 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { PushService } from "@/core/services/pushService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantReadAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const PushSubscribeSchema = z.object({
+  endpoint: z.string().url("Endpoint de push inválido."),
+  keys: z.object({
+    p256dh: z.string().min(1),
+    auth: z.string().min(1),
+  }),
+  userAgent: z.string().max(500).optional(),
+  userId: z.string().uuid().optional(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -13,7 +25,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 401 });
     }
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, PushSubscribeSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const { endpoint, keys, userAgent } = body;
     const effectiveUserId =

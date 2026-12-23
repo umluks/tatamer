@@ -1,8 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyAdminToken } from "@/lib/authAdmin";
+import { parseRequestBody } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+
+const UpdatePlanSchema = z
+  .object({
+    name: z.string().trim().min(1).optional(),
+    slug: z.string().trim().optional(),
+    description: z.string().max(1000).optional().nullable(),
+    monthlyPrice: z.coerce.number().min(0).optional(),
+    maxStudents: z.coerce.number().int().min(1).optional(),
+    maxTeachers: z.coerce.number().int().min(1).optional(),
+    maxUnits: z.coerce.number().int().min(1).optional(),
+    isActive: z.boolean().optional(),
+    features: z.union([z.array(z.string()), z.string()]).optional(),
+  })
+  .passthrough();
 
 /**
  * PATCH /api/admin/plans/[id]
@@ -23,7 +39,9 @@ export async function PATCH(
       return NextResponse.json({ error: "ID do plano não informado." }, { status: 400 });
     }
 
-    const body = await req.json();
+    const parsed = await parseRequestBody(req, UpdatePlanSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const supabase = createAdminClient();
 
     // 1. Busca o plano atual
@@ -49,23 +67,19 @@ export async function PATCH(
     }
 
     if (body.monthlyPrice !== undefined) {
-      const price = typeof body.monthlyPrice === "number" ? body.monthlyPrice : parseFloat(body.monthlyPrice);
-      if (!isNaN(price) && price >= 0) updates.monthly_price = price;
+      updates.monthly_price = body.monthlyPrice;
     }
 
     if (body.maxStudents !== undefined) {
-      const students = parseInt(body.maxStudents, 10);
-      if (!isNaN(students) && students >= 1) updates.max_students = students;
+      updates.max_students = body.maxStudents;
     }
 
     if (body.maxTeachers !== undefined) {
-      const teachers = parseInt(body.maxTeachers, 10);
-      if (!isNaN(teachers) && teachers >= 1) updates.max_teachers = teachers;
+      updates.max_teachers = body.maxTeachers;
     }
 
     if (body.maxUnits !== undefined) {
-      const units = parseInt(body.maxUnits, 10);
-      if (!isNaN(units) && units >= 1) updates.max_units = units;
+      updates.max_units = body.maxUnits;
     }
 
     if (body.isActive !== undefined) {

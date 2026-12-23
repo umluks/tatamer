@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { PaymentService } from "@/core/services/paymentService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { generatePixPayload } from "@/lib/pix";
 import { generateQRCodeDataURL } from "@/lib/qrcode";
 import { checkFinancialAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const PixCustomSchema = z.object({
+  amount: z.coerce.number().positive("Informe um valor numérico válido maior que zero."),
+  reference: z.string().trim().max(100).optional(),
+  customReceiver: z.string().trim().max(120).optional(),
+  customKey: z.string().trim().max(140).optional(),
+  customCity: z.string().trim().max(80).optional(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -15,8 +25,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
-    const { amount, reference, customReceiver, customKey, customCity } = body;
+    const parsed = await parseRequestBody(request, PixCustomSchema);
+    if (!parsed.success) return parsed.response;
+    const { amount, reference, customReceiver, customKey, customCity } = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id, trade_name, contact_info").eq("slug", slug).single();

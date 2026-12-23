@@ -39,6 +39,7 @@ import { z } from "zod";
 import { CBJJService } from "../../src/core/services/cbjjService.ts";
 import { MARTIAL_ARTS_RULES_PROFILES } from "../../src/core/services/martialArtsRulesData.ts";
 import { DiplomaService } from "../../src/core/services/diplomaService.ts";
+import { MultiLLMService } from "../../src/core/ai/llmProvider.ts";
 
 test("authAdmin: scrypt hash & verify + generateTempPassword", () => {
   const pwd = generateTempPassword(12);
@@ -211,9 +212,10 @@ test("validation: parseRequestBody valida schema Zod e trata JSON inválido", as
 });
 
 test("piiSanitizer: remove CPF, e-mail, telefone e mascara dados médicos (LGPD)", () => {
-  const dirty = "Aluno João Silva, CPF 123.456.789-00, email joao@dojo.com, tel (11) 99999-8888";
+  const dirty = "Aluno João Silva, CPF 123.456.789-00, doc 98765432100, email joao@dojo.com, tel (11) 99999-8888";
   const clean = sanitizePromptText(dirty);
   assert.equal(clean.includes("123.456.789-00"), false);
+  assert.equal(clean.includes("98765432100"), false);
   assert.equal(clean.includes("joao@dojo.com"), false);
   assert.equal(clean.includes("99999-8888"), false);
   assert.ok(clean.includes("[CPF_OCULTO]"));
@@ -283,4 +285,44 @@ test("diplomaService: geração de PDF e pacote ZIP válidos", async () => {
   assert.ok(zipBytes.length > 200);
   assert.equal(zipBytes[0], 0x50); // 'P'
   assert.equal(zipBytes[1], 0x4b); // 'K'
+});
+
+test("MultiLLMService: realiza retry transitório após 503 e sanitiza PII no prompt", async () => {
+  const prevKey = process.env.OPENAI_API_KEY;
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  let capturedBody = "";
+
+  process.env.OPENAI_API_KEY = "test-key-retry";
+  globalThis.fetch = async (_url, init) => {
+    calls++;
+    capturedBody = String(init?.body || "");
+    if (calls === 1) {
+      return new Response("Service Unavailable", { status: 503, statusText: "Service Unavailable" });
+    }
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { content: "Resposta OK após retry" } }],
+        usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } }
+    );
+  };
+
+  try {
+    const res = await MultiLLMService.complete({
+      provider: "openai",
+      prompt: "Teste com CPF 12345678901",
+      tier: "fast",
+    });
+    assert.equal(calls, 2);
+    assert.equal(res.provider, "openai");
+    assert.equal(res.text, "Resposta OK após retry");
+    assert.equal(capturedBody.includes("12345678901"), false);
+    assert.ok(capturedBody.includes("[CPF_OCULTO]"));
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (prevKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = prevKey;
+  }
 });

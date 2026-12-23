@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { RsvpService } from "@/core/services/rsvpService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkStudentAccess, checkTenantReadAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const RsvpSchema = z.object({
+  studentId: z.string().uuid("studentId inválido."),
+  status: z.enum(["going", "not_going", "maybe"]),
+  notes: z.string().max(500).optional(),
+});
 
 export async function GET(
   request: NextRequest,
@@ -31,11 +39,9 @@ export async function POST(
 ) {
   try {
     const { slug, id: announcementId } = await params;
-    const body = await request.json();
-
-    if (!body.studentId || !body.status) {
-      return NextResponse.json({ success: false, error: "studentId e status são obrigatórios." }, { status: 400 });
-    }
+    const parsed = await parseRequestBody(request, RsvpSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
 
     const access = checkStudentAccess(request, slug, body.studentId);
     if (!access.allowed) {

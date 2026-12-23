@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { verifyAdminToken, hashPassword } from "@/lib/authAdmin";
+import { parseRequestBody } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+
+const AdminResetPasswordSchema = z.object({
+  newPassword: z.string().min(6, "A nova senha deve ter no mínimo 6 caracteres."),
+});
 
 /**
  * POST /api/admin/users/[id]/reset-password
@@ -23,15 +29,9 @@ export async function POST(
       return NextResponse.json({ error: "ID do administrador não fornecido." }, { status: 400 });
     }
 
-    const body = await req.json();
-    const { newPassword } = body;
-
-    if (!newPassword || newPassword.length < 6) {
-      return NextResponse.json(
-        { error: "A nova senha deve ter no mínimo 6 caracteres." },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseRequestBody(req, AdminResetPasswordSchema);
+    if (!parsed.success) return parsed.response;
+    const { newPassword } = parsed.data;
 
     const supabase = createAdminClient();
 

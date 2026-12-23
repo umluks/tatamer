@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkStudentAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const ExternalTrainingSchema = z.object({
+  studentId: z.string().uuid("studentId inválido").optional(),
+  externalAcademyName: z.string().trim().min(2, "Nome da academia visitada é obrigatório."),
+  externalInstructor: z.string().trim().max(150).optional().nullable(),
+  externalLocation: z.string().trim().max(200).optional().nullable(),
+  sessionDate: z.string().trim().min(8).optional(),
+  notes: z.string().max(1000).optional().nullable(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -8,7 +19,9 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
-    const body = await req.json();
+    const parsed = await parseRequestBody(req, ExternalTrainingSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const {
       studentId,
       externalAcademyName,

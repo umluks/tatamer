@@ -1,7 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { TechniqueService } from "@/core/services/techniqueService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const UpdateTechniqueSchema = z.object({
+  modalityId: z.string().uuid("modalityId inválido").nullish().transform((v) => v ?? undefined),
+  title: z.string().trim().min(2).nullish().transform((v) => v ?? undefined),
+  category: z.string().trim().nullish().transform((v) => v ?? undefined),
+  curriculumFamily: z.string().trim().nullish().transform((v) => v ?? undefined),
+  difficultyLevel: z.string().trim().nullish().transform((v) => v ?? undefined),
+  description: z.string().max(2000).nullish().transform((v) => v ?? undefined),
+  videoUrl: z.string().max(500).nullish().transform((v) => v ?? undefined),
+  recommendedRankId: z.string().uuid().nullish().transform((v) => v ?? undefined),
+  isActive: z.boolean().optional(),
+});
 
 export async function PATCH(
   request: NextRequest,
@@ -14,7 +28,9 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
+    const parsed = await parseRequestBody(request, UpdateTechniqueSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();
     if (!tenant) return NextResponse.json({ success: false, error: "Academia não encontrada." }, { status: 404 });

@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkFinancialAccess, checkTenantReadAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const UpdateLineageSchema = z.object({
+  lineage: z.array(z.string().trim().min(1)).max(30),
+});
 
 export async function GET(
   request: NextRequest,
@@ -48,12 +54,9 @@ export async function PUT(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json();
-    const { lineage } = body;
-
-    if (!Array.isArray(lineage)) {
-      return NextResponse.json({ success: false, error: "Linhagem deve ser uma lista ordenada de mestres." }, { status: 400 });
-    }
+    const parsed = await parseRequestBody(request, UpdateLineageSchema);
+    if (!parsed.success) return parsed.response;
+    const { lineage } = parsed.data;
 
     const supabase = createAdminClient();
     const { error } = await supabase

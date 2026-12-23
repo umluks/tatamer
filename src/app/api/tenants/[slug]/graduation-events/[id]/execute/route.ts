@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { GraduationEventService } from "@/core/services/graduationEventService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const ExecuteEventSchema = z.object({
+  teacherId: z.string().uuid("teacherId inválido").optional(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -13,8 +19,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
-    const body = await request.json().catch(() => ({}));
-    const { teacherId } = body;
+    const parsed = await parseRequestBody(request, ExecuteEventSchema);
+    if (!parsed.success) return parsed.response;
+    const { teacherId } = parsed.data;
 
     const supabase = createAdminClient();
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).single();

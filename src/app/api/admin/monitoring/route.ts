@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { checkSuperAdminAccess } from "@/lib/rbac";
 import { verifyAdminToken } from "@/lib/authAdmin";
 import { withPlatformDb } from "@/lib/db";
+import { parseRequestBody } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
+
+const UpdateMonitoringUserSchema = z.object({
+  userId: z.string().uuid("userId inválido."),
+  status: z.enum(["active", "inactive", "pending", "suspended"]).optional(),
+  fullName: z.string().trim().min(2).optional(),
+  email: z.string().trim().email("E-mail inválido.").optional(),
+  phone: z.string().trim().max(40).optional(),
+});
 
 export async function GET(req: NextRequest) {
   if (!checkSuperAdminAccess(req)) {
@@ -99,12 +109,9 @@ export async function PATCH(req: NextRequest) {
   try {
     const token = req.cookies.get("fc_superadmin_token")?.value || "";
     const session = verifyAdminToken(token);
-    const body = await req.json();
-    const { userId, status, fullName, email, phone } = body;
-
-    if (!userId) {
-      return NextResponse.json({ error: "userId é obrigatório." }, { status: 400 });
-    }
+    const parsed = await parseRequestBody(req, UpdateMonitoringUserSchema);
+    if (!parsed.success) return parsed.response;
+    const { userId, status, fullName, email, phone } = parsed.data;
 
     await withPlatformDb(async (client) => {
       const existing = await client.query(`SELECT id, tenant_id FROM public.app_users WHERE id = $1`, [userId]);

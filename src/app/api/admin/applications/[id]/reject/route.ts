@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { AcademyService } from "@/core/services/academyService";
 import { checkSuperAdminAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const RejectApplicationSchema = z.object({
+  reason: z.string().trim().max(1000).optional(),
+  internalNotes: z.string().trim().max(2000).optional(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -15,8 +22,9 @@ export async function POST(
 
   try {
     const { id } = await params;
-    const body = await request.json().catch(() => ({}));
-    const { reason, internalNotes } = body;
+    const parsed = await parseRequestBody(request, RejectApplicationSchema);
+    if (!parsed.success) return parsed.response;
+    const { reason, internalNotes } = parsed.data;
 
     const result = await AcademyService.updateApplicationStatus(
       id,

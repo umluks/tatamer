@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { PushService } from "@/core/services/pushService";
 import { checkTenantReadAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const PushUnsubscribeSchema = z.object({
+  endpoint: z.string().url("Endpoint de push inválido."),
+});
 
 export async function POST(
   request: NextRequest,
@@ -12,15 +18,9 @@ export async function POST(
     if (!access.allowed) {
       return NextResponse.json({ success: false, error: access.error }, { status: 401 });
     }
-    const body = await request.json();
-    const { endpoint } = body;
-
-    if (!endpoint) {
-      return NextResponse.json(
-        { success: false, error: "Endpoint não fornecido." },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseRequestBody(request, PushUnsubscribeSchema);
+    if (!parsed.success) return parsed.response;
+    const { endpoint } = parsed.data;
 
     await PushService.removeSubscription(endpoint);
 

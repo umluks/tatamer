@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/server";
 import { hashPassword } from "@/lib/authAdmin";
 import { checkTenantAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const ResetStudentPasswordSchema = z.object({
+  newPassword: z.string().trim().min(6, "A nova senha deve ter no mínimo 6 caracteres.").optional(),
+});
 
 export async function POST(
   request: NextRequest,
@@ -13,7 +19,9 @@ export async function POST(
     if (!access.allowed || access.role === "teacher") {
       return NextResponse.json({ success: false, error: "Acesso restrito a administradores." }, { status: 403 });
     }
-    const body = await request.json().catch(() => ({}));
+    const parsed = await parseRequestBody(request, ResetStudentPasswordSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
     const supabase = createAdminClient();
 
     const { data: tenant } = await supabase.from("tenants").select("id").eq("slug", slug).maybeSingle();

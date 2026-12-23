@@ -151,13 +151,23 @@ export class MultiLLMService {
     let response: LLMResponse | null = null;
 
     for (const candidate of candidates) {
-      try {
-        response = await this.executeCall(candidate, tier, safeOptions);
-        break;
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
-        console.warn(`[Multi-LLM] Provedor ${candidate} falhou:`, message);
+      const maxAttempts = candidate === "mock" ? 1 : 2;
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          response = await this.executeCall(candidate, tier, safeOptions);
+          break;
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : String(err);
+          const isTransient = /\b(429|500|502|503|504)\b|abort|timeout|fetch failed/i.test(message);
+          if (attempt < maxAttempts && isTransient) {
+            await new Promise((resolve) => setTimeout(resolve, 350));
+            continue;
+          }
+          console.warn(`[Multi-LLM] Provedor ${candidate} falhou:`, message);
+          break;
+        }
       }
+      if (response) break;
     }
 
     if (!response) {

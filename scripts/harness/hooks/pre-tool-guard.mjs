@@ -6,7 +6,8 @@
  * humana explícita para operações críticas (git commit/push, deploy, DB push).
  */
 
-import { readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const SECRET_FILE_PATTERN = /(^|[\\/])\.env(\.local|\.production)?$/i;
@@ -79,6 +80,24 @@ export function evaluatePreToolUse(payload) {
   return { decision: "allow" };
 }
 
+function logGuardDecision(payload, outcome) {
+  if (outcome.decision === "allow") return;
+  try {
+    const logPath = resolve(process.cwd(), ".agents/logs/harness-audit.jsonl");
+    mkdirSync(dirname(logPath), { recursive: true });
+    const entry = {
+      timestamp: new Date().toISOString(),
+      source: "pre-tool-guard",
+      decision: outcome.decision,
+      tool: String(payload?.toolCall?.name || ""),
+      reason: outcome.reason || "",
+    };
+    appendFileSync(logPath, JSON.stringify(entry) + "\n", "utf-8");
+  } catch {
+    // Falha de log nunca deve interromper o contrato do hook
+  }
+}
+
 function main() {
   let payload = {};
   try {
@@ -92,7 +111,9 @@ function main() {
     return;
   }
 
-  process.stdout.write(JSON.stringify(evaluatePreToolUse(payload)));
+  const outcome = evaluatePreToolUse(payload);
+  logGuardDecision(payload, outcome);
+  process.stdout.write(JSON.stringify(outcome));
 }
 
 const isMain =

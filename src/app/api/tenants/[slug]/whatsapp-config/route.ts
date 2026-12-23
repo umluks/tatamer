@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { WhatsAppService } from "@/core/services/whatsappService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkFinancialAccess } from "@/lib/rbac";
 import { isSafeExternalHttpUrl } from "@/lib/sanitize";
+import { parseRequestBody } from "@/lib/validation";
+
+const WhatsAppConfigSchema = z.object({
+  apiUrl: z.string().trim().max(300).optional().default(""),
+  apiKey: z.string().trim().max(300).optional(),
+  instanceName: z.string().trim().min(1).max(100).default("tatamer"),
+  provider: z.enum(["evolution", "zapi", "generic"]).optional().default("evolution"),
+  isEnabled: z.boolean().optional().default(true),
+});
 
 function maskApiKey(key?: string | null): string {
   if (!key) return "";
@@ -75,8 +85,10 @@ export async function POST(
       return NextResponse.json({ success: false, error: access.error }, { status: 403 });
     }
 
-    const body = await request.json();
-    const apiUrl = String(body.apiUrl || "").trim();
+    const parsed = await parseRequestBody(request, WhatsAppConfigSchema);
+    if (!parsed.success) return parsed.response;
+    const body = parsed.data;
+    const apiUrl = body.apiUrl;
 
     if (apiUrl && !isSafeExternalHttpUrl(apiUrl)) {
       return NextResponse.json(

@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { EmailService } from "@/core/services/emailService";
 import { createAdminClient } from "@/lib/supabase/server";
 import { checkSuperAdminAccess } from "@/lib/rbac";
+import { parseRequestBody } from "@/lib/validation";
+
+const SendTestEmailSchema = z.object({
+  to: z.string().trim().email("Informe um endereço de e-mail de destino válido."),
+  type: z.enum(["approved", "received"]).optional().default("received"),
+});
 
 export async function GET(req: NextRequest) {
   if (!checkSuperAdminAccess(req)) {
@@ -42,15 +49,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const { to, type } = body;
-
-    if (!to || typeof to !== "string" || !to.includes("@")) {
-      return NextResponse.json(
-        { success: false, error: "Informe um endereço de e-mail de destino válido." },
-        { status: 400 }
-      );
-    }
+    const parsed = await parseRequestBody(req, SendTestEmailSchema);
+    if (!parsed.success) return parsed.response;
+    const { to, type } = parsed.data;
 
     let result;
     if (type === "approved") {
